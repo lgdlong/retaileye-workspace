@@ -1,0 +1,10 @@
+{
+  "name": "@retaileye/tsconfig",
+  "version": "0.0.1",
+  "private": true,
+  "files": [
+    "base.json",
+    "react-web.json",
+    "expo.json"
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "extends": "@retaileye/tsconfig/base.json",
+  "include": ["src"]
+}
