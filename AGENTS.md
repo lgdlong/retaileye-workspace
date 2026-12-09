@@ -46,6 +46,12 @@ retaileye-workspace/
     └── api-client/            # Shared typed HTTP client with Zod runtime validation
 ```
 
+### Nested Guides (Mandatory When Applicable)
+
+- **[DESIGN.md](./DESIGN.md)** — Required before writing or modifying any UI component.
+- **[apps/web/AGENTS.md](./apps/web/AGENTS.md)** — Required when working inside `apps/web/`.
+- **[apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md)** — Required when working inside `apps/mobile/`.
+
 ## 2. Standard Commands (Run from Root)
 
 - `bun install` — Install workspace dependencies
