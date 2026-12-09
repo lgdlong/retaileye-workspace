@@ -1,0 +1,13 @@
+[fmt]
+printWidth = 100
+semi = false
+ignorePatterns = [
+  "**/routeTree.gen.ts",
+  "**/dist/**",
+  "**/.expo/**",
+  "**/playwright-report/**",
+  "**/test-results/**",
+]
+
+[test]
+root = "./"
