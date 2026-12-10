@@ -159,21 +159,21 @@ Mức độ: 2 High (FAB, CTA S2), 1 High accessibility (tab active), còn lại
 
 ## 4. Backlog ưu tiên
 
-| #   | Việc                                          | Sev    | Effort | TT       |
-| --- | --------------------------------------------- | ------ | ------ | -------- |
-| 1   | FAB một icon                                  | High   | S      | will fix |
-| 2   | Disable CTA S2 khi chưa chọn kệ               | High   | S      | will fix |
-| 3   | Tab active đạt AA                             | High   | S      | will fix |
-| 4   | Badge đạt AA theo DESIGN.md                   | Medium | S      | will fix |
-| 5   | Vùng chạm 44px cho header                     | Medium | S      | will fix |
-| 6   | Placeholder `#94989B`                         | Medium | S      | will fix |
-| 7   | `h-10` cho cột control S2/S5                  | Medium | S      | will fix |
-| 8   | Ẩn nút `Mô phỏng:` khỏi UI thường             | Medium | S      | —        |
-| 9   | Legend không viền, tách khỏi pill filter      | Medium | S      | —        |
-| 10  | Chỉ một primary/hành động gộp ở S3            | Medium | S      | —        |
-| 11  | `focus-visible` cho mọi control               | Medium | S      | một phần |
-| 12  | Component nút dùng chung                      | Low    | M      | —        |
-| 13  | Thay `<select>` native bằng `Select` của repo | Low    | S      | —        |
+| #   | Việc                                          | Sev    | Effort | TT                  |
+| --- | --------------------------------------------- | ------ | ------ | ------------------- |
+| 1   | FAB một icon                                  | High   | S      | will fix            |
+| 2   | Disable CTA S2 khi chưa chọn kệ               | High   | S      | will fix            |
+| 3   | Tab active đạt AA                             | High   | S      | will fix            |
+| 4   | Badge đạt AA theo DESIGN.md                   | Medium | S      | will fix            |
+| 5   | Vùng chạm 44px cho header                     | Medium | S      | will fix            |
+| 6   | Placeholder `#94989B`                         | Medium | S      | will fix            |
+| 7   | `h-10` cho cột control S2/S5                  | Medium | S      | will fix            |
+| 8   | Ẩn nút `Mô phỏng:` khỏi UI thường             | Medium | S      | done `?demo=1`      |
+| 9   | Legend không viền, tách khỏi pill filter      | Medium | S      | done                |
+| 10  | Chỉ một primary/hành động gộp ở S3            | Medium | S      | done                |
+| 11  | `focus-visible` cho mọi control               | Medium | S      | done                |
+| 12  | Component nút dùng chung                      | Low    | M      | done (cva)          |
+| 13  | Thay `<select>` native bằng `Select` của repo | Low    | S      | giữ native (xem §7) |
 
 ## 5. Đang tốt, và những gì bỏ qua
 
@@ -188,3 +188,29 @@ Mức độ: 2 High (FAB, CTA S2), 1 High accessibility (tab active), còn lại
 1. App có phát hành ngoài prototype không? Nếu có, FLOW-02 thành Blocker (dữ liệu kiểm kê giả).
 2. Nhân viên có đeo găng? Nếu có, 44px vẫn chưa đủ — cần ≥48 và khoảng cách ≥8px giữa các nút.
 3. `/capture` có QR thật bao giờ chưa? Nếu QR là nguồn duy nhất thì CTA "Giả lập quét được" phải biến mất trước khi phát hành.
+
+## 7. Trạng thái triển khai (cập nhật cuối ngày)
+
+Toàn bộ mục §4 đã xử lý trừ #13. Đo lại sau khi sửa (390×844, `localhost:5173`):
+
+| Mục                 | Kết quả đo                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| UI-01 FAB           | 1 `<svg>` 22px (trước: `+` 14px + camera 16px cạnh nhau)                                              |
+| A11Y-01 tab active  | `rgb(89,154,234)` = 4.53:1 (trước 3.44:1)                                                             |
+| A11Y-02 badge       | `Trống` `#E69490` = 5.12:1, `Sai SKU` `#88B5E3` = 6.13:1                                              |
+| A11Y-03 placeholder | 4 chỗ → `#94989B` (4.53:1)                                                                            |
+| PLAT-01 target      | header 44×44 cho back/search/chuông/avatar (trước 32/32/32/30)                                        |
+| FORM-01 CTA         | `?shelf=…` vào từ ca → enabled; vào từ FAB (`free`) → disabled + hint "Chọn kệ ở trên trước khi chụp" |
+| DS-01 chiều cao     | S2 select/nhập mã/CTA = 40/40/40; S5 after-photo/báo hết kho = 40/40                                  |
+| DS-02               | legend 5 mục không viền (`border-top-width: 0px`) + chip lọc `h-8` = 32px                             |
+| HIER-01             | nút hàng "Châm"/"Hết kho" = secondary 32px; chỉ "Châm tất cả" còn primary 40px                        |
+| FLOW-02             | không có `?demo` → 0 nút "Mô phỏng"; `?demo=1` hoặc `?demo=true` → 3 nút 32px                         |
+| A11Y-04             | 15 chỗ có `focus-visible:ring-2 ring-primary` (nút, tab, chip, input)                                 |
+| DS-04               | `staff-button.ts` (cva: `primary                                                                      | secondary`×`md | sm`) thay 32 chuỗi class lặp |
+
+**DS-03 — giữ `<select>` native, có lý do:** trên mobile web, `<select>` mở picker của hệ điều hành (wheel iOS / sheet Android) — thao tác một tay nhanh hơn listbox tự dựng của Radix, và không cần thêm JS. Đây là lựa chọn có chủ đích, ghi lại thay vì đổi. Nếu DESIGN.md sau này bắt buộc component `Select`, đổi 1 chỗ ở `capture-page.tsx`.
+
+**Ngoài báo cáo, sửa thêm 2 lỗi hồi quy phát hiện khi review:**
+
+- `shelfPicked` khởi tạo `false` làm CTA bị disable cả khi vào từ thẻ ca (đã biết kệ) — nay seed từ `shelf` của route.
+- FAB còn media query `[@media(min-width:431px)]:right-[calc(50%-215px+16px)]` từ shell cũ giới hạn 430px — bỏ; ở viewport 500px FAB cách mép phải 16px (trước 51px).
