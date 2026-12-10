@@ -19,13 +19,13 @@ export function OverviewPage() {
   const navigate = useNavigate()
   const { openAssign } = useAssignDialog()
   const { data: overview } = useManagerOverviewQuery()
-  const { data: alerts = [] } = useManagerAlertsQuery()
+  const { data: alertsData } = useManagerAlertsQuery()
 
   const [dateRange, setDateRange] = useState("7d")
-  const [lastUpdated, setLastUpdated] = useState("09:15")
+  const [lastUpdated, setLastUpdated] = useState<string>(overview.defaultLastUpdated)
 
-  const shelves = overview?.shelves ?? []
-  const osa7Days = overview?.osa7Days ?? []
+  const { shelves, osa7Days, ui, storeName, refreshToast } = overview
+  const alerts = alertsData.alerts
   const pendingCount = alerts.filter((a) => a.reviewStatus === "pending_review").length
 
   const handleDateChange = (value: string) => {
@@ -38,7 +38,7 @@ export function OverviewPage() {
     const hh = String(now.getHours()).padStart(2, "0")
     const mm = String(now.getMinutes()).padStart(2, "0")
     setLastUpdated(`${hh}:${mm}`)
-    toast.success("Đã làm mới số liệu Circle K Q1")
+    toast.success(refreshToast)
   }
 
   const handleCardKeyDown = (e: React.KeyboardEvent, to: string) => {
@@ -57,9 +57,11 @@ export function OverviewPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="7d">7 ngày gần nhất (06/03 – 12/03)</SelectItem>
-              <SelectItem value="today">Hôm nay (12/03)</SelectItem>
-              <SelectItem value="month">Tháng 03/2026</SelectItem>
+              {ui.dateRangeOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
@@ -69,7 +71,7 @@ export function OverviewPage() {
           </Button>
 
           <span className="text-[11px] text-[#94989B]">
-            Cập nhật lúc {lastUpdated} · Circle K Q1
+            Cập nhật lúc {lastUpdated} · {storeName}
           </span>
         </div>
 
@@ -91,10 +93,10 @@ export function OverviewPage() {
           <span className="text-[11px] font-medium tracking-[0.03em] text-[#94989B] uppercase">
             OSA hôm nay
           </span>
-          <span className="text-[26.4px] leading-[1.2] font-medium text-white">92,4%</span>
-          <span className="text-[11px] font-medium text-success">
-            ▲ +2,4% so với chỉ tiêu chuỗi (90%)
+          <span className="text-[26.4px] leading-[1.2] font-medium text-white">
+            {ui.osaTodayLabel}
           </span>
+          <span className="text-[11px] font-medium text-success">{ui.osaDeltaLabel}</span>
         </div>
 
         <div
@@ -107,8 +109,12 @@ export function OverviewPage() {
           <span className="text-[11px] font-medium tracking-[0.03em] text-[#94989B] uppercase">
             Độ phủ
           </span>
-          <span className="text-[26.4px] leading-[1.2] font-medium text-white">91,7%</span>
-          <span className="text-[11px] font-medium text-success">33/36 ô đã chụp</span>
+          <span className="text-[26.4px] leading-[1.2] font-medium text-white">
+            {ui.coverage.coverageLabel}
+          </span>
+          <span className="text-[11px] font-medium text-success">
+            {ui.coverage.capturedSlots}/{ui.coverage.totalSlots} ô đã chụp
+          </span>
         </div>
 
         <div
@@ -135,47 +141,48 @@ export function OverviewPage() {
           <span className="text-[11px] font-medium tracking-[0.03em] text-[#94989B] uppercase">
             Ca bỏ sót
           </span>
-          <span className="text-[26.4px] leading-[1.2] font-medium text-white">1</span>
-          <span className="text-[11px] font-medium text-destructive">Ca đêm · Kệ 2 (khô)</span>
+          <span className="text-[26.4px] leading-[1.2] font-medium text-white">
+            {ui.missedCount}
+          </span>
+          <span className="text-[11px] font-medium text-destructive">{ui.missedSummary}</span>
         </div>
       </div>
 
       <div className="rounded-[4px] bg-card p-5 shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <strong className="font-medium text-white">
-              So sánh chỉ tiêu chuỗi Circle K (3 cửa hàng)
-            </strong>
-            <span className="ml-2.5 text-[#94989B]">Q1: 92,4% · Q3: 89,6% · Thủ Đức: 90,8%</span>
+            <strong className="font-medium text-white">{ui.chainCompareHeading}</strong>
+            <span className="ml-2.5 text-[#94989B]">{ui.chainStoresSummary}</span>
           </div>
-          <StatusBadge label="Đạt chỉ tiêu chuỗi (90%)" variant="success" />
+          <StatusBadge
+            label={ui.targetStatusLabel}
+            variant={ui.meetsTarget ? "success" : "warning"}
+          />
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-          <div className="h-full w-[92.4%] rounded-full bg-success" />
+          <div className="h-full rounded-full bg-success" style={{ width: `${ui.osaToday}%` }} />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-            <h2 className="m-0 text-[13.2px] font-medium text-white">
-              Xu hướng OSA 7 ngày gần nhất — Circle K Q1
-            </h2>
-            <StatusBadge label="Chỉ tiêu 90%" variant="info" />
+            <h2 className="m-0 text-[13.2px] font-medium text-white">{ui.chartTitle}</h2>
+            <StatusBadge label={ui.targetBadgeLabel} variant="info" />
           </div>
           <div className="p-5">
             <div className="relative flex h-[200px] items-end gap-4 border-b border-border px-3 pt-6 pb-7">
               <div
                 className="pointer-events-none absolute right-0 left-0 flex justify-end border-t border-dashed border-warning"
-                style={{ bottom: "calc(28px + 150px * 0.9)" }}
+                style={{ bottom: `calc(28px + 150px * ${ui.targetOsa / 100})` }}
               >
                 <span className="-translate-y-1/2 bg-card px-1.5 text-[10.56px] text-warning">
-                  Chỉ tiêu 90%
+                  {ui.targetBadgeLabel}
                 </span>
               </div>
               {osa7Days.map((d, idx) => {
                 const h = Math.round((d.val / 100) * 150)
-                const isBelow = d.val < 90
+                const isBelow = d.val < ui.targetOsa
                 const isToday = idx === osa7Days.length - 1
                 return (
                   <div
@@ -200,9 +207,7 @@ export function OverviewPage() {
 
         <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-            <h2 className="m-0 text-[13.2px] font-medium text-white">
-              Tình trạng 3 kệ hôm nay (12/03)
-            </h2>
+            <h2 className="m-0 text-[13.2px] font-medium text-white">{ui.shelvesHeading}</h2>
             <Link to="/manager/shelf-analysis" className="text-[12px] text-info hover:underline">
               Phân tích chi tiết →
             </Link>
@@ -244,7 +249,7 @@ export function OverviewPage() {
                       {s.captured}
                     </td>
                     <td className="border-b border-border-subtle p-3 text-right text-[13.2px] font-normal">
-                      <span className={s.osa >= 90 ? "text-success" : "text-warning"}>
+                      <span className={s.osa >= ui.targetOsa ? "text-success" : "text-warning"}>
                         {String(s.osa).replace(".", ",")}%
                       </span>
                     </td>

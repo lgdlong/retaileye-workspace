@@ -42,16 +42,16 @@ export function ShelfAnalysisPage() {
   const { openAssign } = useAssignDialog()
   const { data } = useShelfAnalysisQuery()
 
-  const [selectedShelf, setSelectedShelf] = useState("Kệ 3 (mát)")
-  const [selectedSlotCode, setSelectedSlotCode] = useState("H2·C2")
+  const { slotsByShelf, repeatErrors, shelves, defaultShelf, defaultSlot, avgResponseTime } = data
+  const [selectedShelf, setSelectedShelf] = useState<string>(defaultShelf)
+  const [selectedSlotCode, setSelectedSlotCode] = useState<string>(defaultSlot)
 
-  const slots = data?.slotsByShelf[selectedShelf] ?? []
-  const repeatErrors = data?.repeatErrors ?? []
+  const slots = slotsByShelf[selectedShelf] ?? []
   const selectedSlot = slots.find((s) => s.code === selectedSlotCode) ?? slots[0] ?? null
 
   const handleShelfChange = (nextShelf: string) => {
     setSelectedShelf(nextShelf)
-    setSelectedSlotCode("H1·C1")
+    setSelectedSlotCode(slotsByShelf[nextShelf]?.[0]?.code ?? "")
   }
 
   const handleSlotKeyDown = (e: React.KeyboardEvent, code: string) => {
@@ -70,13 +70,15 @@ export function ShelfAnalysisPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="Kệ 1 (mát)">Kệ 1 (mát)</SelectItem>
-              <SelectItem value="Kệ 2 (khô)">Kệ 2 (khô)</SelectItem>
-              <SelectItem value="Kệ 3 (mát)">Kệ 3 (mát)</SelectItem>
+              {shelves.map((shelf) => (
+                <SelectItem key={shelf} value={shelf}>
+                  {shelf}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
-          <StatusBadge label="Thời gian phản hồi TB: 1g 45p" variant="info" />
+          <StatusBadge label={`Thời gian phản hồi TB: ${avgResponseTime}`} variant="info" />
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-[11px] text-foreground">
@@ -209,7 +211,7 @@ export function ShelfAnalysisPage() {
               </div>
               <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
                 <span className="text-[#94989B]">Thời gian phản hồi TB</span>
-                <span className="text-right font-medium text-white">1g 45p</span>
+                <span className="text-right font-medium text-white">{avgResponseTime}</span>
               </div>
             </div>
 

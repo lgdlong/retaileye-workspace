@@ -11,7 +11,7 @@ import {
 import { useNavigate, useRouterState } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { DashboardShell, type SidebarNavGroup } from "@/components/layout/dashboard-shell"
-import { useManagerAlertsQuery } from "../api/use-manager-queries"
+import { useManagerAlertsQuery, useShiftsQuery } from "../api/use-manager-queries"
 import { AssignTaskDialogProvider } from "./assign-task-dialog"
 
 const MANAGER_ROUTE_TITLES: ReadonlyArray<readonly [string, string]> = [
@@ -32,8 +32,12 @@ function resolveManagerTitle(pathname: string): string {
 
 export function ManagerShell() {
   const navigate = useNavigate()
-  const { data: alerts = [] } = useManagerAlertsQuery()
+  const { data: alertsData } = useManagerAlertsQuery()
+  const { data: shiftsData } = useShiftsQuery()
+  const alerts = alertsData.alerts
+  const shell = alertsData.shell
   const pendingCount = alerts.filter((a) => a.reviewStatus === "pending_review").length
+  const missedCount = shiftsData.shifts.filter((s) => s.missed).length
 
   const { pathname, searchQ } = useRouterState({
     select: (s) => ({
@@ -82,7 +86,7 @@ export function ManagerShell() {
             to: "/manager/shifts",
             label: "Ca & tuân thủ",
             icon: UserCheck,
-            badge: { text: 1, variant: "warning" },
+            badge: missedCount > 0 ? { text: missedCount, variant: "warning" } : undefined,
           },
           { to: "/manager/tasks", label: "Giao việc", icon: Checks },
         ],
@@ -96,15 +100,15 @@ export function ManagerShell() {
         ],
       },
     ],
-    [pendingCount],
+    [missedCount, pendingCount],
   )
 
   return (
     <AssignTaskDialogProvider>
       <DashboardShell
-        brandSubtitle="Store Manager · Circle K Q1"
+        brandSubtitle={shell.brandSubtitle}
         groups={navGroups}
-        footerText="Circle K Q1 · Ngày 12/03"
+        footerText={shell.footerText}
         topbarTitle={resolveManagerTitle(pathname)}
         search={{
           value: query,
@@ -127,8 +131,8 @@ export function ManagerShell() {
             void navigate({ to: "/manager/alerts" })
           },
         }}
-        userTitle="Quản lý cửa hàng — Circle K Q1"
-        userInitial="A"
+        userTitle={shell.userTitle}
+        userInitial={shell.userInitial}
       />
     </AssignTaskDialogProvider>
   )

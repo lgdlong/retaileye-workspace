@@ -32,7 +32,7 @@ describe("store-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderWithProviders(<AlertsPage />)
 
-    expect(await screen.findByText("Danh sách cảnh báo (5)")).toBeInTheDocument()
+    expect(await screen.findByText("Danh sách cảnh báo (12)")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: /^Sai SKU \(1\)$/ }))
     expect(await screen.findByText("Danh sách cảnh báo (1)")).toBeInTheDocument()
@@ -48,11 +48,11 @@ describe("store-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderWithProviders(<AlertsPage />)
 
-    expect(await screen.findByText("Danh sách cảnh báo (5)")).toBeInTheDocument()
+    expect(await screen.findByText("Danh sách cảnh báo (12)")).toBeInTheDocument()
     const beforePending = storeManagerStore
       .listAlerts()
       .filter((a) => a.reviewStatus === "pending_review").length
-    expect(beforePending).toBe(4)
+    expect(beforePending).toBe(8)
 
     await user.click(screen.getByRole("button", { name: "Xác nhận" }))
 
@@ -60,7 +60,7 @@ describe("store-manager pages (deterministic)", () => {
       const afterPending = storeManagerStore
         .listAlerts()
         .filter((a) => a.reviewStatus === "pending_review").length
-      expect(afterPending).toBe(3)
+      expect(afterPending).toBe(7)
     })
     expect(await screen.findByText("Cảnh báo đã xác nhận (chỉ đọc)")).toBeInTheDocument()
   })
@@ -69,7 +69,7 @@ describe("store-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderWithProviders(<AlertsPage />)
 
-    expect(await screen.findByText("Danh sách cảnh báo (5)")).toBeInTheDocument()
+    expect(await screen.findByText("Danh sách cảnh báo (12)")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Bỏ qua" }))
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
@@ -77,14 +77,14 @@ describe("store-manager pages (deterministic)", () => {
     await user.click(screen.getByRole("button", { name: "Xác nhận bỏ qua" }))
 
     expect(screen.getByRole("dialog")).toBeInTheDocument()
-    expect(storeManagerStore.listAlerts()).toHaveLength(5)
+    expect(storeManagerStore.listAlerts()).toHaveLength(12)
 
     await user.type(screen.getByLabelText("Ghi chú thêm"), "Đã kiểm tra lại trên kệ")
     await user.click(screen.getByRole("button", { name: "Xác nhận bỏ qua" }))
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-      expect(storeManagerStore.listAlerts()).toHaveLength(4)
+      expect(storeManagerStore.listAlerts()).toHaveLength(11)
     })
   })
 
@@ -105,14 +105,14 @@ describe("store-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderWithProviders(<SchedulesPage />)
 
-    expect(await screen.findByText("Tổng 5 ca định kỳ")).toBeInTheDocument()
+    expect(await screen.findByText("Tổng 10 ca định kỳ")).toBeInTheDocument()
 
     const startInput = screen.getByLabelText("Giờ bắt đầu")
     await user.clear(startInput)
     await user.type(startInput, "11:45")
     await user.click(screen.getByRole("button", { name: "Tạo ca" }))
 
-    expect(await screen.findByText("Tổng 6 ca định kỳ")).toBeInTheDocument()
+    expect(await screen.findByText("Tổng 11 ca định kỳ")).toBeInTheDocument()
     expect(screen.getByText("Ca kiểm tra mới (11:45)")).toBeInTheDocument()
   })
 })

@@ -14,9 +14,11 @@ import { StatusBadge } from "./status-badge"
 
 export function ShiftsPage() {
   const { openAssign } = useAssignDialog()
-  const { data: shifts = [] } = useShiftsQuery()
+  const { data: shiftsData } = useShiftsQuery()
   const { data: employees = [] } = useEmployeesQuery()
 
+  const { shifts, coverage, today, heading } = shiftsData
+  const missedCount = shifts.filter((s) => s.missed).length
   const [employeeFilter, setEmployeeFilter] = useState("Tất cả")
   const [statusFilter, setStatusFilter] = useState("Tất cả")
 
@@ -57,15 +59,16 @@ export function ShiftsPage() {
           </Select>
         </div>
 
-        <span className="text-[11px] text-[#94989B]">Hôm nay 12/03 · Độ phủ 33/36 ô (91,7%)</span>
+        <span className="text-[11px] text-[#94989B]">
+          Hôm nay {today} · Độ phủ {coverage.capturedSlots}/{coverage.totalSlots} ô (
+          {coverage.coverageLabel})
+        </span>
       </div>
 
       <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-          <h2 className="m-0 text-[13.2px] font-medium text-white">
-            Nhật ký ca chụp ảnh kệ — Circle K Q1
-          </h2>
-          <StatusBadge label="1 ca bỏ sót" variant="danger" />
+          <h2 className="m-0 text-[13.2px] font-medium text-white">{heading}</h2>
+          <StatusBadge label={`${missedCount} ca bỏ sót`} variant="danger" />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse tabular-nums">

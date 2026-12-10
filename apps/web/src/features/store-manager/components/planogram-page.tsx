@@ -18,20 +18,16 @@ import {
 import { usePlanogramQuery } from "../api/use-manager-queries"
 import { StatusBadge } from "./status-badge"
 
-const SHELVES = ["Kệ 1 (mát)", "Kệ 2 (khô)", "Kệ 3 (mát)"] as const
-
 export function PlanogramPage() {
   const { data } = usePlanogramQuery()
   const updateCell = useUpdatePlanogramCellMutation()
   const publishPlanogram = usePublishPlanogramMutation()
 
-  const [selectedShelf, setSelectedShelf] = useState<string>("Kệ 3 (mát)")
-  const [selectedSlotCode, setSelectedSlotCode] = useState<string>("H1·C1")
+  const { publishedVersion, grid, skus, shelves, defaultShelf, defaultSlot } = data
+  const [selectedShelf, setSelectedShelf] = useState<string>(defaultShelf)
+  const [selectedSlotCode, setSelectedSlotCode] = useState<string>(defaultSlot)
 
-  const publishedVersion = data?.publishedVersion ?? 3
   const nextVersion = publishedVersion + 1
-  const grid = data?.grid ?? []
-  const skus = data?.skus ?? []
   const selectedCell = grid.find((c) => c.code === selectedSlotCode) ?? grid[0] ?? null
 
   const handleTileKeyDown = (e: React.KeyboardEvent, code: string) => {
@@ -85,7 +81,7 @@ export function PlanogramPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {SHELVES.map((shelf) => (
+              {shelves.map((shelf) => (
                 <SelectItem key={shelf} value={shelf}>
                   {shelf}
                 </SelectItem>

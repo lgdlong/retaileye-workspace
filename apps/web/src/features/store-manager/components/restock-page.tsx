@@ -7,13 +7,16 @@ import { useRestockQuery } from "../api/use-manager-queries"
 import { StatusBadge } from "./status-badge"
 
 export function RestockPage() {
-  const { data: requests = [] } = useRestockQuery()
+  const { data: restockData } = useRestockQuery()
+  const { requests, heading } = restockData
   const submitRestock = useSubmitRestockMutation()
 
   const handleSubmit = () => {
     submitRestock.mutate(undefined, {
       onSuccess: () => {
-        toast.success(`Đã gửi đề nghị nhập hàng (${requests.length} SKU)`)
+        toast.success(
+          `Đã gửi đề nghị nhập hàng (${new Set(requests.map((r) => r.skuCode)).size} SKU)`,
+        )
       },
     })
   }
@@ -30,9 +33,7 @@ export function RestockPage() {
 
       <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-          <h2 className="m-0 text-[13.2px] font-medium text-white">
-            Danh sách đề nghị nhập hàng — Circle K Q1
-          </h2>
+          <h2 className="m-0 text-[13.2px] font-medium text-white">{heading}</h2>
           <Button type="button" onClick={handleSubmit}>
             Gửi đề nghị
           </Button>

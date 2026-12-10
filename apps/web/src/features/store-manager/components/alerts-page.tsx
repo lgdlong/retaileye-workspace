@@ -37,13 +37,14 @@ function filterAlerts(alerts: readonly Alert[], filter: FilterPill, search: stri
 
 export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
   const { openAssign } = useAssignDialog()
-  const { data: alerts = [] } = useManagerAlertsQuery()
+  const { data: alertsData } = useManagerAlertsQuery()
+  const { alerts, defaultAlertId, defaultPlanogramVersion, planogramVersions, today } = alertsData
   const confirmAlert = useConfirmAlertMutation()
 
   const [activeFilter, setActiveFilter] = useState<FilterPill>("Tất cả")
   const [search, setSearch] = useState(searchQuery)
-  const [version, setVersion] = useState("v3")
-  const [selectedId, setSelectedId] = useState("al-1")
+  const [version, setVersion] = useState<string>(defaultPlanogramVersion)
+  const [selectedId, setSelectedId] = useState<string>(defaultAlertId)
   const [dismissTarget, setDismissTarget] = useState<Alert | null>(null)
 
   useEffect(() => {
@@ -116,8 +117,11 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="v3">Planogram v3 (12/03)</SelectItem>
-              <SelectItem value="v2">Planogram v2 (05/03)</SelectItem>
+              {planogramVersions.map((v) => (
+                <SelectItem key={v.value} value={v.value}>
+                  {v.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -220,7 +224,9 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
 
               <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-background p-3">
                 <div className="flex justify-between text-[11px] text-[#94989B]">
-                  <span>Ảnh chụp lúc {selected.time} · 12/03</span>
+                  <span>
+                    Ảnh chụp lúc {selected.time} · {today}
+                  </span>
                   <span>Planogram {version}</span>
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">

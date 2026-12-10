@@ -5,7 +5,8 @@ import { StatusBadge } from "./status-badge"
 
 export function TasksPage() {
   const { openAssign } = useAssignDialog()
-  const { data: tasks = [] } = useTasksQuery()
+  const { data: tasksData } = useTasksQuery()
+  const { tasks, defaultTarget } = tasksData
 
   return (
     <>
@@ -13,7 +14,7 @@ export function TasksPage() {
         <span className="text-[11px] text-[#94989B]">
           Điều phối nhân viên châm hàng &amp; kiểm tra lại kệ
         </span>
-        <Button type="button" onClick={() => openAssign("Kệ 3 (mát) · H2·C2 — Sting 330ml")}>
+        <Button type="button" onClick={() => openAssign(tasks[0]?.target ?? defaultTarget)}>
           + Giao việc mới
         </Button>
       </div>

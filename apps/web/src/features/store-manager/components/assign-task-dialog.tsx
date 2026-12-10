@@ -36,13 +36,18 @@ export function useAssignDialog(): AssignDialogContextValue {
 }
 
 export function AssignTaskDialogProvider({ children }: { children: ReactNode }) {
+  const { data: tasksData } = useTasksQuery()
+  const defaultTarget = tasksData.defaultTargetShelf
   const [open, setOpen] = useState(false)
-  const [target, setTarget] = useState("Kệ 1 (mát)")
+  const [target, setTarget] = useState(defaultTarget)
 
-  const openAssign = useCallback((nextTarget: string) => {
-    setTarget(nextTarget || "Kệ 1 (mát)")
-    setOpen(true)
-  }, [])
+  const openAssign = useCallback(
+    (nextTarget: string) => {
+      setTarget(nextTarget || defaultTarget)
+      setOpen(true)
+    },
+    [defaultTarget],
+  )
 
   return (
     <AssignDialogContext.Provider value={{ openAssign }}>
@@ -60,12 +65,13 @@ export interface AssignTaskDialogProps {
 
 export function AssignTaskDialog({ open, target, onOpenChange }: AssignTaskDialogProps) {
   const { data: employees = [] } = useEmployeesQuery()
-  const { data: tasks = [] } = useTasksQuery()
+  const { data: tasksData } = useTasksQuery()
+  const { tasks, defaultDeadline } = tasksData
   const addTask = useAddTaskMutation()
 
-  const defaultEmployee = employees[0]?.name ?? "Nguyễn Văn A"
+  const defaultEmployee = employees[0]?.name ?? ""
   const [employee, setEmployee] = useState(defaultEmployee)
-  const [deadline, setDeadline] = useState("12/03 14:00")
+  const [deadline, setDeadline] = useState<string>(defaultDeadline)
   const [priority, setPriority] = useState<TaskPriority>("Bình thường")
   const [note, setNote] = useState("")
 
@@ -83,7 +89,7 @@ export function AssignTaskDialog({ open, target, onOpenChange }: AssignTaskDialo
       {
         target,
         employee: selectedEmp,
-        deadline: deadline.trim() || "12/03 14:00",
+        deadline: deadline.trim() || defaultDeadline,
         priority,
       },
       {

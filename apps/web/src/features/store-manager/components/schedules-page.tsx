@@ -14,27 +14,27 @@ import { useAddScheduleMutation } from "../api/use-manager-mutations"
 import { useEmployeesQuery, useSchedulesQuery } from "../api/use-manager-queries"
 import { StatusBadge } from "./status-badge"
 
-const SHELF_OPTIONS = ["Kệ 1 (mát)", "Kệ 2 (khô)", "Kệ 3 (mát)", "Kệ 1, Kệ 2, Kệ 3"] as const
-
 export function SchedulesPage() {
-  const { data: schedules = [] } = useSchedulesQuery()
+  const { data: schedulesData } = useSchedulesQuery()
   const { data: employees = [] } = useEmployeesQuery()
   const addSchedule = useAddScheduleMutation()
 
-  const defaultEmployee = employees[0]?.name ?? "Nguyễn Văn A"
-  const [shelf, setShelf] = useState<string>("Kệ 1 (mát)")
-  const [start, setStart] = useState("10:00")
-  const [duration, setDuration] = useState(30)
+  const { schedules, shelfOptions, defaultShelf, defaultStart, defaultDuration, heading } =
+    schedulesData
+  const defaultEmployee = employees[0]?.name ?? ""
+  const [shelf, setShelf] = useState<string>(defaultShelf)
+  const [start, setStart] = useState<string>(defaultStart)
+  const [duration, setDuration] = useState<number>(defaultDuration)
   const [employee, setEmployee] = useState(defaultEmployee)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const selectedEmp = employee || defaultEmployee
-    const clampedDuration = Math.min(180, Math.max(15, Number(duration) || 30))
+    const clampedDuration = Math.min(180, Math.max(15, Number(duration) || defaultDuration))
     addSchedule.mutate(
       {
         shelf,
-        start: start.trim() || "10:00",
+        start: start.trim() || defaultStart,
         duration: clampedDuration,
         employee: selectedEmp,
       },
@@ -66,7 +66,7 @@ export function SchedulesPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {SHELF_OPTIONS.map((opt) => (
+                  {shelfOptions.map((opt) => (
                     <SelectItem key={opt} value={opt}>
                       {opt}
                     </SelectItem>
@@ -101,7 +101,7 @@ export function SchedulesPage() {
                 value={duration}
                 onChange={(e) => {
                   const parsed = Number.parseInt(e.target.value, 10)
-                  setDuration(Number.isNaN(parsed) ? 30 : parsed)
+                  setDuration(Number.isNaN(parsed) ? defaultDuration : parsed)
                 }}
                 required
               />
@@ -132,9 +132,7 @@ export function SchedulesPage() {
 
       <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-          <h2 className="m-0 text-[13.2px] font-medium text-white">
-            Lịch kiểm tra 7 ngày — Circle K Q1
-          </h2>
+          <h2 className="m-0 text-[13.2px] font-medium text-white">{heading}</h2>
           <span className="text-[12px] text-[#94989B]">Tổng {schedules.length} ca định kỳ</span>
         </div>
         <div className="overflow-x-auto">

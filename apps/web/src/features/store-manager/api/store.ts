@@ -25,7 +25,8 @@ import {
   INITIAL_SHIFTS,
   INITIAL_SKUS,
   INITIAL_TASKS,
-} from "../fixtures/store-manager.fixtures"
+} from "@/mock-data/store-manager/seed"
+import { SM_UI } from "@/mock-data/store-manager/ui"
 
 interface StoreManagerState {
   skus: string[]
@@ -122,7 +123,7 @@ export const storeManagerStore = {
       id: `t-${Date.now()}`,
       target: input.target,
       employee: input.employee,
-      deadline: input.deadline.trim() || "12/03 14:00",
+      deadline: input.deadline.trim() || SM_UI.defaultTaskDeadline,
       priority: input.priority,
       status: "Đang mở",
     }
@@ -162,14 +163,14 @@ export const storeManagerStore = {
     duration: number
     employee: string
   }): Schedule {
-    const start = input.start.trim() || "10:00"
+    const start = input.start.trim() || SM_UI.defaultScheduleStart
     const created: Schedule = {
       id: `sc-${Date.now()}`,
       name: `Ca kiểm tra mới (${start})`,
-      freq: "Hằng ngày (12/03)",
+      freq: `Hằng ngày (${SM_UI.today})`,
       shelf: input.shelf,
       start,
-      duration: input.duration || 30,
+      duration: input.duration || SM_UI.defaultScheduleDuration,
       employee: input.employee,
       status: "Hoạt động",
     }
