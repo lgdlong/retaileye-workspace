@@ -132,3 +132,28 @@
   height: 18px;
   width: 18px;
 }
+
+/* richColors: icon lấy đúng màu ngữ nghĩa, nút đóng nằm trong nền màu của toast chứ không ăn nền riêng. */
+[data-rich-colors="true"][data-sonner-toast][data-type="success"] [data-icon] {
+  color: #4bbf73;
+}
+[data-rich-colors="true"][data-sonner-toast][data-type="error"] [data-icon] {
+  color: #d9534f;
+}
+[data-rich-colors="true"][data-sonner-toast][data-type="info"] [data-icon] {
+  color: #1f9bcf;
+}
+[data-rich-colors="true"][data-sonner-toast][data-type="warning"] [data-icon] {
+  color: #cc8b37;
+}
+[data-sonner-toaster]
+  [data-rich-colors="true"][data-sonner-toast][data-styled="true"]
+  [data-close-button] {
+  border-color: transparent;
+  background: transparent;
+}
+[data-sonner-toaster]
+  [data-rich-colors="true"][data-sonner-toast][data-styled="true"]
+  [data-close-button]:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
