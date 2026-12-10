@@ -15,11 +15,13 @@ import {
   StaffAlertsPage,
   StaffAnalysisPage,
   StaffTasksPage,
+  staffStore,
+} from "@/features/staff"
+import {
   staffAlertsSearchSchema,
   staffAnalysisSearchSchema,
-  staffStore,
   staffTasksSearchSchema,
-} from "@/features/staff"
+} from "@/lib/route-search"
 
 function renderStaffRoute(initialPath: string) {
   const client = new QueryClient({

@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { useSaveTargetsMutation } from "../api/use-chain-mutations"
 import { useChainCompareQuery } from "../api/use-chain-queries"
-import type { ChainSearchParams } from "../lib/search"
+import type { ChainSearchParams } from "@/lib/route-search"
 import { ChainBadge } from "./chain-badge"
 
 function trustBadgeVariant(score: number): "success" | "warning" | "danger" {

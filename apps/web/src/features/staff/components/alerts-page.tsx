@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
 import { useAlertsQuery, useShelfCellsQuery } from "../api/use-staff-queries"
-import type { StaffAlertsSearch } from "../lib/search"
+import type { StaffAlertsSearch } from "@/lib/route-search"
 import { BackroomSheet } from "./backroom-sheet"
 import { ShelfGrid } from "./shelf-grid"
 

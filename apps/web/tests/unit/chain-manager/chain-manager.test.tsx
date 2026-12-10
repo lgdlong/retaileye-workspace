@@ -10,13 +10,8 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it } from "vitest"
 import { Toaster } from "@/components/ui/sonner"
-import {
-  ComparePage,
-  QualityPage,
-  resetChainStore,
-  SpotAuditPage,
-  validateChainSearch,
-} from "@/features/chain-manager"
+import { ComparePage, QualityPage, resetChainStore, SpotAuditPage } from "@/features/chain-manager"
+import { validateChainSearch } from "@/lib/route-search"
 
 function renderChainRoute(initialPath: string) {
   const client = new QueryClient({

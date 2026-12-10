@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useChainShellQuery } from "../api/use-chain-queries"
-import type { ChainSearchParams } from "../lib/search"
+import type { ChainSearchParams } from "@/lib/route-search"
 
 const CHAIN_ROUTE_TITLES: ReadonlyArray<readonly [string, string]> = [
   ["/chain/compare", "So sánh chuỗi"],

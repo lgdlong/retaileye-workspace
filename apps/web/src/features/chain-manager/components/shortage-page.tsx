@@ -2,7 +2,7 @@ import type { HeatCell } from "@retaileye/shared"
 import { useRouterState } from "@tanstack/react-router"
 import { cn } from "@/lib/utils"
 import { useChainShortageQuery } from "../api/use-chain-queries"
-import type { ChainSearchParams } from "../lib/search"
+import type { ChainSearchParams } from "@/lib/route-search"
 import { ChainBadge } from "./chain-badge"
 
 const HEAT_LEVEL_CLASSES: Record<HeatCell["level"], string> = {

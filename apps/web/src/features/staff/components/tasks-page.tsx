@@ -7,7 +7,7 @@ import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
 import { useResolveCellMutation } from "../api/use-staff-mutations"
 import { useOpenTasksQuery, useShelfCellsQuery } from "../api/use-staff-queries"
 import { useCamera } from "../hooks/use-camera"
-import type { StaffTasksSearch } from "../lib/search"
+import type { StaffTasksSearch } from "@/lib/route-search"
 import { BackroomSheet } from "./backroom-sheet"
 import { CameraPreview } from "./camera-preview"
 

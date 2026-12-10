@@ -18,13 +18,3 @@ export { StaffCapturePage } from "./components/capture-page"
 export { StaffShiftsPage } from "./components/shifts-page"
 export { StaffShell } from "./components/staff-shell"
 export { StaffTasksPage } from "./components/tasks-page"
-export {
-  type StaffAlertsSearch,
-  type StaffAnalysisSearch,
-  type StaffCaptureSearch,
-  type StaffTasksSearch,
-  staffAlertsSearchSchema,
-  staffAnalysisSearchSchema,
-  staffCaptureSearchSchema,
-  staffTasksSearchSchema,
-} from "./lib/search"

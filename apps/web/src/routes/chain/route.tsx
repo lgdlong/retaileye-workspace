@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { ChainShell, validateChainSearch } from "@/features/chain-manager"
+import { ChainShell } from "@/features/chain-manager"
+import { validateChainSearch } from "@/lib/route-search"
 
 export const Route = createFileRoute("/chain")({
   validateSearch: validateChainSearch,

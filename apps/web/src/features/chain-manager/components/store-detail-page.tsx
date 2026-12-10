@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import { useChainStoresQuery } from "../api/use-chain-queries"
-import type { ChainSearchParams } from "../lib/search"
+import type { ChainSearchParams } from "@/lib/route-search"
 import { ChainBadge, type ChainBadgeVariant } from "./chain-badge"
 
 interface SlotStatusMeta {

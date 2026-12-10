@@ -26,7 +26,7 @@ import {
   useSendSpotAuditMutation,
 } from "../api/use-chain-mutations"
 import { useChainSpotAuditQuery } from "../api/use-chain-queries"
-import type { ChainSearchParams } from "../lib/search"
+import type { ChainSearchParams } from "@/lib/route-search"
 import { ChainBadge, type ChainBadgeVariant } from "./chain-badge"
 
 function statusBadgeVariant(badge: string): ChainBadgeVariant {

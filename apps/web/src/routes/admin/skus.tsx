@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { adminSearchSchema, SkusPage } from "@/features/admin"
+import { SkusPage } from "@/features/admin"
+import { adminSearchSchema } from "@/lib/route-search"
 
 export const Route = createFileRoute("/admin/skus")({
   validateSearch: adminSearchSchema,

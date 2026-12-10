@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { StaffCapturePage, staffCaptureSearchSchema } from "@/features/staff"
+import { StaffCapturePage } from "@/features/staff"
+import { staffCaptureSearchSchema } from "@/lib/route-search"
 
 export const Route = createFileRoute("/staff/capture")({
   validateSearch: staffCaptureSearchSchema,
