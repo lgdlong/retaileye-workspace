@@ -2,7 +2,7 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>RetailEye — Store Staff Mock UI</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -78,6 +78,8 @@
               <div style="text-align: center; color: #ffffff; font-weight: 500">
                 Đưa mã QR vào giữa khung
               </div>
+              <label class="muted-text" for="s2ShelfSelect">Hoặc chọn kệ trong danh sách</label>
+              <select id="s2ShelfSelect" class="input-control"></select>
               <button id="btnManualCode" class="btn btn-outline btn-full" type="button">
                 Nhập mã kệ
               </button>
@@ -197,8 +199,8 @@
 
               <div class="card">
                 <div class="card-row-between">
-                  <span id="s4DetailSku" class="card-title">Sting 330ml · số lượng 0/4</span>
-                  <span id="s4DetailBadge" class="badge badge-danger">Trống</span>
+                  <span id="s4DetailSku" class="card-title">—</span>
+                  <span id="s4DetailBadge" class="badge badge-danger">—</span>
                 </div>
                 <div id="s4DetailTime" class="muted-text" style="margin-top: 4px">
                   Mất hàng từ 09:12 · 2 giờ
@@ -223,36 +225,45 @@
 
           <!-- S5: Châm hàng & After-photo -->
           <section id="screen-s5" class="screen" aria-label="Châm hàng và After-photo">
-            <div class="card">
-              <div class="card-row-between">
-                <span id="s5SkuName" class="card-title">Sting 330ml</span>
-                <span class="badge badge-danger">H2·C2</span>
+            <div
+              id="s5TaskListView"
+              class="hidden"
+              style="display: flex; flex-direction: column; gap: 10px"
+            ></div>
+
+            <div id="s5ActiveView" style="display: flex; flex-direction: column; gap: 12px">
+              <div class="card">
+                <div class="card-row-between">
+                  <span id="s5SkuName" class="card-title">—</span>
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <span id="s5QueueProgress" class="muted-text hidden"></span>
+                    <span id="s5PosBadge" class="badge badge-danger">—</span>
+                  </div>
+                </div>
+                <div id="s5FacingInfo" class="muted-text" style="margin-top: 2px">—</div>
               </div>
-              <div id="s5FacingInfo" class="muted-text" style="margin-top: 2px">
-                Số lượng 0/4 · cần châm
+
+              <div class="camera-box camera-box-4-3" id="s5CameraMount"></div>
+
+              <button id="btnAfterPhoto" class="btn btn-primary btn-full" type="button">
+                Chụp after-photo
+              </button>
+
+              <div class="demo-row">
+                <button id="btnDemoPass" class="btn btn-outline btn-sm" type="button">
+                  Mô phỏng: Đạt
+                </button>
+                <button id="btnDemoFail" class="btn btn-outline btn-sm" type="button">
+                  Mô phỏng: Chưa đạt
+                </button>
               </div>
-            </div>
 
-            <div class="camera-box camera-box-4-3" id="s5CameraMount"></div>
+              <div id="s5ResultMount"></div>
 
-            <button id="btnAfterPhoto" class="btn btn-primary btn-full" type="button">
-              Chụp after-photo
-            </button>
-
-            <div class="demo-row">
-              <button id="btnDemoPass" class="btn btn-outline btn-sm" type="button">
-                Mô phỏng: Đạt
-              </button>
-              <button id="btnDemoFail" class="btn btn-outline btn-sm" type="button">
-                Mô phỏng: Chưa đạt
+              <button id="btnS5Backroom" class="btn btn-outline btn-full" type="button">
+                Báo hết kho sau
               </button>
             </div>
-
-            <div id="s5ResultMount"></div>
-
-            <button id="btnS5Backroom" class="btn btn-outline btn-full" type="button">
-              Báo hết kho sau
-            </button>
           </section>
         </main>
 
@@ -295,6 +306,69 @@
 
         <!-- Toast -->
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+        <!-- After-photo Camera Overlay -->
+        <div
+          id="afterCamera"
+          class="camera-overlay hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chụp after-photo"
+        >
+          <div style="display: flex; align-items: center; gap: 10px">
+            <button id="afterCameraCancel" class="icon-btn" type="button" aria-label="Đóng">
+              ✕
+            </button>
+            <span id="afterCameraTitle" class="section-subtitle">After-photo</span>
+          </div>
+          <div class="camera-box camera-box-4-3">
+            <video id="afterVideo" class="after-video hidden" autoplay playsinline muted></video>
+            <div id="afterCameraFallback" style="width: 100%; height: 100%"></div>
+            <div class="corner-guide corner-tl"></div>
+            <div class="corner-guide corner-tr"></div>
+            <div class="corner-guide corner-bl"></div>
+            <div class="corner-guide corner-br"></div>
+          </div>
+          <div id="afterCameraHint" class="muted-text" style="text-align: center">
+            Căn đúng ô rồi bấm chụp
+          </div>
+          <div class="capture-controls" style="justify-content: center">
+            <button
+              id="afterShutter"
+              class="shutter-btn"
+              type="button"
+              aria-label="Chụp after-photo"
+            >
+              ◉
+            </button>
+          </div>
+        </div>
+        <!-- Desktop Guard -->
+        <div
+          id="desktopGuard"
+          class="desktop-guard"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Thông báo màn hình máy tính"
+        >
+          <div
+            class="card"
+            style="
+              max-width: 360px;
+              width: 100%;
+              display: flex;
+              flex-direction: column;
+              gap: 12px;
+              padding: 20px;
+            "
+          >
+            <h2 class="section-subtitle" style="font-size: 16px">Chưa hỗ trợ màn hình máy tính</h2>
+            <p style="margin: 0">Vui lòng mở bằng điện thoại để dùng RetailEye Store Staff.</p>
+            <button id="desktopGuardContinue" class="btn btn-primary btn-full" type="button">
+              Vẫn xem tiếp (bản xem trước)
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 

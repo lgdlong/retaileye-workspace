@@ -12,6 +12,32 @@ function renderS1() {
 
   list.innerHTML = items
     .map(function (item) {
+      let progress = item.progress
+      let pillText = item.pillText
+      let pillClass = item.pillClass
+
+      if (item.action === "s2") {
+        const shelfIds = item.shelves
+          .split(",")
+          .map(function (s) {
+            const t = s.trim()
+            return /^\d+$/.test(t) ? "Kệ " + t : t
+          })
+          .filter(Boolean)
+        const total = shelfIds.length
+        const done = shelfIds.filter(function (id) {
+          return Boolean(state.capturedShelves[id])
+        }).length
+        progress = done + "/" + total + " kệ chụp"
+        if (done > 0 && done < total) {
+          pillText = "Đang làm"
+          pillClass = "badge-warning"
+        } else if (done === total && total > 0) {
+          pillText = "Đã xong"
+          pillClass = "badge-success"
+        }
+      }
+
       const titleHtml = item.urgent
         ? "<span>" +
           item.titlePrefix +
@@ -31,9 +57,9 @@ function renderS1() {
         titleHtml +
         "</div>" +
         '<span class="badge ' +
-        item.pillClass +
+        pillClass +
         '">' +
-        item.pillText +
+        pillText +
         "</span>" +
         "</div>" +
         '<div class="card-row-between" style="margin-top: 6px;">' +
@@ -41,7 +67,7 @@ function renderS1() {
         item.shelves +
         "</span>" +
         '<span class="muted-text">' +
-        item.progress +
+        progress +
         "</span>" +
         "</div>" +
         "</article>"
@@ -56,6 +82,13 @@ function renderS1() {
         return x.id === id
       })
       if (found && found.action === "s2") {
+        // Vào từ ca: chọn sẵn kệ đầu tiên của ca đó (ca đột xuất có thể là Kệ 4)
+        const firstId = found.shelves.split(",")[0].trim()
+        const sh = SHELVES.find(function (s) {
+          return s.id === firstId
+        })
+        if (sh) state.s2Shelf = sh
+        state.s2Free = false
         state.s2Mode = "A"
         navigateTo("s2")
       } else {
@@ -76,16 +109,32 @@ function renderS2() {
   if (state.s2Mode === "A") {
     stateA.classList.remove("hidden")
     stateB.classList.add("hidden")
+    const selectEl = document.getElementById("s2ShelfSelect")
+    if (selectEl) {
+      // Placeholder luôn được chọn sẵn: chọn đúng kệ mặc định vẫn phát sinh `change`
+      selectEl.innerHTML =
+        '<option value="">Chọn kệ trong danh sách…</option>' +
+        SHELVES.map(function (s) {
+          return '<option value="' + s.id + '">' + s.label + "</option>"
+        }).join("")
+      selectEl.value = ""
+    }
     renderQrSvg()
   } else {
     stateA.classList.add("hidden")
     stateB.classList.remove("hidden")
     titleEl.textContent = state.s2Shelf.id + " · " + state.s2Shelf.floor
-    counterEl.textContent = state.s2Shelf.counter
+    if (state.s2Free) {
+      counterEl.classList.add("hidden")
+      counterEl.textContent = "Chụp tự do"
+    } else {
+      counterEl.classList.remove("hidden")
+      counterEl.textContent = state.s2Shelf.counter
+    }
     torchBtn.classList.toggle("active", state.s2Torch)
     torchBtn.textContent = state.s2Torch ? "🔦 Đèn: Bật" : "🔦 Đèn pin"
     document.getElementById("s2ShelfSvgMount").innerHTML = buildShelfSvg({
-      cells: S3_CELLS,
+      cells: state.cells,
       interactive: false,
       showStatusOverlay: false,
     })
@@ -95,13 +144,13 @@ function renderS2() {
 // Render S3
 function renderS3() {
   document.getElementById("s3ShelfMount").innerHTML = buildShelfSvg({
-    cells: S3_CELLS,
+    cells: state.cells,
     interactive: true,
     showStatusOverlay: true,
   })
 
   const counts = { stocked: 0, low_stock: 0, empty: 0, wrong_product: 0, not_checked: 0 }
-  S3_CELLS.forEach(function (c) {
+  state.cells.forEach(function (c) {
     counts[c.status]++
   })
 
@@ -122,65 +171,96 @@ function renderS3() {
     })
     .join("")
 
-  const issueItems = S3_CELLS.filter(function (c) {
-    return c.status === "empty" || c.status === "wrong_product"
-  }).map(function (c) {
-    return {
-      pos: c.pos,
-      sku: c.sku,
-      facing: c.facing,
-      badgeClass: c.status === "empty" ? "badge-danger" : "badge-info",
-      label: c.status === "empty" ? "Trống" : "Sai SKU",
-    }
-  })
+  const issueItems = state.cells
+    .filter(function (c) {
+      return c.status === "empty" || c.status === "wrong_product"
+    })
+    .map(function (c) {
+      return {
+        pos: c.pos,
+        sku: c.sku,
+        facing: c.facing,
+        badgeClass: c.status === "empty" ? "badge-danger" : "badge-info",
+        label: c.status === "empty" ? "Trống" : "Sai SKU",
+      }
+    })
 
   const issueTitle = document.querySelector("#screen-s3 .section-subtitle")
   if (issueTitle) issueTitle.textContent = issueItems.length + " ô cần xử lý"
 
+  const restockAllBtn = document.getElementById("btnRestockAll")
   const issueList = document.getElementById("s3IssueList")
-  issueList.innerHTML = issueItems
-    .map(function (item) {
-      return (
-        '<div class="card card-row-between">' +
-        "<div>" +
-        '<div class="card-title">' +
-        item.pos +
-        " · " +
-        item.sku +
-        "</div>" +
-        '<span class="badge ' +
-        item.badgeClass +
-        '" style="margin-top:4px;">' +
-        item.label +
-        "</span>" +
-        "</div>" +
-        '<button class="btn btn-primary btn-sm" type="button" data-restock-pos="' +
-        item.pos +
-        '" data-restock-sku="' +
-        item.sku +
-        '" data-restock-facing="' +
-        item.facing +
-        '">Châm</button>' +
-        "</div>"
-      )
-    })
-    .join("")
 
-  issueList.querySelectorAll("[data-restock-pos]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      openRestockFor(
-        "Kệ 3",
-        btn.dataset.restockPos,
-        btn.dataset.restockSku,
-        "Số lượng " + btn.dataset.restockFacing + " · cần châm",
-      )
+  if (issueItems.length === 0) {
+    if (restockAllBtn) restockAllBtn.classList.add("hidden")
+    issueList.innerHTML =
+      '<div class="result-panel result-panel-success">' +
+      '<div class="result-title"><span style="color:#4BBF73;">✓</span> Kệ đạt chuẩn</div>' +
+      '<div class="muted-text">Không có ô nào cần châm</div>' +
+      '<button id="btnS3NextShelf" class="btn btn-primary btn-sm" type="button">Chụp kệ tiếp</button>' +
+      "</div>"
+    document.getElementById("btnS3NextShelf").addEventListener("click", function () {
+      state.s2Free = true
+      state.s2Mode = "A"
+      navigateTo("s2")
     })
-  })
+  } else {
+    if (restockAllBtn) restockAllBtn.classList.remove("hidden")
+    issueList.innerHTML = issueItems
+      .map(function (item) {
+        return (
+          '<div class="card card-row-between">' +
+          "<div>" +
+          '<div class="card-title">' +
+          item.pos +
+          " · " +
+          item.sku +
+          "</div>" +
+          '<span class="badge ' +
+          item.badgeClass +
+          '" style="margin-top:4px;">' +
+          item.label +
+          "</span>" +
+          "</div>" +
+          '<div style="display:flex; gap:6px;">' +
+          '<button class="btn btn-primary btn-sm" type="button" data-restock-pos="' +
+          item.pos +
+          '" data-restock-sku="' +
+          item.sku +
+          '" data-restock-facing="' +
+          item.facing +
+          '">Châm</button>' +
+          '<button class="btn btn-outline btn-sm" type="button" data-backroom-sku="' +
+          item.sku +
+          '">Hết kho</button>' +
+          "</div>" +
+          "</div>"
+        )
+      })
+      .join("")
+
+    issueList.querySelectorAll("[data-restock-pos]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openRestockFor(
+          state.s2Shelf.id,
+          btn.dataset.restockPos,
+          btn.dataset.restockSku,
+          "Số lượng " + btn.dataset.restockFacing + " · cần châm",
+        )
+      })
+    })
+
+    issueList.querySelectorAll("[data-backroom-sku]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openBackroomSheet(btn.dataset.backroomSku)
+      })
+    })
+  }
 
   document.querySelectorAll("#s3ShelfMount .shelf-cell-btn").forEach(function (cellEl) {
     cellEl.addEventListener("click", function () {
       const pos = cellEl.dataset.pos
-      const cell = S3_CELLS.find(function (c) {
+      const cell = state.cells.find(function (c) {
         return c.pos === pos
       })
       if (cell) openCellDetailSheet(cell)
@@ -219,14 +299,24 @@ function openCellDetailSheet(cell) {
       '%"></div></div>' +
       "</div>" +
       '<div class="action-bar-2" style="margin-top:4px;">' +
-      '<button id="sheetRestockCell" class="btn btn-primary" type="button">Châm ô này</button>' +
+      (cell.status === "not_checked"
+        ? '<span class="muted-text">Chụp lại nếu cần</span>'
+        : '<button id="sheetRestockCell" class="btn btn-primary" type="button">Châm ô này</button>') +
       '<button id="sheetCloseCell" class="btn btn-outline" type="button">Đóng</button>' +
       "</div>",
   )
 
-  document.getElementById("sheetRestockCell").addEventListener("click", function () {
-    closeSheet()
-    openRestockFor("Kệ 3", cell.pos, cell.sku, "Số lượng " + cell.facing + " · cần châm")
-  })
+  const restockBtn = document.getElementById("sheetRestockCell")
+  if (restockBtn) {
+    restockBtn.addEventListener("click", function () {
+      closeSheet()
+      openRestockFor(
+        state.s2Shelf.id,
+        cell.pos,
+        cell.sku,
+        "Số lượng " + cell.facing + " · cần châm",
+      )
+    })
+  }
   document.getElementById("sheetCloseCell").addEventListener("click", closeSheet)
 }

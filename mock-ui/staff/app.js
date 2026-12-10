@@ -20,6 +20,7 @@ const SHELVES = [
   { id: "Kệ 1", label: "Kệ 1 (mát)", floor: "Tầng 1", counter: "Kệ 1/3 trong ca" },
   { id: "Kệ 2", label: "Kệ 2 (khô)", floor: "Tầng 1", counter: "Kệ 2/3 trong ca" },
   { id: "Kệ 3", label: "Kệ 3 (mát)", floor: "Tầng 2", counter: "Kệ 2/3 trong ca" },
+  { id: "Kệ 4", label: "Kệ 4 (khô)", floor: "Tầng 1", counter: "Kệ 1/1 trong ca" },
 ]
 
 // Exact 3x4 grid for S3 (left->right, top->bottom)
@@ -290,16 +291,35 @@ const state = {
   s1Seg: "today",
   s2Mode: "A", // 'A' or 'B'
   s2Torch: false,
+  s2Free: false,
   s2Shelf: SHELVES[2], // Kệ 3 (mát)
+  cells: S3_CELLS.map(function (c) {
+    return Object.assign({}, c)
+  }),
+  capturedShelves: {},
   s4Tab: "pending",
   s4Filter: "all",
   s4SearchOpen: false,
   s4SearchQuery: "",
   s4SelectedAlert: null,
-  s5Task: { shelf: "Kệ 3", pos: "H2·C2", sku: "Sting 330ml", facing: "Số lượng 0/4 · cần châm" },
+  s5Task: null,
+  s5Queue: [],
+  s5Index: 0,
   s5BackTo: "s4",
   s5DemoMode: "pass",
   backroomQty: 12,
+}
+
+const defaultS5Cell =
+  state.cells.find(function (c) {
+    return c.status === "empty" || c.status === "wrong_product"
+  }) || state.cells[0]
+
+state.s5Task = {
+  shelf: SHELVES[2].id,
+  pos: defaultS5Cell.pos,
+  sku: defaultS5Cell.sku,
+  facing: "Số lượng " + defaultS5Cell.facing + " · cần châm",
 }
 
 // DOM refs
@@ -353,6 +373,14 @@ function closeSheet() {
 sheetBackdrop.addEventListener("click", function (e) {
   if (e.target === sheetBackdrop) closeSheet()
 })
+
+const desktopGuard = document.getElementById("desktopGuard")
+const desktopGuardContinue = document.getElementById("desktopGuardContinue")
+if (desktopGuard && desktopGuardContinue) {
+  desktopGuardContinue.addEventListener("click", function () {
+    desktopGuard.classList.add("dismissed")
+  })
+}
 
 function hexToRgba(hex, alpha) {
   const clean = hex.replace("#", "")
@@ -430,7 +458,7 @@ function renderQrSvg() {
 
 // Inline SVG: 3x4 Shelf
 function buildShelfSvg(options) {
-  const cells = options.cells || S3_CELLS
+  const cells = options.cells || state.cells
   const interactive = Boolean(options.interactive)
   const showStatusOverlay = Boolean(options.showStatusOverlay)
   const highlightPos = options.highlightPos || null
@@ -581,7 +609,8 @@ function buildThumbSvg(color, isEmpty) {
   )
 }
 
-function buildS5CameraSvg() {
+function buildS5CameraSvg(posText) {
+  const label = posText || "H2·C2"
   return (
     '<svg viewBox="0 0 360 270" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
     '<rect width="360" height="270" fill="#0E1118"/>' +
@@ -591,7 +620,9 @@ function buildS5CameraSvg() {
     '<rect x="182" y="110" width="36" height="96" rx="6" fill="#D9534F" opacity="0.88"/>' +
     '<rect x="234" y="110" width="36" height="96" rx="6" fill="#D9534F" opacity="0.88"/>' +
     '<rect x="64" y="206" width="232" height="8" rx="3" fill="#343A4B"/>' +
-    '<text x="180" y="64" text-anchor="middle" fill="#A9ACB3" font-size="13" font-weight="500">Khung hướng dẫn 1 ô · H2·C2</text>' +
+    '<text x="180" y="64" text-anchor="middle" fill="#A9ACB3" font-size="13" font-weight="500">Khung hướng dẫn 1 ô · ' +
+    label +
+    "</text>" +
     "</svg>"
   )
 }
@@ -608,7 +639,7 @@ function updateChrome() {
   } else if (state.route === "s2") {
     appBarTitle.textContent = "Quét QR & Chụp"
   } else if (state.route === "s3") {
-    appBarTitle.textContent = "Kệ 3 · v3"
+    appBarTitle.textContent = state.s2Shelf.id + " · " + STORE_INFO.planogram
     appBarBack.classList.remove("hidden")
     s3AppBarBadge.classList.remove("hidden")
   } else if (state.route === "s4") {
@@ -621,8 +652,12 @@ function updateChrome() {
       s4SearchBtn.classList.remove("hidden")
     }
   } else if (state.route === "s5") {
-    appBarTitle.textContent = state.s5Task.shelf + " · " + state.s5Task.pos
-    appBarBack.classList.remove("hidden")
+    if (state.s5Queue && state.s5Queue.length > 0) {
+      appBarTitle.textContent = state.s5Task.shelf + " · " + state.s5Task.pos
+      appBarBack.classList.remove("hidden")
+    } else {
+      appBarTitle.textContent = "Việc đang mở"
+    }
   }
 
   document.querySelectorAll(".tab-item").forEach(function (tab) {
@@ -644,6 +679,7 @@ function navigateTo(route) {
 
 function applyRoute(route) {
   closeSheet()
+  if (typeof closeAfterCamera === "function") closeAfterCamera()
   const valid = ["s1", "s2", "s3", "s4", "s5"]
   state.route = valid.indexOf(route) !== -1 ? route : "s1"
 
