@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as MarketingRouteImport } from './routes/_marketing'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
+import { Route as ChainRouteRouteImport } from './routes/chain/route'
 import { Route as ManagerRouteRouteImport } from './routes/manager/route'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -20,6 +21,12 @@ import { Route as AdminSkusRouteImport } from './routes/admin/skus'
 import { Route as AdminStoresRouteImport } from './routes/admin/stores'
 import { Route as AdminThresholdsRouteImport } from './routes/admin/thresholds'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as ChainIndexRouteImport } from './routes/chain/index'
+import { Route as ChainCompareRouteImport } from './routes/chain/compare'
+import { Route as ChainQualityRouteImport } from './routes/chain/quality'
+import { Route as ChainShortageRouteImport } from './routes/chain/shortage'
+import { Route as ChainSpotAuditRouteImport } from './routes/chain/spot-audit'
+import { Route as ChainStoreDetailRouteImport } from './routes/chain/store-detail'
 import { Route as ManagerIndexRouteImport } from './routes/manager/index'
 import { Route as ManagerAlertsRouteImport } from './routes/manager/alerts'
 import { Route as ManagerOverviewRouteImport } from './routes/manager/overview'
@@ -38,6 +45,11 @@ const MarketingRoute = MarketingRouteImport.update({
 const AdminRouteRoute = AdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChainRouteRoute = ChainRouteRouteImport.update({
+  id: '/chain',
+  path: '/chain',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManagerRouteRoute = ManagerRouteRouteImport.update({
@@ -84,6 +96,36 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => AdminRouteRoute,
+} as any)
+const ChainIndexRoute = ChainIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainCompareRoute = ChainCompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainQualityRoute = ChainQualityRouteImport.update({
+  id: '/quality',
+  path: '/quality',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainShortageRoute = ChainShortageRouteImport.update({
+  id: '/shortage',
+  path: '/shortage',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainSpotAuditRoute = ChainSpotAuditRouteImport.update({
+  id: '/spot-audit',
+  path: '/spot-audit',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainStoreDetailRoute = ChainStoreDetailRouteImport.update({
+  id: '/store-detail',
+  path: '/store-detail',
+  getParentRoute: () => ChainRouteRoute,
 } as any)
 const ManagerIndexRoute = ManagerIndexRouteImport.update({
   id: '/',
@@ -138,6 +180,7 @@ const MarketingauthLoginRoute = MarketingauthLoginRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
+  '/chain': typeof ChainRouteRouteWithChildren
   '/manager': typeof ManagerRouteRouteWithChildren
   '/': typeof MarketingIndexRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
@@ -146,6 +189,11 @@ export interface FileRoutesByFullPath {
   '/admin/stores': typeof AdminStoresRoute
   '/admin/thresholds': typeof AdminThresholdsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/chain/compare': typeof ChainCompareRoute
+  '/chain/quality': typeof ChainQualityRoute
+  '/chain/shortage': typeof ChainShortageRoute
+  '/chain/spot-audit': typeof ChainSpotAuditRoute
+  '/chain/store-detail': typeof ChainStoreDetailRoute
   '/manager/alerts': typeof ManagerAlertsRoute
   '/manager/overview': typeof ManagerOverviewRoute
   '/manager/planogram': typeof ManagerPlanogramRoute
@@ -155,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/manager/shifts': typeof ManagerShiftsRoute
   '/manager/tasks': typeof ManagerTasksRoute
   '/admin/': typeof AdminIndexRoute
+  '/chain/': typeof ChainIndexRoute
   '/manager/': typeof ManagerIndexRoute
   '/login': typeof MarketingauthLoginRoute
 }
@@ -165,6 +214,11 @@ export interface FileRoutesByTo {
   '/admin/stores': typeof AdminStoresRoute
   '/admin/thresholds': typeof AdminThresholdsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/chain/compare': typeof ChainCompareRoute
+  '/chain/quality': typeof ChainQualityRoute
+  '/chain/shortage': typeof ChainShortageRoute
+  '/chain/spot-audit': typeof ChainSpotAuditRoute
+  '/chain/store-detail': typeof ChainStoreDetailRoute
   '/manager/alerts': typeof ManagerAlertsRoute
   '/manager/overview': typeof ManagerOverviewRoute
   '/manager/planogram': typeof ManagerPlanogramRoute
@@ -175,12 +229,14 @@ export interface FileRoutesByTo {
   '/manager/tasks': typeof ManagerTasksRoute
   '/': typeof MarketingIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/chain': typeof ChainIndexRoute
   '/manager': typeof ManagerIndexRoute
   '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/admin': typeof AdminRouteRouteWithChildren
+  '/chain': typeof ChainRouteRouteWithChildren
   '/manager': typeof ManagerRouteRouteWithChildren
   '/_marketing': typeof MarketingRouteWithChildren
   '/admin/audit-logs': typeof AdminAuditLogsRoute
@@ -189,6 +245,11 @@ export interface FileRoutesById {
   '/admin/stores': typeof AdminStoresRoute
   '/admin/thresholds': typeof AdminThresholdsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/chain/compare': typeof ChainCompareRoute
+  '/chain/quality': typeof ChainQualityRoute
+  '/chain/shortage': typeof ChainShortageRoute
+  '/chain/spot-audit': typeof ChainSpotAuditRoute
+  '/chain/store-detail': typeof ChainStoreDetailRoute
   '/manager/alerts': typeof ManagerAlertsRoute
   '/manager/overview': typeof ManagerOverviewRoute
   '/manager/planogram': typeof ManagerPlanogramRoute
@@ -199,6 +260,7 @@ export interface FileRoutesById {
   '/manager/tasks': typeof ManagerTasksRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/chain/': typeof ChainIndexRoute
   '/manager/': typeof ManagerIndexRoute
   '/_marketing/(auth)/login': typeof MarketingauthLoginRoute
 }
@@ -206,6 +268,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/admin'
+    | '/chain'
     | '/manager'
     | '/'
     | '/admin/audit-logs'
@@ -214,6 +277,11 @@ export interface FileRouteTypes {
     | '/admin/stores'
     | '/admin/thresholds'
     | '/admin/users'
+    | '/chain/compare'
+    | '/chain/quality'
+    | '/chain/shortage'
+    | '/chain/spot-audit'
+    | '/chain/store-detail'
     | '/manager/alerts'
     | '/manager/overview'
     | '/manager/planogram'
@@ -223,6 +291,7 @@ export interface FileRouteTypes {
     | '/manager/shifts'
     | '/manager/tasks'
     | '/admin/'
+    | '/chain/'
     | '/manager/'
     | '/login'
   fileRoutesByTo: FileRoutesByTo
@@ -233,6 +302,11 @@ export interface FileRouteTypes {
     | '/admin/stores'
     | '/admin/thresholds'
     | '/admin/users'
+    | '/chain/compare'
+    | '/chain/quality'
+    | '/chain/shortage'
+    | '/chain/spot-audit'
+    | '/chain/store-detail'
     | '/manager/alerts'
     | '/manager/overview'
     | '/manager/planogram'
@@ -243,11 +317,13 @@ export interface FileRouteTypes {
     | '/manager/tasks'
     | '/'
     | '/admin'
+    | '/chain'
     | '/manager'
     | '/login'
   id:
     | '__root__'
     | '/admin'
+    | '/chain'
     | '/manager'
     | '/_marketing'
     | '/admin/audit-logs'
@@ -256,6 +332,11 @@ export interface FileRouteTypes {
     | '/admin/stores'
     | '/admin/thresholds'
     | '/admin/users'
+    | '/chain/compare'
+    | '/chain/quality'
+    | '/chain/shortage'
+    | '/chain/spot-audit'
+    | '/chain/store-detail'
     | '/manager/alerts'
     | '/manager/overview'
     | '/manager/planogram'
@@ -266,12 +347,14 @@ export interface FileRouteTypes {
     | '/manager/tasks'
     | '/_marketing/'
     | '/admin/'
+    | '/chain/'
     | '/manager/'
     | '/_marketing/(auth)/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  ChainRouteRoute: typeof ChainRouteRouteWithChildren
   ManagerRouteRoute: typeof ManagerRouteRouteWithChildren
   MarketingRoute: typeof MarketingRouteWithChildren
 }
@@ -290,6 +373,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chain': {
+      id: '/chain'
+      path: '/chain'
+      fullPath: '/chain'
+      preLoaderRoute: typeof ChainRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manager': {
@@ -354,6 +444,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/chain/': {
+      id: '/chain/'
+      path: '/'
+      fullPath: '/chain/'
+      preLoaderRoute: typeof ChainIndexRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/compare': {
+      id: '/chain/compare'
+      path: '/compare'
+      fullPath: '/chain/compare'
+      preLoaderRoute: typeof ChainCompareRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/quality': {
+      id: '/chain/quality'
+      path: '/quality'
+      fullPath: '/chain/quality'
+      preLoaderRoute: typeof ChainQualityRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/shortage': {
+      id: '/chain/shortage'
+      path: '/shortage'
+      fullPath: '/chain/shortage'
+      preLoaderRoute: typeof ChainShortageRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/spot-audit': {
+      id: '/chain/spot-audit'
+      path: '/spot-audit'
+      fullPath: '/chain/spot-audit'
+      preLoaderRoute: typeof ChainSpotAuditRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/store-detail': {
+      id: '/chain/store-detail'
+      path: '/store-detail'
+      fullPath: '/chain/store-detail'
+      preLoaderRoute: typeof ChainStoreDetailRouteImport
+      parentRoute: typeof ChainRouteRoute
     }
     '/manager/': {
       id: '/manager/'
@@ -452,6 +584,28 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
   AdminRouteRouteChildren,
 )
 
+interface ChainRouteRouteChildren {
+  ChainCompareRoute: typeof ChainCompareRoute
+  ChainQualityRoute: typeof ChainQualityRoute
+  ChainShortageRoute: typeof ChainShortageRoute
+  ChainSpotAuditRoute: typeof ChainSpotAuditRoute
+  ChainStoreDetailRoute: typeof ChainStoreDetailRoute
+  ChainIndexRoute: typeof ChainIndexRoute
+}
+
+const ChainRouteRouteChildren: ChainRouteRouteChildren = {
+  ChainCompareRoute: ChainCompareRoute,
+  ChainQualityRoute: ChainQualityRoute,
+  ChainShortageRoute: ChainShortageRoute,
+  ChainSpotAuditRoute: ChainSpotAuditRoute,
+  ChainStoreDetailRoute: ChainStoreDetailRoute,
+  ChainIndexRoute: ChainIndexRoute,
+}
+
+const ChainRouteRouteWithChildren = ChainRouteRoute._addFileChildren(
+  ChainRouteRouteChildren,
+)
+
 interface ManagerRouteRouteChildren {
   ManagerAlertsRoute: typeof ManagerAlertsRoute
   ManagerOverviewRoute: typeof ManagerOverviewRoute
@@ -496,6 +650,7 @@ const MarketingRouteWithChildren = MarketingRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
+  ChainRouteRoute: ChainRouteRouteWithChildren,
   ManagerRouteRoute: ManagerRouteRouteWithChildren,
   MarketingRoute: MarketingRouteWithChildren,
 }

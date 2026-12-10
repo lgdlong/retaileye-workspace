@@ -12,6 +12,7 @@ export interface DashboardShellProps {
   groups: readonly SidebarNavGroup[]
   footerText: string
   topbarTitle: string
+  leadingControl?: ReactNode
   search: TopbarSearchProps
   bell: TopbarBellProps
   userTitle: string
@@ -24,6 +25,7 @@ export function DashboardShell({
   groups,
   footerText,
   topbarTitle,
+  leadingControl,
   search,
   bell,
   userTitle,
@@ -37,6 +39,7 @@ export function DashboardShell({
         <div className="flex h-screen min-w-0 flex-1 flex-col">
           <Topbar
             title={topbarTitle}
+            leadingControl={leadingControl}
             search={search}
             bell={bell}
             userTitle={userTitle}

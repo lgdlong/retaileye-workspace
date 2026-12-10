@@ -18,13 +18,21 @@ export interface TopbarBellProps {
 
 export interface TopbarProps {
   title: string
+  leadingControl?: React.ReactNode
   search: TopbarSearchProps
   bell: TopbarBellProps
   userTitle: string
   userInitial?: string
 }
 
-export function Topbar({ title, search, bell, userTitle, userInitial = "A" }: TopbarProps) {
+export function Topbar({
+  title,
+  leadingControl,
+  search,
+  bell,
+  userTitle,
+  userInitial = "A",
+}: TopbarProps) {
   const showBellBadge = typeof bell.badgeCount === "number" && bell.badgeCount > 0
 
   return (
@@ -34,6 +42,7 @@ export function Topbar({ title, search, bell, userTitle, userInitial = "A" }: To
       </div>
 
       <div className="flex items-center gap-[14px]">
+        {leadingControl}
         <div className="relative w-[240px]">
           <MagnifyingGlass
             aria-hidden="true"

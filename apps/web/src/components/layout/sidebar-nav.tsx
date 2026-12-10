@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 export interface SidebarNavBadge {
   text: string | number
-  variant: "danger-solid" | "warning"
+  variant: "danger-solid" | "warning" | "info"
 }
 
 export interface SidebarNavItem {
@@ -75,7 +75,9 @@ export function SidebarNav({ brandSubtitle, groups, footerText }: SidebarNavProp
                         "ml-auto inline-flex items-center rounded-full border px-2 py-[2px] text-[11px] leading-[1.2] font-medium whitespace-nowrap",
                         item.badge.variant === "danger-solid"
                           ? "border-[#b8443f] bg-[#b8443f] text-white"
-                          : "border-warning/20 bg-warning/10 text-warning",
+                          : item.badge.variant === "info"
+                            ? "border-info/20 bg-info/10 text-[#699bcf]"
+                            : "border-warning/20 bg-warning/10 text-warning",
                       )}
                     >
                       {item.badge.text}
