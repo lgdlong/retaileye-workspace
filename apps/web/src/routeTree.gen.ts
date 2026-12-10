@@ -13,6 +13,7 @@ import { Route as MarketingRouteImport } from './routes/_marketing'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as ChainRouteRouteImport } from './routes/chain/route'
 import { Route as ManagerRouteRouteImport } from './routes/manager/route'
+import { Route as StaffRouteRouteImport } from './routes/staff/route'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
@@ -36,6 +37,12 @@ import { Route as ManagerSchedulesRouteImport } from './routes/manager/schedules
 import { Route as ManagerShelfAnalysisRouteImport } from './routes/manager/shelf-analysis'
 import { Route as ManagerShiftsRouteImport } from './routes/manager/shifts'
 import { Route as ManagerTasksRouteImport } from './routes/manager/tasks'
+import { Route as StaffIndexRouteImport } from './routes/staff/index'
+import { Route as StaffAlertsRouteImport } from './routes/staff/alerts'
+import { Route as StaffAnalysisRouteImport } from './routes/staff/analysis'
+import { Route as StaffCaptureRouteImport } from './routes/staff/capture'
+import { Route as StaffShiftsRouteImport } from './routes/staff/shifts'
+import { Route as StaffTasksRouteImport } from './routes/staff/tasks'
 import { Route as MarketingauthLoginRouteImport } from './routes/_marketing/(auth)/login'
 
 const MarketingRoute = MarketingRouteImport.update({
@@ -55,6 +62,11 @@ const ChainRouteRoute = ChainRouteRouteImport.update({
 const ManagerRouteRoute = ManagerRouteRouteImport.update({
   id: '/manager',
   path: '/manager',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffRouteRoute = StaffRouteRouteImport.update({
+  id: '/staff',
+  path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketingIndexRoute = MarketingIndexRouteImport.update({
@@ -172,6 +184,36 @@ const ManagerTasksRoute = ManagerTasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => ManagerRouteRoute,
 } as any)
+const StaffIndexRoute = StaffIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffAlertsRoute = StaffAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffAnalysisRoute = StaffAnalysisRouteImport.update({
+  id: '/analysis',
+  path: '/analysis',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffCaptureRoute = StaffCaptureRouteImport.update({
+  id: '/capture',
+  path: '/capture',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffShiftsRoute = StaffShiftsRouteImport.update({
+  id: '/shifts',
+  path: '/shifts',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffTasksRoute = StaffTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
 const MarketingauthLoginRoute = MarketingauthLoginRouteImport.update({
   id: '/(auth)/login',
   path: '/login',
@@ -182,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/chain': typeof ChainRouteRouteWithChildren
   '/manager': typeof ManagerRouteRouteWithChildren
+  '/staff': typeof StaffRouteRouteWithChildren
   '/': typeof MarketingIndexRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/shelves': typeof AdminShelvesRoute
@@ -202,9 +245,15 @@ export interface FileRoutesByFullPath {
   '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
   '/manager/shifts': typeof ManagerShiftsRoute
   '/manager/tasks': typeof ManagerTasksRoute
+  '/staff/alerts': typeof StaffAlertsRoute
+  '/staff/analysis': typeof StaffAnalysisRoute
+  '/staff/capture': typeof StaffCaptureRoute
+  '/staff/shifts': typeof StaffShiftsRoute
+  '/staff/tasks': typeof StaffTasksRoute
   '/admin/': typeof AdminIndexRoute
   '/chain/': typeof ChainIndexRoute
   '/manager/': typeof ManagerIndexRoute
+  '/staff/': typeof StaffIndexRoute
   '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesByTo {
@@ -227,10 +276,16 @@ export interface FileRoutesByTo {
   '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
   '/manager/shifts': typeof ManagerShiftsRoute
   '/manager/tasks': typeof ManagerTasksRoute
+  '/staff/alerts': typeof StaffAlertsRoute
+  '/staff/analysis': typeof StaffAnalysisRoute
+  '/staff/capture': typeof StaffCaptureRoute
+  '/staff/shifts': typeof StaffShiftsRoute
+  '/staff/tasks': typeof StaffTasksRoute
   '/': typeof MarketingIndexRoute
   '/admin': typeof AdminIndexRoute
   '/chain': typeof ChainIndexRoute
   '/manager': typeof ManagerIndexRoute
+  '/staff': typeof StaffIndexRoute
   '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesById {
@@ -238,6 +293,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteRouteWithChildren
   '/chain': typeof ChainRouteRouteWithChildren
   '/manager': typeof ManagerRouteRouteWithChildren
+  '/staff': typeof StaffRouteRouteWithChildren
   '/_marketing': typeof MarketingRouteWithChildren
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/shelves': typeof AdminShelvesRoute
@@ -258,10 +314,16 @@ export interface FileRoutesById {
   '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
   '/manager/shifts': typeof ManagerShiftsRoute
   '/manager/tasks': typeof ManagerTasksRoute
+  '/staff/alerts': typeof StaffAlertsRoute
+  '/staff/analysis': typeof StaffAnalysisRoute
+  '/staff/capture': typeof StaffCaptureRoute
+  '/staff/shifts': typeof StaffShiftsRoute
+  '/staff/tasks': typeof StaffTasksRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/chain/': typeof ChainIndexRoute
   '/manager/': typeof ManagerIndexRoute
+  '/staff/': typeof StaffIndexRoute
   '/_marketing/(auth)/login': typeof MarketingauthLoginRoute
 }
 export interface FileRouteTypes {
@@ -270,6 +332,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/chain'
     | '/manager'
+    | '/staff'
     | '/'
     | '/admin/audit-logs'
     | '/admin/shelves'
@@ -290,9 +353,15 @@ export interface FileRouteTypes {
     | '/manager/shelf-analysis'
     | '/manager/shifts'
     | '/manager/tasks'
+    | '/staff/alerts'
+    | '/staff/analysis'
+    | '/staff/capture'
+    | '/staff/shifts'
+    | '/staff/tasks'
     | '/admin/'
     | '/chain/'
     | '/manager/'
+    | '/staff/'
     | '/login'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -315,16 +384,23 @@ export interface FileRouteTypes {
     | '/manager/shelf-analysis'
     | '/manager/shifts'
     | '/manager/tasks'
+    | '/staff/alerts'
+    | '/staff/analysis'
+    | '/staff/capture'
+    | '/staff/shifts'
+    | '/staff/tasks'
     | '/'
     | '/admin'
     | '/chain'
     | '/manager'
+    | '/staff'
     | '/login'
   id:
     | '__root__'
     | '/admin'
     | '/chain'
     | '/manager'
+    | '/staff'
     | '/_marketing'
     | '/admin/audit-logs'
     | '/admin/shelves'
@@ -345,10 +421,16 @@ export interface FileRouteTypes {
     | '/manager/shelf-analysis'
     | '/manager/shifts'
     | '/manager/tasks'
+    | '/staff/alerts'
+    | '/staff/analysis'
+    | '/staff/capture'
+    | '/staff/shifts'
+    | '/staff/tasks'
     | '/_marketing/'
     | '/admin/'
     | '/chain/'
     | '/manager/'
+    | '/staff/'
     | '/_marketing/(auth)/login'
   fileRoutesById: FileRoutesById
 }
@@ -356,6 +438,7 @@ export interface RootRouteChildren {
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   ChainRouteRoute: typeof ChainRouteRouteWithChildren
   ManagerRouteRoute: typeof ManagerRouteRouteWithChildren
+  StaffRouteRoute: typeof StaffRouteRouteWithChildren
   MarketingRoute: typeof MarketingRouteWithChildren
 }
 
@@ -387,6 +470,13 @@ declare module '@tanstack/react-router' {
       path: '/manager'
       fullPath: '/manager'
       preLoaderRoute: typeof ManagerRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff': {
+      id: '/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof StaffRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_marketing/': {
@@ -550,6 +640,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagerTasksRouteImport
       parentRoute: typeof ManagerRouteRoute
     }
+    '/staff/': {
+      id: '/staff/'
+      path: '/'
+      fullPath: '/staff/'
+      preLoaderRoute: typeof StaffIndexRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/alerts': {
+      id: '/staff/alerts'
+      path: '/alerts'
+      fullPath: '/staff/alerts'
+      preLoaderRoute: typeof StaffAlertsRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/analysis': {
+      id: '/staff/analysis'
+      path: '/analysis'
+      fullPath: '/staff/analysis'
+      preLoaderRoute: typeof StaffAnalysisRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/capture': {
+      id: '/staff/capture'
+      path: '/capture'
+      fullPath: '/staff/capture'
+      preLoaderRoute: typeof StaffCaptureRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/shifts': {
+      id: '/staff/shifts'
+      path: '/shifts'
+      fullPath: '/staff/shifts'
+      preLoaderRoute: typeof StaffShiftsRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/tasks': {
+      id: '/staff/tasks'
+      path: '/tasks'
+      fullPath: '/staff/tasks'
+      preLoaderRoute: typeof StaffTasksRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
     '/_marketing/(auth)/login': {
       id: '/_marketing/(auth)/login'
       path: '/login'
@@ -634,6 +766,28 @@ const ManagerRouteRouteWithChildren = ManagerRouteRoute._addFileChildren(
   ManagerRouteRouteChildren,
 )
 
+interface StaffRouteRouteChildren {
+  StaffAlertsRoute: typeof StaffAlertsRoute
+  StaffAnalysisRoute: typeof StaffAnalysisRoute
+  StaffCaptureRoute: typeof StaffCaptureRoute
+  StaffShiftsRoute: typeof StaffShiftsRoute
+  StaffTasksRoute: typeof StaffTasksRoute
+  StaffIndexRoute: typeof StaffIndexRoute
+}
+
+const StaffRouteRouteChildren: StaffRouteRouteChildren = {
+  StaffAlertsRoute: StaffAlertsRoute,
+  StaffAnalysisRoute: StaffAnalysisRoute,
+  StaffCaptureRoute: StaffCaptureRoute,
+  StaffShiftsRoute: StaffShiftsRoute,
+  StaffTasksRoute: StaffTasksRoute,
+  StaffIndexRoute: StaffIndexRoute,
+}
+
+const StaffRouteRouteWithChildren = StaffRouteRoute._addFileChildren(
+  StaffRouteRouteChildren,
+)
+
 interface MarketingRouteChildren {
   MarketingIndexRoute: typeof MarketingIndexRoute
   MarketingauthLoginRoute: typeof MarketingauthLoginRoute
@@ -652,6 +806,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
   ChainRouteRoute: ChainRouteRouteWithChildren,
   ManagerRouteRoute: ManagerRouteRouteWithChildren,
+  StaffRouteRoute: StaffRouteRouteWithChildren,
   MarketingRoute: MarketingRouteWithChildren,
 }
 export const routeTree = rootRouteImport

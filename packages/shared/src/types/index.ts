@@ -72,3 +72,4 @@ export type PlanogramCell = z.infer<typeof PlanogramCellSchema>
 export type Schedule = z.infer<typeof ScheduleSchema>
 
 export * from "./chain-manager"
+export * from "./staff"

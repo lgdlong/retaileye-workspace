@@ -1,0 +1,54 @@
+Bạn là kỹ sư triển khai trong repo E:/FPT/Semester_9/SEP490/retaileye/retaileye-workspace (Bun 1.4.5, Windows).
+
+## Nhiệm vụ
+Triển khai **Phase 1 → Phase 3** của `plans/261210-1636-staff-react-migration/plan.md`:
+shared schema + seed + mock store + query hooks; `/staff` mobile shell (app bar, bottom tab, desktop guard)
++ 5 route mỏng; S1 Ca kiểm tra; S2 Quét QR & Chụp (2 bước + 3 bottom sheet).
+
+## Bắt buộc đọc trước khi code
+1. `plans/261210-1636-staff-react-migration/plan.md` (toàn bộ; đặc biệt mục "Architecture gap", Phase 1-3)
+2. Mock nguồn UI: `mock-ui/staff/{index.html,app.js,screens-1.js,screens-2.js,styles.css,screens.css}`
+   (dữ liệu seed, text tiếng Việt, hành vi — chép nguyên văn, KHÔNG sửa mock)
+3. Code mẫu đã có (bắt chước y hệt cấu trúc): `apps/web/src/features/store-manager/**`,
+   `apps/web/src/routes/manager/**`, `apps/web/src/mock-data/store-manager/{seed.ts,ui.ts}`,
+   `packages/shared/src/schemas/store-manager.ts`, `packages/shared/src/schemas/chain-manager.ts`
+4. `apps/web/src/components/layout/*`, `apps/web/src/components/ui/*`, `apps/web/src/app/styles.css`
+5. Quy ước: `AGENTS.md`, `apps/web/AGENTS.md`, `DESIGN.md`, `docs/ux/UX-Store-Staff.md` (chỉ tham khảo)
+
+## Yêu cầu cứng
+- Feature `apps/web/src/features/staff/**` (api, components, hooks, lib, index.ts barrel), route
+  `apps/web/src/routes/staff/**` THIN (≤20 dòng/file, chỉ validateSearch + render component từ `@/features/staff`).
+- Zod-first: mọi DTO trong `packages/shared/src/schemas/staff.ts`, type qua `z.infer` ở `types/staff.ts`.
+  **KHÔNG** khai báo interface DTO trong `apps/web`. `status` của ô **dùng lại `SlotStatusSchema`**
+  (`ok|low|empty|wrong|unchecked`), UI map nhãn `Đủ/Sắp hết/Trống/Sai SKU/Chưa đọc`.
+- Seed `apps/web/src/mock-data/staff/seed.ts` **nguyên văn** mock: 4 kệ, lưới 12 ô Kệ 3 (conf 38–96), variant
+  Kệ 1/2/4 đúng từng ô ở `mock-ui/staff/app.js` (`PLANOGRAM_VARIANTS`), 3 ca hôm nay + 2 ca tuần này, 4 alert
+  a1–a4 kèm history, 2 thông báo.
+- Store giả `api/staff-store.ts`: `cellsFor` clone base + variant và chuẩn hoá `facing`/`conf` đúng như mock
+  (`unchecked → "—"/40`, `empty → "0/full"/70`, `low → "1/full"/80`, còn lại `full/full`/92);
+  `markShelfCaptured` lần đầu GIỮ `unchecked`, **chụp lại mới** đổi hết `unchecked → ok` facing `full/full`
+  conf 88. Sai chỗ này là hỏng nghiệp vụ chính.
+- Shell KHÔNG dùng `DashboardShell` (staff là mobile, không sidebar). `staff-shell.tsx` = app bar + Outlet +
+  bottom tab 4 mục (Ca/Chụp/Cảnh báo/Việc) + desktop guard + Toaster; `IconContext weight="thin" size={16}`.
+- `apps/web/src/components/ui/bottom-sheet.tsx` dùng Radix Dialog neo đáy, safe-area padding, Esc + backdrop
+  đóng, trả focus.
+- Camera: `hooks/use-camera.ts` dùng `getUserMedia({video:{facingMode:"environment"},audio:false})`, tắt track
+  khi unmount/đóng; không có quyền/không hỗ trợ → fallback SVG + hint `"Không mở được camera — đang dùng khung
+  mô phỏng"`. S2 bước 2 dùng `CameraPreview` này.
+- Route + search params: `staffAnalysisSearchSchema {shelf?}`, `staffAlertsSearchSchema
+  {tab?,filter?,q?,alert?}`, `staffTasksSearchSchema {shelf?,queue?,back?}` (queue = pos phân cách `,`).
+- State UI (segment S1, bước quét S2, tab/chip/search S4, queue S5) ở `useState`/search params — KHÔNG vào store giả.
+- Font/weight: body 13.2px `font-normal`, nút/tiêu đề `font-medium`, **không** `font-bold` ngoài `th`.
+  Mobile `max-w-[430px] mx-auto`, không tràn ngang ở 360px.
+- Route + search params: `staffAnalysisSearchSchema {shelf?}`, `staffAlertsSearchSchema
+  {view?,filter?,q?,alert?}` (`view` = `pending|done`, đã đổi từ `tab` vì trùng tên với chain-manager),
+  `staffTasksSearchSchema {shelf?,queue?,back?}` (queue = pos phân cách `,`). Không thêm cast `as` để né type.
+- Phase 4–7 (S3, S4, S5, parity/test/checks đầy đủ) **KHÔNG** làm trong run này; nhưng phải tạo placeholder route
+  analysis/alerts/tasks render component tối thiểu để router build được (sẽ thay ở run sau).
+- KHÔNG sửa `mock-ui/**`, KHÔNG sửa feature admin/store-manager/chain-manager, KHÔNG commit/push.
+- Cuối cùng chạy từ root: `bun run check` và `bun run build --filter=web`; sửa đến khi pass.
+  (`bun run test` chỉ cần pass cho test bạn thêm.)
+
+## Báo cáo
+Ghi `plans/261210-1636-staff-react-migration/reports/staff-run-1.md`: file đã tạo, quyết định kiến trúc, lệnh +
+kết quả thật (dán output), phần còn thiếu. KHÔNG tô hồng.

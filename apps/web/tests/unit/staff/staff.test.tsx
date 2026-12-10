@@ -1,0 +1,128 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router"
+import { render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it } from "vitest"
+import {
+  resetStaffStore,
+  StaffAlertsPage,
+  StaffAnalysisPage,
+  StaffTasksPage,
+  staffAlertsSearchSchema,
+  staffAnalysisSearchSchema,
+  staffStore,
+  staffTasksSearchSchema,
+} from "@/features/staff"
+
+function renderStaffRoute(initialPath: string) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  const rootRoute = createRootRoute({
+    component: () => <Outlet />,
+  })
+  const analysisRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/staff/analysis",
+    validateSearch: staffAnalysisSearchSchema,
+    component: () => {
+      const search = analysisRoute.useSearch()
+      return <StaffAnalysisPage {...search} />
+    },
+  })
+  const alertsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/staff/alerts",
+    validateSearch: staffAlertsSearchSchema,
+    component: () => {
+      const search = alertsRoute.useSearch()
+      return <StaffAlertsPage {...search} />
+    },
+  })
+  const tasksRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/staff/tasks",
+    validateSearch: staffTasksSearchSchema,
+    component: () => {
+      const search = tasksRoute.useSearch()
+      return <StaffTasksPage {...search} />
+    },
+  })
+
+  const routeTree = rootRoute.addChildren([analysisRoute, alertsRoute, tasksRoute])
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [initialPath] }),
+  })
+
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
+
+describe("staff S3/S4/S5 integration", () => {
+  beforeEach(() => {
+    resetStaffStore()
+  })
+
+  it("shows 'Còn 2 ô chưa đọc' and does not show 'Kệ đạt chuẩn' for Kệ 4 on S3", async () => {
+    renderStaffRoute("/staff/analysis?shelf=K%E1%BB%87%204")
+
+    expect(await screen.findByText("Còn 2 ô chưa đọc")).toBeInTheDocument()
+    expect(screen.queryByText("Kệ đạt chuẩn")).not.toBeInTheDocument()
+  })
+
+  it("resolves one cell on Kệ 3 without mutating Kệ 4", async () => {
+    const user = userEvent.setup()
+    const ke4Before = staffStore.cellsFor("Kệ 4")
+
+    renderStaffRoute("/staff/tasks?shelf=K%E1%BB%87%203&queue=H2%C2%B7C2&back=s3")
+
+    expect(await screen.findByText("Sting 330ml")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Mô phỏng: Đạt" }))
+
+    await waitFor(
+      () => {
+        const h2c2 = staffStore.cellsFor("Kệ 3").find((c) => c.pos === "H2·C2")
+        expect(h2c2?.status).toBe("ok")
+        expect(h2c2?.facing).toBe("4/4")
+        expect(h2c2?.conf).toBeGreaterThanOrEqual(95)
+      },
+      { timeout: 2500 },
+    )
+
+    expect(staffStore.cellsFor("Kệ 4")).toEqual(ke4Before)
+  })
+
+  it("filters S4 by 'Sai SKU' to 1 row and reduces pending count when alert is resolved", async () => {
+    const user = userEvent.setup()
+    renderStaffRoute("/staff/alerts")
+
+    expect(await screen.findByRole("tab", { name: "Cần xử lý (3)" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Sai SKU" }))
+    expect(await screen.findByText("Kệ 1 · H3·C1 · Number 1")).toBeInTheDocument()
+    expect(screen.queryByText("Kệ 3 · H2·C2 · Sting 330ml")).not.toBeInTheDocument()
+
+    staffStore.resolveAlertFor("Kệ 3", "H2·C2")
+    renderStaffRoute("/staff/alerts")
+    expect(await screen.findByRole("tab", { name: "Cần xử lý (2)" })).toBeInTheDocument()
+  })
+
+  it("does not duplicate cells that already have a pending alert in openTasks()", () => {
+    staffStore.markShelfCaptured("Kệ 3")
+    const tasks = staffStore.openTasks()
+    const h2c2Tasks = tasks.filter((t) => t.shelf === "Kệ 3" && t.pos === "H2·C2")
+    expect(h2c2Tasks).toHaveLength(1)
+    expect(h2c2Tasks[0]?.backTo).toBe("s4")
+  })
+})
