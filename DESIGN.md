@@ -97,22 +97,42 @@ Used for bank selector cards, account badges, and QR headers:
 
 ### 2.2 Color Palette (Dark Theme — `dark.css`)
 
-| Role                     | Token                           | Hex / Value            | Usage                                 |
-| :----------------------- | :------------------------------ | :--------------------- | :------------------------------------ |
-| Page Canvas              | `--bs-body-bg`                  | `#202634`              | Main viewport background              |
-| Surface / Card / Sidebar | `--bs-white`                    | `#293042`              | Cards, sidebar, inputs, dropdowns     |
-| Elevated Neutral         | `--bs-light`                    | `#343A4B`              | Subtle elevated containers            |
-| Primary                  | `--bs-primary`, `--bs-blue`     | `#3F80EA`              | Primary buttons, links, active states |
-| Primary Hover            | `--bs-link-hover-color`         | `#3266BB`              | Hover state                           |
-| Success                  | `--bs-success`, `--bs-green`    | `#4BBF73`              | Incoming money, active webhooks       |
-| Info                     | `--bs-info`, `--bs-cyan`        | `#1F9BCF`              | Informational badges/buttons          |
-| Warning                  | `--bs-warning`, `--bs-yellow`   | `#CC8B37`              | Pending/warning states                |
-| Danger                   | `--bs-danger`, `--bs-red`       | `#D9534F`              | Errors, outgoing money, alerts        |
-| Body Text                | `--bs-body-color`               | `#A9ACB3`              | Default text & table cells            |
-| Heading / High Contrast  | `--bs-gray-900` / `#FFFFFF`     | `#EAEAEC` / `#FFFFFF`  | `h1`, card titles, active nav         |
-| Muted / Secondary        | `--bs-secondary`                | `#7F838E`              | Secondary labels, input borders       |
-| Border                   | `--bs-border-color`             | `#545968`              | Table row dividers, tab underlines    |
-| Translucent Border       | `--bs-border-color-translucent` | `hsla(0,0%,100%,.175)` | Subtle card/modal dividers            |
+| Role                     | Token                           | Hex / Value            | Usage                                                                        |
+| :----------------------- | :------------------------------ | :--------------------- | :--------------------------------------------------------------------------- |
+| Page Canvas              | `--bs-body-bg`                  | `#202634`              | Main viewport background                                                     |
+| Surface / Card / Sidebar | `--bs-white`                    | `#293042`              | Cards, sidebar, inputs, dropdowns                                            |
+| Elevated Neutral         | `--bs-light`                    | `#343A4B`              | Subtle elevated containers                                                   |
+| Primary                  | `--bs-primary`, `--bs-blue`     | `#3F80EA`              | Links, active states, borders, icons — nền nút dùng `--primary-fill` (2.2.1) |
+| Primary Hover            | `--bs-link-hover-color`         | `#3266BB`              | Hover state                                                                  |
+| Success                  | `--bs-success`, `--bs-green`    | `#4BBF73`              | Incoming money, active webhooks                                              |
+| Info                     | `--bs-info`, `--bs-cyan`        | `#1F9BCF`              | Informational badges/buttons                                                 |
+| Warning                  | `--bs-warning`, `--bs-yellow`   | `#CC8B37`              | Pending/warning states                                                       |
+| Danger                   | `--bs-danger`, `--bs-red`       | `#D9534F`              | Errors, outgoing money, alerts                                               |
+| Body Text                | `--bs-body-color`               | `#A9ACB3`              | Default text & table cells                                                   |
+| Heading / High Contrast  | `--bs-gray-900` / `#FFFFFF`     | `#EAEAEC` / `#FFFFFF`  | `h1`, card titles, active nav                                                |
+| Muted / Secondary        | `--bs-secondary`                | `#7F838E`              | Non-text only (SVG stroke, legend dot) — xem 2.2.1                           |
+| Border                   | `--bs-border-color`             | `#545968`              | Table row dividers, tab underlines                                           |
+| Translucent Border       | `--bs-border-color-translucent` | `hsla(0,0%,100%,.175)` | Subtle card/modal dividers                                                   |
+
+> **Lưu ý:** các dòng Muted, Primary, Danger, Info có override để đạt WCAG AA — xem **2.2.1** trước khi dùng.
+
+### 2.2.1 RetailEye contrast overrides (hiện hành)
+
+Bảng 2.2 ghi giá trị **trích từ `my.sepay.vn`**. Mock UI trong `mock-ui/` dùng các override dưới đây để chữ nhỏ (10.56–13.2px) đạt WCAG AA 4.5:1; khi làm UI trong repo này, các giá trị này **thay thế** bảng 2.2.
+
+| Token                                 | Giá trị hiện hành          | Thay cho                                            | Tương phản đo được                                        |
+| ------------------------------------- | -------------------------- | --------------------------------------------------- | --------------------------------------------------------- |
+| `--text-muted`                        | `#94989B`                  | `#7F838E` (3.47:1)                                  | 4.53:1 trên `#293042`                                     |
+| `--primary-fill`                      | `#3266BB`, hover `#2C5EA8` | `#3F80EA` (chữ trắng trên nền: 3.83:1)              | 5.59:1                                                    |
+| `.badge-danger` / `.badge-info` (chữ) | `#D97E7A` / `#699BCF`      | `#D9534F` / `#1F9BCF` (3.09 / 3.73:1 trên nền tint) | 4.20 / 4.03:1 trên nền tint 8% — **chưa đạt 4.5**, còn mở |
+| `.badge-danger-solid` (nền)           | `#B8443F`, chữ `#FFFFFF`   | `#D9534F` (trắng trên nền: 3.96:1)                  | 5.33:1                                                    |
+
+Ghi chú:
+
+- `--primary` (`#3F80EA`) **vẫn giữ** cho link, viền, icon, thanh tiến trình; chỉ nền nút có chữ trắng chuyển sang `--primary-fill`.
+- `#7F838E` chỉ còn ở **non-text**: nét SVG `--status-not-checked` và chấm legend; `.form-control` border dùng `var(--text-muted)` = `#94989B`.
+- Badge chữ chưa đạt AA: nếu cần, đổi sang `#E69490` / `#88B5E3` (4.56 / 4.77:1 trên card elevated `#343A4B`) hoặc bỏ nền tint 8% thành nền đặc.
+- Mọi nút dùng `white-space: nowrap` để nhãn không bẻ dòng trong cột bảng hẹp.
 
 ### 2.3 Typography
 
@@ -120,7 +140,7 @@ Used for bank selector cards, account badges, and QR headers:
 - **Monospace:** `SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace`
 - **Scale:**
   - `body`: `13.2px` (`0.825rem`), weight `400`, line-height `1.625` (`21.45px`)
-  - `h1` / Page Title: `26.4px`, weight `500`, `#FFFFFF`
+  - `h1` / Page Title: `26.4px`, weight `500`, `#FFFFFF` — **mock RetailEye dùng `20px`** cho tiêu đề trang (mật độ bảng dày); `26.4px` giữ làm giá trị gốc của `my.sepay.vn`
   - Table `th`: `13.2px`, weight `700`, `#A9ACB3`, padding `12px`
   - Table `td`: `13.2px`, weight `400`, `#A9ACB3`, padding `12px`, bottom border `1px solid #545968`
   - Micro Badges: `10.56px`–`11px`, weight `500`
@@ -130,7 +150,7 @@ Used for bank selector cards, account badges, and QR headers:
 - **Sidebar (`#sidebar` / `.sidebar`):**
   - Width: `260px`, Background: `#293042`, Scrollbar: `simplebar`
   - Nav item padding: `10px 26px`, font-size `13.2px`
-  - Inactive text: `rgba(233, 236, 239, 0.5)`; Active text: `#E9ECEF`
+  - Inactive text: `#94989B` (`--text-muted`; bản gốc `rgba(233, 236, 239, 0.5)` = 4.00:1, dưới AA); Active text: `#E9ECEF`
   - Inline pill badges on nav items (e.g., `Mới` in `badge bg-danger` / `bg-primary rounded-pill`)
 - **Topbar (`.navbar`):**
   - Height: `65.45px`, shadow: `0 0 32px 0 rgba(41, 48, 66, 0.1)`
@@ -139,8 +159,8 @@ Used for bank selector cards, account badges, and QR headers:
   - Background: `#293042`, border-radius: `4px` (`0.2rem`), shadow: `0 0 14px 0 rgba(41, 48, 66, 0.05)`
   - `.card-header`: padding `16px 20px`, background `#293042`
 - **Inputs & Buttons:**
-  - `.form-control`: height `31.45px`, bg `#293042`, text `#BFC1C6`, border `1px solid #7F838E`, radius `3.2px`, padding `4px 11.2px`
-  - `.btn-primary`: bg `#3F80EA`, text `#FFFFFF`, radius `3.2px`, padding `4px 11.2px`, font-size `13.2px`
+  - `.form-control`: height `31.45px`, bg `#293042`, text `#BFC1C6`, border `1px solid var(--text-muted)` (`#94989B`), radius `3.2px`, padding `4px 11.2px`
+  - `.btn-primary`: bg `#3266BB` (`--primary-fill`, hover `#2C5EA8`), text `#FFFFFF`, radius `3.2px`, padding `4px 11.2px`, font-size `13.2px`
   - `.btn-sm`: compact toolbar actions (`btn-outline-primary`, `btn-outline-secondary`, `rounded`)
 
 ### 2.5 Page-Specific Component Patterns
