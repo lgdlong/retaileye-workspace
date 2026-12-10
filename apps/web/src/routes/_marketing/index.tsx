@@ -1,81 +1,66 @@
-import { formatCurrencyVnd } from "@retaileye/shared"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { Network, ScanLine, ShieldCheck, Store } from "lucide-react"
 
 export const Route = createFileRoute("/_marketing/")({
   component: DashboardHomePage,
 })
 
-const SAMPLE_METRICS = [
+const ROLE_CARDS = [
   {
-    label: "Doanh thu hôm nay",
-    value: formatCurrencyVnd(18_450_000),
-    badge: "+12.4%",
-    tone: "success",
+    to: "/staff",
+    title: "Store Staff",
+    description: "Ca kiểm tra, quét QR, kết quả phân tích, châm hàng",
+    icon: ScanLine,
   },
-  { label: "Đơn hàng đang xử lý", value: "42", badge: "Trực tuyến", tone: "info" },
-  { label: "Cảnh báo tồn kho", value: "5", badge: "Cần nhập", tone: "warning" },
-] as const
-
-const SAMPLE_ROWS = [
-  { id: "ORD-1024", store: "Chi nhánh Quận 1", total: 1_250_000, status: "Hoàn tất" },
-  { id: "ORD-1025", store: "Chi nhánh Quận 3", total: 890_000, status: "Đang giao" },
+  {
+    to: "/manager",
+    title: "Store Manager",
+    description: "Ca làm, planogram, nhiệm vụ, cảnh báo, châm hàng",
+    icon: Store,
+  },
+  {
+    to: "/chain",
+    title: "Chain Manager",
+    description: "So sánh cửa hàng, chất lượng kệ, thiếu hàng, spot audit",
+    icon: Network,
+  },
+  {
+    to: "/admin",
+    title: "Quản trị cửa hàng",
+    description: "Người dùng, cửa hàng, kệ, SKU, ngưỡng cảnh báo",
+    icon: ShieldCheck,
+  },
 ] as const
 
 function DashboardHomePage() {
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[26.4px] font-medium text-white">Tổng quan hệ thống RetailEye</h1>
-          <p className="text-[13.2px] font-normal text-muted-foreground">
-            Giao diện chuẩn DESIGN.md (Poppins 400/500, chỉ th dùng 700).
-          </p>
-        </div>
+      <div className="space-y-1">
+        <h1 className="m-0 text-[26.4px] font-medium text-white">RetailEye</h1>
+        <p className="text-[13.2px] font-normal text-muted-foreground">
+          Chọn giao diện theo vai trò để xem prototype.
+        </p>
       </div>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        {SAMPLE_METRICS.map((metric) => (
-          <div key={metric.label} className="rounded-lg border border-border bg-card p-5">
-            <p className="text-[13.2px] font-normal text-muted-foreground">{metric.label}</p>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className="text-[22px] font-medium text-white">{metric.value}</span>
-              <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-success">
-                {metric.badge}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {ROLE_CARDS.map((card) => {
+          const Icon = card.icon
+          return (
+            <Link
+              key={card.to}
+              to={card.to}
+              className="group flex flex-col gap-2 rounded-[4px] border border-border bg-card px-4 py-4 no-underline shadow-sm transition-colors hover:border-primary/60 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Icon className="h-5 w-5 text-primary" />
+              <span className="text-[15px] font-medium text-white">{card.title}</span>
+              <span className="text-[13.2px] font-normal leading-[1.5] text-[#94989B]">
+                {card.description}
               </span>
-            </div>
-          </div>
-        ))}
-      </section>
-
-      <section className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="border-b border-border px-5 py-3.5">
-          <h2 className="text-[15px] font-medium text-white">Đơn hàng gần đây</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13.2px]">
-            <thead className="border-b border-border bg-secondary/40">
-              <tr>
-                <th className="px-5 py-3 font-bold text-white">Mã đơn</th>
-                <th className="px-5 py-3 font-bold text-white">Cửa hàng</th>
-                <th className="px-5 py-3 font-bold text-white">Giá trị</th>
-                <th className="px-5 py-3 font-bold text-white">Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {SAMPLE_ROWS.map((row) => (
-                <tr key={row.id}>
-                  <td className="px-5 py-3 font-normal text-white">{row.id}</td>
-                  <td className="px-5 py-3 font-normal text-foreground">{row.store}</td>
-                  <td className="px-5 py-3 font-normal text-foreground">
-                    {formatCurrencyVnd(row.total)}
-                  </td>
-                  <td className="px-5 py-3 font-normal text-foreground">{row.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              <span className="font-mono text-[11.5px] font-normal text-[#94989B]">{card.to}</span>
+            </Link>
+          )
+        })}
+      </div>
     </div>
   )
 }
