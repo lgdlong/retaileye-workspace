@@ -221,7 +221,7 @@ export function StaffAlertsPage({
             }}
             placeholder="Tìm theo kệ hoặc SKU..."
             aria-label="Tìm theo kệ hoặc SKU"
-            className="h-8 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#7F838E] focus:border-primary"
+            className="h-8 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#94989B] focus:border-primary"
           />
         </div>
       ) : null}

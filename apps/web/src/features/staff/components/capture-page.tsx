@@ -171,6 +171,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
 
   const [step, setStep] = useState<"qr" | "camera">(mode === "camera" ? "camera" : "qr")
   const [selectedShelf, setSelectedShelf] = useState<StaffShelf>(() => resolveShelf(shelves, shelf))
+  const [shelfPicked, setShelfPicked] = useState(false)
   const [torchOn, setTorchOn] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const [manualInput, setManualInput] = useState(selectedShelf.id)
@@ -200,6 +201,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
   function handleConfirmManual() {
     const val = manualInput.trim() || selectedShelf.id
     setSelectedShelf(resolveShelf(shelves, val))
+    setShelfPicked(true)
     setManualOpen(false)
     setStep("camera")
   }
@@ -245,9 +247,10 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
             onChange={(e) => {
               if (!e.target.value) return
               setSelectedShelf(resolveShelf(shelves, e.target.value))
+              setShelfPicked(true)
               setStep("camera")
             }}
-            className="h-8 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none focus:border-primary"
+            className="h-10 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none focus:border-primary"
           >
             <option value="">Chọn kệ trong danh sách…</option>
             {shelves.map((s) => (
@@ -260,21 +263,27 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
           <button
             type="button"
             onClick={openManualSheet}
-            className="inline-flex w-full items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+            className="inline-flex h-10 w-full items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Nhập mã kệ
           </button>
 
           <button
             type="button"
+            disabled={!shelfPicked}
             onClick={() => {
               setStep("camera")
               toast(STAFF_UI.toasts.qrRecognized(selectedShelf.id))
             }}
-            className="inline-flex w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+            className="inline-flex h-10 w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             Giả lập quét được
           </button>
+          {!shelfPicked ? (
+            <p className="m-0 text-center text-[12px] text-[#94989B]">
+              Chọn kệ ở trên trước khi chụp
+            </p>
+          ) : null}
         </div>
       ) : (
         <div className="flex flex-col gap-3">

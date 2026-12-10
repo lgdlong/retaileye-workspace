@@ -163,7 +163,7 @@ export function StaffShell() {
                   type="button"
                   onClick={handleBack}
                   aria-label="Quay lại"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-secondary"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <ArrowLeft size={16} weight="thin" />
                 </button>
@@ -191,7 +191,7 @@ export function StaffShell() {
                   onClick={() => {
                     window.dispatchEvent(new CustomEvent("staff:toggle-alert-search"))
                   }}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-white"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <MagnifyingGlass size={16} weight="thin" />
                 </button>
@@ -201,7 +201,7 @@ export function StaffShell() {
                 type="button"
                 aria-label="Thông báo"
                 onClick={() => setBellOpen(true)}
-                className="relative inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-white"
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Bell size={16} weight="thin" />
                 <span
@@ -214,9 +214,11 @@ export function StaffShell() {
                 type="button"
                 aria-label={`Tài khoản ${shellData.storeInfo.staff}`}
                 onClick={() => setAvatarOpen(true)}
-                className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-full border border-primary/40 bg-primary/16 text-[12.5px] font-medium text-white transition-colors hover:bg-primary/28"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                {shellData.storeInfo.staff.trim().slice(-1).toUpperCase() || "A"}
+                <span className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-full border border-primary/40 bg-primary/16 text-[12.5px] font-medium text-white transition-colors hover:bg-primary/28">
+                  {shellData.storeInfo.staff.trim().slice(-1).toUpperCase() || "A"}
+                </span>
               </button>
             </div>
           </header>
@@ -243,8 +245,8 @@ export function StaffShell() {
                   key={tab.to}
                   to={tab.to}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline transition-colors",
-                    active ? "text-primary" : "text-[#94989B] hover:text-foreground",
+                    "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                    active ? "text-[#599AEA]" : "text-[#94989B] hover:text-foreground",
                   )}
                 >
                   <Icon size={16} weight="thin" />

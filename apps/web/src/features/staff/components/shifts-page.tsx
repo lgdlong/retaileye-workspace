@@ -1,4 +1,4 @@
-import { Camera, Plus } from "@phosphor-icons/react"
+import { Camera } from "@phosphor-icons/react"
 import type { StaffShift, StaffShiftStatus } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
@@ -90,7 +90,7 @@ export function StaffShiftsPage() {
           aria-selected={segment === "today"}
           onClick={() => setSegment("today")}
           className={cn(
-            "rounded-[2.5px] px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+            "rounded-[2.5px] px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             segment === "today"
               ? "bg-primary-fill text-white"
               : "bg-transparent text-foreground hover:text-white",
@@ -104,7 +104,7 @@ export function StaffShiftsPage() {
           aria-selected={segment === "week"}
           onClick={() => setSegment("week")}
           className={cn(
-            "rounded-[2.5px] px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+            "rounded-[2.5px] px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             segment === "week"
               ? "bg-primary-fill text-white"
               : "bg-transparent text-foreground hover:text-white",
@@ -123,7 +123,7 @@ export function StaffShiftsPage() {
               type="button"
               onClick={() => handleShiftClick(shift)}
               className={cn(
-                "w-full rounded-[4px] border bg-card px-3.5 py-3 text-left shadow-sm transition-colors hover:bg-[#2e364a]",
+                "w-full rounded-[4px] border bg-card px-3.5 py-3 text-left shadow-sm transition-colors hover:bg-[#2e364a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 shift.urgent ? "border-primary" : "border-border",
               )}
             >
@@ -169,8 +169,7 @@ export function StaffShiftsPage() {
         }}
         className="fixed right-4 bottom-[calc(72px+max(0px,env(safe-area-inset-bottom)))] z-20 inline-flex h-[52px] w-[52px] items-center justify-center rounded-full bg-primary-fill text-white shadow-[0_6px_18px_rgba(0,0,0,0.4)] transition-colors hover:bg-primary-fill-hover [@media(min-width:431px)]:right-[calc(50%-215px+16px)]"
       >
-        <Plus size={14} weight="thin" />
-        <Camera size={16} weight="thin" />
+        <Camera size={22} weight="thin" />
       </button>
     </section>
   )

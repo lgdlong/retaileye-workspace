@@ -16,12 +16,12 @@ export const STAFF_STATUS_META: Readonly<
   empty: {
     label: "Trống",
     color: "#D9534F",
-    badgeClass: "bg-[#D9534F]/10 text-[#D97E7A] border-[#D9534F]/20",
+    badgeClass: "bg-[#D9534F]/10 text-[#E69490] border-[#D9534F]/20",
   },
   wrong: {
     label: "Sai SKU",
     color: "#1F9BCF",
-    badgeClass: "bg-[#1F9BCF]/10 text-[#699BCF] border-[#1F9BCF]/20",
+    badgeClass: "bg-[#1F9BCF]/10 text-[#88B5E3] border-[#1F9BCF]/20",
   },
   unchecked: {
     label: "Chưa đọc",

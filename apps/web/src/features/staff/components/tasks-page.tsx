@@ -199,7 +199,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
       <button
         type="button"
         onClick={() => setAfterCameraOpen(true)}
-        className="inline-flex w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+        className="inline-flex h-10 w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         Chụp after-photo
       </button>
@@ -336,7 +336,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
       <button
         type="button"
         onClick={() => setBackroomOpen(true)}
-        className="inline-flex w-full items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+        className="inline-flex h-10 w-full items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         Báo hết kho sau
       </button>

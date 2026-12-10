@@ -80,7 +80,7 @@ export function BackroomSheet({ open, onOpenChange, sku }: BackroomSheetProps) {
           onChange={(e) => setNote(e.target.value)}
           placeholder="Ghi chú thêm (tùy chọn)..."
           rows={3}
-          className="w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-2 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#7F838E] focus:border-primary"
+          className="w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-2 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#94989B] focus:border-primary"
         />
 
         <div className="grid grid-cols-2 gap-2">
