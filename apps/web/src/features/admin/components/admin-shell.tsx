@@ -2,6 +2,7 @@ import { Faders, FileText, GridFour, Package, Storefront } from "@phosphor-icons
 import { useNavigate, useRouterState } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { DashboardShell, type SidebarNavGroup } from "@/components/layout/dashboard-shell"
+import { useAdminUiQuery } from "../api/use-admin-queries"
 
 const ADMIN_NAV_GROUPS: readonly SidebarNavGroup[] = [
   {
@@ -43,6 +44,7 @@ function resolveAdminTitle(pathname: string): string {
 
 export function AdminShell() {
   const navigate = useNavigate()
+  const { data: ui } = useAdminUiQuery()
   const { pathname, searchQ } = useRouterState({
     select: (s) => ({
       pathname: s.location.pathname,
@@ -88,22 +90,22 @@ export function AdminShell() {
     <DashboardShell
       brandSubtitle="System Admin"
       groups={ADMIN_NAV_GROUPS}
-      footerText="Hệ thống · 3 cửa hàng · 12/03"
+      footerText={ui.footerText}
       topbarTitle={resolveAdminTitle(pathname)}
       search={{
         value: query,
         onChange: setQuery,
-        placeholder: "Tìm kiếm...",
-        ariaLabel: "Tìm kiếm toàn cục",
+        placeholder: ui.searchPlaceholder,
+        ariaLabel: ui.searchAriaLabel,
       }}
       bell={{
-        title: "Thông báo hệ thống",
+        title: ui.bellTitle,
         onClick: () => {
           void navigate({ to: "/admin/thresholds" })
         },
       }}
-      userTitle="Quản trị hệ thống — System Admin"
-      userInitial="A"
+      userTitle={ui.userTitle}
+      userInitial={ui.userInitial}
     />
   )
 }

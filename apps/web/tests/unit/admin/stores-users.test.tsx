@@ -10,7 +10,7 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it } from "vitest"
 import { Toaster } from "@/components/ui/sonner"
 import { StoresPage, UsersPage } from "@/features/admin"
-import { adminStore } from "@/mocks/admin/store"
+import { adminStore } from "@/features/admin/api/admin-store"
 
 function renderInAdminRouter(initialPath: string, element: React.ReactElement) {
   const client = new QueryClient({

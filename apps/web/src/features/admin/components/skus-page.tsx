@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { useImportSkusMutation } from "../api/use-admin-mutations"
-import { useSkusQuery } from "../api/use-admin-queries"
+import { useAdminUiQuery, useSkusQuery } from "../api/use-admin-queries"
 import { parseSkuCsv } from "../lib/csv"
 import { matchesSearch } from "../lib/format"
 import { extractVolume, getAbbr, nextSkuCodeInfo, SKU_PALETTE } from "../lib/sku-meta"
@@ -32,6 +32,7 @@ interface SkusPageProps {
 
 export function SkusPage({ searchQuery }: SkusPageProps) {
   const { data: skus = [] } = useSkusQuery()
+  const { data: ui } = useAdminUiQuery()
   const importSkus = useImportSkusMutation()
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -87,7 +88,7 @@ export function SkusPage({ searchQuery }: SkusPageProps) {
     if (!file) return
 
     if (file.size > MAX_CSV_BYTES) {
-      toast.error("File CSV vượt quá giới hạn 1MB.")
+      toast.error(`File CSV vượt quá giới hạn ${MAX_CSV_BYTES / 1024 / 1024}MB.`)
       return
     }
 
@@ -179,13 +180,13 @@ export function SkusPage({ searchQuery }: SkusPageProps) {
                     <SkuThumb abbr={sku.abbr} color={sku.color} />
                   </AdminTableTd>
                   <AdminTableTd className="font-medium text-white">{sku.code}</AdminTableTd>
-                  <AdminTableTd>{sku.barcode || "—"}</AdminTableTd>
+                  <AdminTableTd>{sku.barcode || ui.skuUnknownBarcode}</AdminTableTd>
                   <AdminTableTd>{sku.name}</AdminTableTd>
                   <AdminTableTd>{sku.group}</AdminTableTd>
                   <AdminTableTd>{sku.volume}</AdminTableTd>
                   <AdminTableTd>
                     <AdminBadge variant={sku.hasPhoto ? "success" : "muted"}>
-                      {sku.hasPhoto ? "Đã có ảnh" : "Thiếu ảnh"}
+                      {sku.hasPhoto ? ui.skuPhotoLabel : ui.skuNoPhotoLabel}
                     </AdminBadge>
                   </AdminTableTd>
                   <AdminTableTd>

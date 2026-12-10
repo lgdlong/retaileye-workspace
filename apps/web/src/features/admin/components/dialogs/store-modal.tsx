@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useCreateStoreMutation } from "../../api/use-admin-mutations"
+import { useAdminUiQuery } from "../../api/use-admin-queries"
 
 interface StoreModalProps {
   readonly open: boolean
@@ -18,6 +19,7 @@ interface StoreModalProps {
 }
 
 export function StoreModal({ open, onOpenChange }: StoreModalProps) {
+  const { data: ui } = useAdminUiQuery()
   const [code, setCode] = useState("")
   const [name, setName] = useState("")
   const [address, setAddress] = useState("")
@@ -83,7 +85,7 @@ export function StoreModal({ open, onOpenChange }: StoreModalProps) {
                 id="storeCodeInput"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Ví dụ: CH-04"
+                placeholder={ui.storeCodePlaceholder}
                 required
               />
             </div>
@@ -93,7 +95,7 @@ export function StoreModal({ open, onOpenChange }: StoreModalProps) {
                 id="storeNameInput"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ví dụ: Circle K Q7"
+                placeholder={ui.storeNamePlaceholder}
                 required
               />
             </div>
@@ -103,7 +105,7 @@ export function StoreModal({ open, onOpenChange }: StoreModalProps) {
                 id="storeAddressInput"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Ví dụ: 15 Nguyễn Thị Thập, Q7"
+                placeholder={ui.storeAddressPlaceholder}
                 required
               />
             </div>

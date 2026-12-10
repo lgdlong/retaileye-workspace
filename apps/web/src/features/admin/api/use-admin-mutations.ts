@@ -8,7 +8,8 @@ import type {
   Thresholds,
 } from "@retaileye/shared"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { adminStore } from "@/mocks/admin/store"
+import { adminStore } from "./admin-store"
+import { ADMIN_UI } from "@/mock-data/admin/ui"
 import { formatAuditTime } from "../lib/format"
 import { adminKeys } from "./keys"
 
@@ -19,7 +20,7 @@ export function useCreateStoreMutation() {
     onSuccess: (created) => {
       adminStore.appendLog({
         time: formatAuditTime(),
-        actor: "Admin",
+        actor: ADMIN_UI.auditActor,
         action: `thêm cửa hàng ${created.name}`,
       })
       void queryClient.invalidateQueries({ queryKey: adminKeys.stores() })
@@ -35,7 +36,7 @@ export function useCreateUserMutation() {
     onSuccess: (created) => {
       adminStore.appendLog({
         time: formatAuditTime(),
-        actor: "Admin",
+        actor: ADMIN_UI.auditActor,
         action: `thêm người dùng ${created.name}`,
       })
       void queryClient.invalidateQueries({ queryKey: adminKeys.users() })
@@ -51,7 +52,7 @@ export function useCreateShelfMutation() {
     onSuccess: (created) => {
       adminStore.appendLog({
         time: formatAuditTime(),
-        actor: "Admin",
+        actor: ADMIN_UI.auditActor,
         action: `tạo kệ ${created.code}`,
       })
       void queryClient.invalidateQueries({ queryKey: adminKeys.shelves() })
@@ -68,7 +69,7 @@ export function useUpdateShelfQrStatusMutation() {
     onSuccess: (updated) => {
       adminStore.appendLog({
         time: formatAuditTime(),
-        actor: "Admin",
+        actor: ADMIN_UI.auditActor,
         action: `in mã QR ${updated.code}`,
       })
       void queryClient.invalidateQueries({ queryKey: adminKeys.shelves() })
@@ -87,7 +88,7 @@ export function useUpsertSkuMutation() {
     onSuccess: ({ saved, isNew }) => {
       adminStore.appendLog({
         time: formatAuditTime(),
-        actor: "Admin",
+        actor: ADMIN_UI.auditActor,
         action: isNew ? `thêm SKU ${saved.code}` : `cập nhật SKU ${saved.code}`,
       })
       void queryClient.invalidateQueries({ queryKey: adminKeys.skus() })
@@ -103,7 +104,7 @@ export function useImportSkusMutation() {
     onSuccess: (imported) => {
       adminStore.appendLog({
         time: formatAuditTime(),
-        actor: "Admin",
+        actor: ADMIN_UI.auditActor,
         action: `import ${imported.length} SKU từ CSV`,
       })
       void queryClient.invalidateQueries({ queryKey: adminKeys.skus() })
@@ -122,7 +123,7 @@ export function useDeleteSkuMutation() {
     onSuccess: (code) => {
       adminStore.appendLog({
         time: formatAuditTime(),
-        actor: "Admin",
+        actor: ADMIN_UI.auditActor,
         action: `xoá SKU ${code}`,
       })
       void queryClient.invalidateQueries({ queryKey: adminKeys.skus() })
@@ -137,9 +138,8 @@ export function useUpdateThresholdsMutation() {
     mutationFn: async (input: Thresholds) => adminStore.updateThresholds(input),
     onSuccess: (updated) => {
       adminStore.appendLog({
-        // mock time
-        time: "12/03 09:20",
-        actor: "Admin",
+        time: ADMIN_UI.auditThresholdsTime,
+        actor: ADMIN_UI.auditActor,
         action: `cập nhật ngưỡng hệ thống (số lượng ≥ ${updated.minFacings}, tin cậy ≥ ${updated.minConfidence}%, bỏ qua ≤ ${updated.maxDismissal}%, độ phủ ≥ ${updated.targetCoverage}%)`,
       })
       void queryClient.invalidateQueries({ queryKey: adminKeys.thresholds() })

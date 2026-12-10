@@ -6,4 +6,5 @@ export const adminKeys = {
   skus: () => [...adminKeys.all, "skus"] as const,
   thresholds: () => [...adminKeys.all, "thresholds"] as const,
   logs: () => [...adminKeys.all, "logs"] as const,
+  ui: () => [...adminKeys.all, "ui"] as const,
 }

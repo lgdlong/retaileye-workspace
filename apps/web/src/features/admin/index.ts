@@ -11,6 +11,7 @@ export {
   useUpsertSkuMutation,
 } from "./api/use-admin-mutations"
 export {
+  useAdminUiQuery,
   useAuditLogsQuery,
   useShelvesQuery,
   useSkusQuery,

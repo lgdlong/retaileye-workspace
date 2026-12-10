@@ -5,73 +5,20 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { useUpdateThresholdsMutation } from "../api/use-admin-mutations"
-import { useThresholdsQuery } from "../api/use-admin-queries"
+import { useAdminUiQuery, useThresholdsQuery } from "../api/use-admin-queries"
 import { Field } from "./field"
 import { PageCard } from "./page-card"
 
 type ThresholdKey = keyof Thresholds
 
-interface ThresholdFieldConfig {
-  readonly key: ThresholdKey
-  readonly id: string
-  readonly label: string
-  readonly validationLabel: string
-  readonly hint: string
-  readonly min: number
-  readonly max: number
-}
-
-const THRESHOLD_FIELDS: readonly ThresholdFieldConfig[] = [
-  {
-    key: "minFacings",
-    id: "thMinFacings",
-    label: "Số lượng tối thiểu",
-    validationLabel: "Số lượng tối thiểu",
-    hint: "Số lượng tối thiểu/ô (1–20)",
-    min: 1,
-    max: 20,
-  },
-  {
-    key: "minConfidence",
-    id: "thConfidence",
-    label: "Độ tin cậy tối thiểu (%)",
-    validationLabel: "Độ tin cậy tối thiểu",
-    hint: "Ngưỡng AI tự tin (50–99%)",
-    min: 50,
-    max: 99,
-  },
-  {
-    key: "maxDismissal",
-    id: "thDismissal",
-    label: "Tỷ lệ bỏ qua (%)",
-    validationLabel: "Tỷ lệ bỏ qua tối đa",
-    hint: "Ngưỡng cảnh báo tỷ lệ bỏ qua (1–50%)",
-    min: 1,
-    max: 50,
-  },
-  {
-    key: "targetCoverage",
-    id: "thCoverage",
-    label: "Độ phủ mục tiêu (%)",
-    validationLabel: "Độ phủ mục tiêu",
-    hint: "Độ phủ chụp ảnh toàn chuỗi (50–100%)",
-    min: 50,
-    max: 100,
-  },
-]
-
 const INVALID_INPUT_CLASS = "border-[#e08a86] shadow-[0_0_0_3px_rgba(224,138,134,0.15)]"
 
 export function ThresholdsPage() {
+  const { data: ui } = useAdminUiQuery()
   const { data: thresholds } = useThresholdsQuery()
   const updateThresholds = useUpdateThresholdsMutation()
 
-  const [values, setValues] = useState<Record<ThresholdKey, string>>({
-    minFacings: "3",
-    minConfidence: "70",
-    maxDismissal: "15",
-    targetCoverage: "85",
-  })
+  const [values, setValues] = useState<Record<ThresholdKey, string>>(ui.thresholdDefaults)
   const [invalidKeys, setInvalidKeys] = useState<Partial<Record<ThresholdKey, boolean>>>({})
   const [error, setError] = useState<string | null>(null)
 
@@ -106,7 +53,7 @@ export function ThresholdsPage() {
     }
     let firstFailed: { key: ThresholdKey; msg: string } | null = null
 
-    for (const field of THRESHOLD_FIELDS) {
+    for (const field of ui.thresholdFields) {
       const raw = values[field.key].trim()
       const num = /^-?\d+$/.test(raw) ? Number.parseInt(raw, 10) : Number.NaN
       const valid = Number.isInteger(num) && num >= field.min && num <= field.max
@@ -155,7 +102,7 @@ export function ThresholdsPage() {
     >
       <form onSubmit={handleSubmit} noValidate>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {THRESHOLD_FIELDS.map((field) => (
+          {ui.thresholdFields.map((field) => (
             <Field key={field.key} htmlFor={field.id} label={field.label} hint={field.hint}>
               <Input
                 ref={(el) => {

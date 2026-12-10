@@ -19,7 +19,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useCreateShelfMutation } from "../../api/use-admin-mutations"
-import { useShelvesQuery, useStoresQuery } from "../../api/use-admin-queries"
+import { useAdminUiQuery, useShelvesQuery, useStoresQuery } from "../../api/use-admin-queries"
+import { SHELF_TYPE_LABELS } from "../../lib/format"
 import { isValidShelfCode } from "../../lib/qr"
 
 interface ShelfModalProps {
@@ -30,13 +31,14 @@ interface ShelfModalProps {
 export function ShelfModal({ open, onOpenChange }: ShelfModalProps) {
   const { data: stores = [] } = useStoresQuery()
   const { data: shelves = [] } = useShelvesQuery()
+  const { data: ui } = useAdminUiQuery()
   const createShelf = useCreateShelfMutation()
 
   const defaultStore = stores[0]?.name ?? ""
   const [code, setCode] = useState("")
   const [store, setStore] = useState("")
-  const [type, setType] = useState<ShelfType>("chilled")
-  const [slots, setSlots] = useState("12")
+  const [type, setType] = useState<ShelfType>(ui.defaultShelfType)
+  const [slots, setSlots] = useState(ui.defaultShelfSlots)
   const [error, setError] = useState<string | null>(null)
 
   const selectedStore = store || defaultStore
@@ -44,8 +46,8 @@ export function ShelfModal({ open, onOpenChange }: ShelfModalProps) {
   function resetForm() {
     setCode("")
     setStore(stores[0]?.name ?? "")
-    setType("chilled")
-    setSlots("12")
+    setType(ui.defaultShelfType)
+    setSlots(ui.defaultShelfSlots)
     setError(null)
   }
 
@@ -71,7 +73,10 @@ export function ShelfModal({ open, onOpenChange }: ShelfModalProps) {
     }
 
     const parsedSlots = Number.parseInt(slots, 10)
-    const normalizedSlots = Number.isNaN(parsedSlots) || parsedSlots < 1 ? 12 : parsedSlots
+    const normalizedSlots =
+      Number.isNaN(parsedSlots) || parsedSlots < ui.shelfSlotsMin
+        ? Number(ui.defaultShelfSlots)
+        : parsedSlots
 
     setError(null)
     createShelf.mutate(
@@ -108,7 +113,7 @@ export function ShelfModal({ open, onOpenChange }: ShelfModalProps) {
                 id="shelfCodeInput"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="Ví dụ: KE-Q1-04"
+                placeholder={ui.shelfCodePlaceholder}
                 required
               />
             </div>
@@ -136,8 +141,11 @@ export function ShelfModal({ open, onOpenChange }: ShelfModalProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="chilled">Mát</SelectItem>
-                  <SelectItem value="dry">Khô</SelectItem>
+                  {Object.entries(SHELF_TYPE_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -149,8 +157,8 @@ export function ShelfModal({ open, onOpenChange }: ShelfModalProps) {
                 type="number"
                 value={slots}
                 onChange={(e) => setSlots(e.target.value)}
-                min={1}
-                max={60}
+                min={ui.shelfSlotsMin}
+                max={ui.shelfSlotsMax}
                 required
               />
             </div>

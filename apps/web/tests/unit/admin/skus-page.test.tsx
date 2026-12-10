@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it } from "vitest"
 import { SkusPage } from "@/features/admin"
-import { adminStore } from "@/mocks/admin/store"
+import { adminStore } from "@/features/admin/api/admin-store"
 
 function renderSkusPage(searchQuery = "") {
   const client = new QueryClient({
@@ -92,8 +92,8 @@ describe("SkusPage", () => {
 
     const csvContent = [
       "code,barcode,name,group,volume",
-      "SP-010,8938503000055,Red Bull 250ml,Nước tăng lực,250ml",
-      "SP-011,8938503000059,Sai Checksum,Nước tăng lực,250ml",
+      "SP-101,8938503001014,Sữa Đậu Nành 250ml,Nước tăng lực,250ml",
+      "SP-102,8938503001018,Checksum Sai,Nước tăng lực,250ml",
     ].join("\n")
 
     const fileInput = screen.getByLabelText("Chọn file CSV để import SKU")
@@ -101,8 +101,8 @@ describe("SkusPage", () => {
 
     await user.upload(fileInput, file)
 
-    expect(await screen.findByText("Red Bull 250ml")).toBeInTheDocument()
-    expect(screen.queryByText("Sai Checksum")).not.toBeInTheDocument()
+    expect(await screen.findByText("Sữa Đậu Nành 250ml")).toBeInTheDocument()
+    expect(screen.queryByText("Checksum Sai")).not.toBeInTheDocument()
     expect(adminStore.listLogs()[0]?.action).toBe("import 1 SKU từ CSV")
   })
 })

@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useCreateUserMutation } from "../../api/use-admin-mutations"
-import { useStoresQuery } from "../../api/use-admin-queries"
+import { useAdminUiQuery, useStoresQuery } from "../../api/use-admin-queries"
 import { USER_ROLE_OPTIONS } from "../../lib/format"
 
 interface UserModalProps {
@@ -27,8 +27,10 @@ interface UserModalProps {
   readonly onOpenChange: (open: boolean) => void
 }
 
-function toStoreShortName(name: string): string {
-  return name.replace(/^Circle K\s+/i, "").trim() || name
+function toStoreShortName(name: string, brandPrefix: string): string {
+  const trimmed = name.trim()
+  if (!trimmed.toLowerCase().startsWith(brandPrefix.toLowerCase())) return trimmed
+  return trimmed.slice(brandPrefix.length).trim() || trimmed
 }
 
 function isChainWideRole(role: UserRole): boolean {
@@ -37,28 +39,31 @@ function isChainWideRole(role: UserRole): boolean {
 
 export function UserModal({ open, onOpenChange }: UserModalProps) {
   const { data: stores = [] } = useStoresQuery()
+  const { data: ui } = useAdminUiQuery()
   const storeOptions = useMemo(() => {
-    const names = stores.map((s) => toStoreShortName(s.name))
+    const names = stores.map((s) => toStoreShortName(s.name, ui.storeBrandPrefix))
     return Array.from(new Set(names))
-  }, [stores])
+  }, [stores, ui.storeBrandPrefix])
 
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [role, setRole] = useState<UserRole>("STAFF")
-  const [store, setStore] = useState("Q1")
+  const [store, setStore] = useState(ui.defaultUserStore)
   const [nameError, setNameError] = useState<string | null>(null)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const createUser = useCreateUserMutation()
   const chainWide = isChainWideRole(role)
-  const effectiveStore = chainWide ? "Toàn chuỗi" : store || storeOptions[0] || "Q1"
+  const effectiveStore = chainWide
+    ? ui.chainWideStore
+    : store || storeOptions[0] || ui.defaultUserStore
 
   function resetForm() {
     setName("")
     setEmail("")
     setRole("STAFF")
-    setStore(storeOptions[0] ?? "Q1")
+    setStore(storeOptions[0] ?? ui.defaultUserStore)
     setNameError(null)
     setEmailError(null)
     setSubmitError(null)
@@ -71,8 +76,8 @@ export function UserModal({ open, onOpenChange }: UserModalProps) {
 
   function handleRoleChange(nextRole: UserRole) {
     setRole(nextRole)
-    if (!isChainWideRole(nextRole) && (!store || store === "Toàn chuỗi")) {
-      setStore(storeOptions[0] ?? "Q1")
+    if (!isChainWideRole(nextRole) && (!store || store === ui.chainWideStore)) {
+      setStore(storeOptions[0] ?? ui.defaultUserStore)
     }
   }
 
@@ -137,7 +142,7 @@ export function UserModal({ open, onOpenChange }: UserModalProps) {
                   setName(e.target.value)
                   if (nameError) setNameError(null)
                 }}
-                placeholder="Ví dụ: Đỗ Minh F"
+                placeholder={ui.userNamePlaceholder}
                 aria-invalid={Boolean(nameError)}
                 className={nameError ? "border-[#e08a86]" : undefined}
               />
@@ -158,7 +163,7 @@ export function UserModal({ open, onOpenChange }: UserModalProps) {
                   setEmail(e.target.value)
                   if (emailError) setEmailError(null)
                 }}
-                placeholder="f.do@circleK.vn"
+                placeholder={ui.userEmailPlaceholder}
                 aria-invalid={Boolean(emailError)}
                 className={emailError ? "border-[#e08a86]" : undefined}
               />
@@ -194,7 +199,7 @@ export function UserModal({ open, onOpenChange }: UserModalProps) {
                   </SelectTrigger>
                   <SelectContent>
                     {chainWide ? (
-                      <SelectItem value="Toàn chuỗi">Toàn chuỗi</SelectItem>
+                      <SelectItem value={ui.chainWideStore}>{ui.chainWideStore}</SelectItem>
                     ) : (
                       storeOptions.map((item) => (
                         <SelectItem key={item} value={item}>

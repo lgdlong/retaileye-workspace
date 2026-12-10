@@ -1,6 +1,16 @@
 import { useQuery } from "@tanstack/react-query"
-import { adminStore } from "@/mocks/admin/store"
+import { adminStore } from "./admin-store"
+import { ADMIN_UI } from "@/mock-data/admin/ui"
 import { adminKeys } from "./keys"
+
+export function useAdminUiQuery() {
+  return useQuery({
+    queryKey: adminKeys.ui(),
+    queryFn: () => ADMIN_UI,
+    initialData: ADMIN_UI,
+    staleTime: Number.POSITIVE_INFINITY,
+  })
+}
 
 export function useStoresQuery() {
   return useQuery({

@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it } from "vitest"
 import { ThresholdsPage } from "@/features/admin"
-import { adminStore } from "@/mocks/admin/store"
+import { adminStore } from "@/features/admin/api/admin-store"
 
 function renderThresholds() {
   const client = new QueryClient({

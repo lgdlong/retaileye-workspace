@@ -20,7 +20,7 @@ import {
   INITIAL_STORES,
   INITIAL_THRESHOLDS,
   INITIAL_USERS,
-} from "./seed"
+} from "@/mock-data/admin/seed"
 
 type Listener = () => void
 

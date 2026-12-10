@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { extractVolume, getAbbr, nextSkuCodeInfo, SKU_PALETTE } from "@/features/admin/lib/sku-meta"
-import { INITIAL_SKUS } from "@/mocks/admin/seed"
+import { INITIAL_SKUS } from "@/mock-data/admin/seed"
 
 describe("sku-meta helpers", () => {
   it("computes 2-character abbreviations for empty, single-word, and multi-word names", () => {
@@ -21,7 +21,7 @@ describe("sku-meta helpers", () => {
 
   it("computes next SP-XXX code and exposes palette", () => {
     expect(SKU_PALETTE).toHaveLength(5)
-    expect(nextSkuCodeInfo(INITIAL_SKUS)).toEqual({ code: "SP-005", num: 5 })
+    expect(nextSkuCodeInfo(INITIAL_SKUS)).toEqual({ code: "SP-017", num: 17 })
     expect(nextSkuCodeInfo([])).toEqual({ code: "SP-001", num: 1 })
   })
 })

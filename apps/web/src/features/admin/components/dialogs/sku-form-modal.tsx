@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { useUpsertSkuMutation } from "../../api/use-admin-mutations"
+import { useAdminUiQuery } from "../../api/use-admin-queries"
 import { isValidGtin } from "../../lib/gtin"
 import { extractVolume, getAbbr, nextSkuCodeInfo, SKU_PALETTE } from "../../lib/sku-meta"
 
@@ -37,6 +38,7 @@ export function SkuFormModal({
   onOpenScan,
   onOpenChange,
 }: SkuFormModalProps) {
+  const { data: ui } = useAdminUiQuery()
   const [barcode, setBarcode] = useState("")
   const [name, setName] = useState("")
   const [group, setGroup] = useState("")
@@ -190,7 +192,7 @@ export function SkuFormModal({
                   ref={barcodeInputRef}
                   id="skuBarcodeInput"
                   value={barcode}
-                  placeholder="Chưa quét"
+                  placeholder={ui.skuBarcodePlaceholder}
                   readOnly
                   className={cn("flex-1", barcodeInvalid ? INVALID_INPUT_CLASS : null)}
                 />
@@ -216,7 +218,7 @@ export function SkuFormModal({
                 id="skuNameInput"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ví dụ: Red Bull 250ml"
+                placeholder={ui.skuNamePlaceholder}
                 required
               />
             </div>
@@ -228,7 +230,7 @@ export function SkuFormModal({
                 id="skuGroupInput"
                 value={group}
                 onChange={(e) => setGroup(e.target.value)}
-                placeholder="Ví dụ: Nước tăng lực"
+                placeholder={ui.skuGroupPlaceholder}
                 required
               />
             </div>

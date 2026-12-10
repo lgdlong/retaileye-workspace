@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { isValidGtin, makeEan13, nextBarcode } from "@/features/admin/lib/gtin"
-import { INITIAL_SKUS } from "@/mocks/admin/seed"
+import { INITIAL_SKUS } from "@/mock-data/admin/seed"
 
 describe("gtin helpers", () => {
   it("validates GTIN-8, GTIN-12, GTIN-13, and GTIN-14 check digits", () => {
@@ -29,7 +29,7 @@ describe("gtin helpers", () => {
     expect(isValidGtin(generated)).toBe(true)
 
     const next = nextBarcode(INITIAL_SKUS)
-    expect(next).toBe(makeEan13("893850300005"))
+    expect(next).toBe(makeEan13("893850300022"))
     expect(isValidGtin(next)).toBe(true)
   })
 })
