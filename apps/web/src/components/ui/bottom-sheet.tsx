@@ -77,7 +77,7 @@ function BottomSheetContentInner({
         }
       }}
       className={cn(
-        "fixed bottom-0 left-1/2 z-50 flex max-h-[82dvh] w-full max-w-[430px] -translate-x-1/2 flex-col gap-3 overflow-y-auto rounded-t-[16px] border-t border-border bg-card px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] text-foreground shadow-lg outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
+        "fixed bottom-0 left-1/2 z-50 flex max-h-[82dvh] w-full -translate-x-1/2 flex-col gap-3 overflow-y-auto rounded-t-[16px] border-t border-border bg-card px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))] text-foreground shadow-lg outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom",
         className,
       )}
       {...props}

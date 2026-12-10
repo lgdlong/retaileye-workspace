@@ -347,7 +347,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
           role="dialog"
           aria-modal="true"
           aria-label="Chụp after-photo"
-          className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col gap-3 bg-background px-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]"
+          className="fixed inset-0 z-50 mx-auto flex flex-col gap-3 bg-background px-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]"
         >
           <div className="flex items-center gap-2.5">
             <button

@@ -151,7 +151,7 @@ export function StaffShell() {
     <IconContext.Provider value={{ weight: "thin", size: 16 }}>
       <div className="flex min-h-dvh w-full justify-center bg-background text-foreground">
         <div
-          className="relative flex h-dvh max-h-dvh w-full max-w-[430px] flex-col overflow-hidden overscroll-contain bg-background"
+          className="relative flex h-dvh max-h-dvh w-full flex-col overflow-hidden overscroll-contain bg-background"
           role="application"
           aria-label="RetailEye Store Staff"
         >
