@@ -27,6 +27,12 @@
 
 - Run ponytail ultra (`https://github.com/DietrichGebert/ponytail`) for the entire session.
 
+### Rule 6 – Browser Verification Uses `agent-browser`
+
+- Any task that needs a browser (UI check, screenshot, DOM measurement, flow test): use the **`agent-browser` CLI** (skill `agent-browser`), NOT ad-hoc JS/Puppeteer scripts or `browser.eval`.
+- Standard loop: `agent-browser set viewport 390 844` → `open <url>` → `wait --fn "…"` → `eval`/`snapshot`/`screenshot` → `close`.
+- On 0.45.0 the bare `viewport` command does not exist; `set viewport <w> <h>` is the working form.
+
 ---
 
 This file is the authoritative engineering contract for AI agents working in `retaileye-workspace`.
