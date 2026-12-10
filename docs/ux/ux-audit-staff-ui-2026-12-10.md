@@ -205,8 +205,10 @@ Toàn bộ mục §4 đã xử lý trừ #13. Đo lại sau khi sửa (390×844,
 | DS-02               | legend 5 mục không viền (`border-top-width: 0px`) + chip lọc `h-8` = 32px                             |
 | HIER-01             | nút hàng "Châm"/"Hết kho" = secondary 32px; chỉ "Châm tất cả" còn primary 40px                        |
 | FLOW-02             | không có `?demo` → 0 nút "Mô phỏng"; `?demo=1` hoặc `?demo=true` → 3 nút 32px                         |
-| A11Y-04             | 15 chỗ có `focus-visible:ring-2 ring-primary` (nút, tab, chip, input)                                 |
-| DS-04               | `staff-button.ts` (cva: `primary                                                                      | secondary`×`md | sm`) thay 32 chuỗi class lặp |
+| A11Y-04             | 18 chỗ có `focus-visible:ring-2 ring-primary` (nút, tab, chip, input)                                 |
+| DS-04               | `staff-button.ts` (cva: variant primary/secondary × size md/sm) thay 32 chuỗi class lặp               |
+
+**FLOW-02 — hệ quả cần biết:** bộ nút bị ẩn thì `triggerAnalyze` vẫn dùng `demoMode` mặc định `"pass"`, nên một lần chụp thật luôn ra kết quả **Đạt**; hai nhánh "Chưa đạt"/"Không đọc được" chỉ xem được với `?demo=1`. Phải thay bằng kết quả từ API trước khi phát hành.
 
 **DS-03 — giữ `<select>` native, có lý do:** trên mobile web, `<select>` mở picker của hệ điều hành (wheel iOS / sheet Android) — thao tác một tay nhanh hơn listbox tự dựng của Radix, và không cần thêm JS. Đây là lựa chọn có chủ đích, ghi lại thay vì đổi. Nếu DESIGN.md sau này bắt buộc component `Select`, đổi 1 chỗ ở `capture-page.tsx`.
 
