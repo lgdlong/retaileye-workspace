@@ -87,7 +87,7 @@ describe("staff S3/S4/S5 integration", () => {
     const user = userEvent.setup()
     const ke4Before = staffStore.cellsFor("Kệ 4")
 
-    renderStaffRoute("/staff/tasks?shelf=K%E1%BB%87%203&queue=H2%C2%B7C2&back=s3")
+    renderStaffRoute("/staff/tasks?shelf=K%E1%BB%87%203&queue=H2%C2%B7C2&back=s3&demo=1")
 
     expect(await screen.findByText("Sting 330ml")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Mô phỏng: Đạt" }))
