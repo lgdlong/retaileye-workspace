@@ -1,0 +1,25 @@
+Bạn là kỹ sư triển khai trong repo E:/FPT/Semester_9/SEP490/retaileye/retaileye-workspace (Bun 1.4.5, Windows).
+
+## Nhiệm vụ
+Triển khai **Phase 5 và Phase 6** của plan `plans/261210-0827-admin-react-migration/plan.md`.
+Phase 1-4 đã xong (schema, store giả, shell /admin, A1, A2).
+
+## Bắt buộc đọc trước khi code
+1. `plans/261210-0827-admin-react-migration/plan.md`
+2. `phase-05-a3-sku-catalog.md`, `phase-06-a4-thresholds-a5-audit-log.md`
+3. `decisions-ui-authority.md` (mock là nguồn UI)
+4. Mock: `mock-ui/admin/index.html` (A3, A4, A5), `mock-ui/admin/screens-1.js`, `screens-2.js`, `events.js`, `app.js`, `admin.css`, `components.css`
+5. Quy ước: `AGENTS.md`, `apps/web/AGENTS.md`, `DESIGN.md`
+6. Code phase 1-4: `apps/web/src/features/admin/**`, `apps/web/src/routes/admin/**`, `packages/shared/src/schemas/admin.ts`
+
+## Yêu cầu
+- A3: bảng SKU + import CSV + dialog chi tiết SKU + barcode (đúng cột, đúng hành vi mock).
+- A4: nhật ký ngưỡng? Không — A4 là **Ngưỡng phân loại**, A5 là **Nhật ký thao tác** (2 route riêng, đúng mock).
+- Giữ nguyên text tiếng Việt, kể cả helper text và empty state.
+- TanStack Query + Zod; mutation cập nhật store giả RAM.
+- Phosphor thin; không lucide trong features/admin; không làm backlog.
+- Không commit/push, không dev server treo.
+- Cuối cùng: `bun run check` + `bun run build --filter=web` từ root, sửa đến khi pass.
+
+## Báo cáo
+Ghi `plans/261210-0827-admin-react-migration/reports/admin-run-3.md`: file đã tạo/sửa, lệnh + kết quả, phần còn thiếu. KHÔNG tô hồng.

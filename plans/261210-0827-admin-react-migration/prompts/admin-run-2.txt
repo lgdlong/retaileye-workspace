@@ -1,0 +1,27 @@
+Bạn là kỹ sư triển khai trong repo E:/FPT/Semester_9/SEP490/retaileye/retaileye-workspace (Bun 1.4.5, Windows, PowerShell mặc định nhưng hãy chạy lệnh qua bash-compatible nếu cần).
+
+## Nhiệm vụ
+Triển khai **Phase 3 và Phase 4** của plan `plans/261210-0827-admin-react-migration/plan.md`.
+Phase 1-2 đã xong (shared schema admin, admin store giả, shell /admin, 6 route, components shadcn, Phosphor thin).
+
+## Bắt buộc đọc trước khi code (theo thứ tự)
+1. `plans/261210-0827-admin-react-migration/plan.md`
+2. `plans/261210-0827-admin-react-migration/phase-03-a1-stores-users.md`
+3. `plans/261210-0827-admin-react-migration/phase-04-a2-shelves-qr.md`
+4. `plans/261210-0827-admin-react-migration/decisions-ui-authority.md` (mock là nguồn UI, backlog KHÔNG làm)
+5. Mock tương ứng: `mock-ui/admin/index.html` (màn A1, A2), `mock-ui/admin/screens-1.js`, `mock-ui/admin/screens-2.js`, `mock-ui/admin/events.js`, `mock-ui/admin/app.js`, `mock-ui/admin/admin.css`
+6. Quy ước: `AGENTS.md`, `apps/web/AGENTS.md`, `DESIGN.md`
+7. Code hiện có của phase 1-2: `packages/shared/src/schemas/admin.ts`, `apps/web/src/features/admin/**`, `apps/web/src/routes/admin/**`, `apps/web/src/mocks/admin/**`, `apps/web/src/components/ui/**`
+
+## Yêu cầu
+- Làm đúng checklist UI trong 2 file phase, từng phần tử, giữ nguyên text tiếng Việt.
+- Route thật, thin route (≤20 dòng), logic trong `features/admin/{components,hooks,api}`.
+- Dùng TanStack Query hooks đã có; mutation cập nhật store giả trong RAM.
+- Icon Phosphor weight thin, KHÔNG dùng lucide trong features/admin.
+- Không làm backlog (StoreDetail panel, giờ mở cửa, corner marker, upload ảnh...).
+- Không tự bịa thêm màn/hành vi ngoài phase files và mock.
+- Không git commit, không push, không mở dev server treo.
+- Cuối cùng chạy: `bun run check` và `bun run build --filter=web` từ root. Nếu fail, sửa đến khi pass.
+
+## Báo cáo
+Ghi `plans/261210-0827-admin-react-migration/reports/admin-run-2.md`: file đã tạo/sửa, lệnh đã chạy + kết quả (pass/fail), điều gì còn thiếu, KHÔNG tô hồng.
