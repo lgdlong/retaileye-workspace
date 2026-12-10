@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as MarketingRouteImport } from './routes/_marketing'
 import { Route as AdminRouteRouteImport } from './routes/admin/route'
+import { Route as ManagerRouteRouteImport } from './routes/manager/route'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
@@ -19,6 +20,15 @@ import { Route as AdminSkusRouteImport } from './routes/admin/skus'
 import { Route as AdminStoresRouteImport } from './routes/admin/stores'
 import { Route as AdminThresholdsRouteImport } from './routes/admin/thresholds'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as ManagerIndexRouteImport } from './routes/manager/index'
+import { Route as ManagerAlertsRouteImport } from './routes/manager/alerts'
+import { Route as ManagerOverviewRouteImport } from './routes/manager/overview'
+import { Route as ManagerPlanogramRouteImport } from './routes/manager/planogram'
+import { Route as ManagerRestockRouteImport } from './routes/manager/restock'
+import { Route as ManagerSchedulesRouteImport } from './routes/manager/schedules'
+import { Route as ManagerShelfAnalysisRouteImport } from './routes/manager/shelf-analysis'
+import { Route as ManagerShiftsRouteImport } from './routes/manager/shifts'
+import { Route as ManagerTasksRouteImport } from './routes/manager/tasks'
 import { Route as MarketingauthLoginRouteImport } from './routes/_marketing/(auth)/login'
 
 const MarketingRoute = MarketingRouteImport.update({
@@ -28,6 +38,11 @@ const MarketingRoute = MarketingRouteImport.update({
 const AdminRouteRoute = AdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManagerRouteRoute = ManagerRouteRouteImport.update({
+  id: '/manager',
+  path: '/manager',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketingIndexRoute = MarketingIndexRouteImport.update({
@@ -70,6 +85,51 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const ManagerIndexRoute = ManagerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerAlertsRoute = ManagerAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerOverviewRoute = ManagerOverviewRouteImport.update({
+  id: '/overview',
+  path: '/overview',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerPlanogramRoute = ManagerPlanogramRouteImport.update({
+  id: '/planogram',
+  path: '/planogram',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerRestockRoute = ManagerRestockRouteImport.update({
+  id: '/restock',
+  path: '/restock',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerSchedulesRoute = ManagerSchedulesRouteImport.update({
+  id: '/schedules',
+  path: '/schedules',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerShelfAnalysisRoute = ManagerShelfAnalysisRouteImport.update({
+  id: '/shelf-analysis',
+  path: '/shelf-analysis',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerShiftsRoute = ManagerShiftsRouteImport.update({
+  id: '/shifts',
+  path: '/shifts',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerTasksRoute = ManagerTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
 const MarketingauthLoginRoute = MarketingauthLoginRouteImport.update({
   id: '/(auth)/login',
   path: '/login',
@@ -78,6 +138,7 @@ const MarketingauthLoginRoute = MarketingauthLoginRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
+  '/manager': typeof ManagerRouteRouteWithChildren
   '/': typeof MarketingIndexRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/shelves': typeof AdminShelvesRoute
@@ -85,7 +146,16 @@ export interface FileRoutesByFullPath {
   '/admin/stores': typeof AdminStoresRoute
   '/admin/thresholds': typeof AdminThresholdsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/manager/alerts': typeof ManagerAlertsRoute
+  '/manager/overview': typeof ManagerOverviewRoute
+  '/manager/planogram': typeof ManagerPlanogramRoute
+  '/manager/restock': typeof ManagerRestockRoute
+  '/manager/schedules': typeof ManagerSchedulesRoute
+  '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
+  '/manager/shifts': typeof ManagerShiftsRoute
+  '/manager/tasks': typeof ManagerTasksRoute
   '/admin/': typeof AdminIndexRoute
+  '/manager/': typeof ManagerIndexRoute
   '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesByTo {
@@ -95,13 +165,23 @@ export interface FileRoutesByTo {
   '/admin/stores': typeof AdminStoresRoute
   '/admin/thresholds': typeof AdminThresholdsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/manager/alerts': typeof ManagerAlertsRoute
+  '/manager/overview': typeof ManagerOverviewRoute
+  '/manager/planogram': typeof ManagerPlanogramRoute
+  '/manager/restock': typeof ManagerRestockRoute
+  '/manager/schedules': typeof ManagerSchedulesRoute
+  '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
+  '/manager/shifts': typeof ManagerShiftsRoute
+  '/manager/tasks': typeof ManagerTasksRoute
   '/': typeof MarketingIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/manager': typeof ManagerIndexRoute
   '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/admin': typeof AdminRouteRouteWithChildren
+  '/manager': typeof ManagerRouteRouteWithChildren
   '/_marketing': typeof MarketingRouteWithChildren
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/shelves': typeof AdminShelvesRoute
@@ -109,14 +189,24 @@ export interface FileRoutesById {
   '/admin/stores': typeof AdminStoresRoute
   '/admin/thresholds': typeof AdminThresholdsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/manager/alerts': typeof ManagerAlertsRoute
+  '/manager/overview': typeof ManagerOverviewRoute
+  '/manager/planogram': typeof ManagerPlanogramRoute
+  '/manager/restock': typeof ManagerRestockRoute
+  '/manager/schedules': typeof ManagerSchedulesRoute
+  '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
+  '/manager/shifts': typeof ManagerShiftsRoute
+  '/manager/tasks': typeof ManagerTasksRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/manager/': typeof ManagerIndexRoute
   '/_marketing/(auth)/login': typeof MarketingauthLoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/admin'
+    | '/manager'
     | '/'
     | '/admin/audit-logs'
     | '/admin/shelves'
@@ -124,7 +214,16 @@ export interface FileRouteTypes {
     | '/admin/stores'
     | '/admin/thresholds'
     | '/admin/users'
+    | '/manager/alerts'
+    | '/manager/overview'
+    | '/manager/planogram'
+    | '/manager/restock'
+    | '/manager/schedules'
+    | '/manager/shelf-analysis'
+    | '/manager/shifts'
+    | '/manager/tasks'
     | '/admin/'
+    | '/manager/'
     | '/login'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -134,12 +233,22 @@ export interface FileRouteTypes {
     | '/admin/stores'
     | '/admin/thresholds'
     | '/admin/users'
+    | '/manager/alerts'
+    | '/manager/overview'
+    | '/manager/planogram'
+    | '/manager/restock'
+    | '/manager/schedules'
+    | '/manager/shelf-analysis'
+    | '/manager/shifts'
+    | '/manager/tasks'
     | '/'
     | '/admin'
+    | '/manager'
     | '/login'
   id:
     | '__root__'
     | '/admin'
+    | '/manager'
     | '/_marketing'
     | '/admin/audit-logs'
     | '/admin/shelves'
@@ -147,13 +256,23 @@ export interface FileRouteTypes {
     | '/admin/stores'
     | '/admin/thresholds'
     | '/admin/users'
+    | '/manager/alerts'
+    | '/manager/overview'
+    | '/manager/planogram'
+    | '/manager/restock'
+    | '/manager/schedules'
+    | '/manager/shelf-analysis'
+    | '/manager/shifts'
+    | '/manager/tasks'
     | '/_marketing/'
     | '/admin/'
+    | '/manager/'
     | '/_marketing/(auth)/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  ManagerRouteRoute: typeof ManagerRouteRouteWithChildren
   MarketingRoute: typeof MarketingRouteWithChildren
 }
 
@@ -171,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manager': {
+      id: '/manager'
+      path: '/manager'
+      fullPath: '/manager'
+      preLoaderRoute: typeof ManagerRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_marketing/': {
@@ -229,6 +355,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/manager/': {
+      id: '/manager/'
+      path: '/'
+      fullPath: '/manager/'
+      preLoaderRoute: typeof ManagerIndexRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/alerts': {
+      id: '/manager/alerts'
+      path: '/alerts'
+      fullPath: '/manager/alerts'
+      preLoaderRoute: typeof ManagerAlertsRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/overview': {
+      id: '/manager/overview'
+      path: '/overview'
+      fullPath: '/manager/overview'
+      preLoaderRoute: typeof ManagerOverviewRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/planogram': {
+      id: '/manager/planogram'
+      path: '/planogram'
+      fullPath: '/manager/planogram'
+      preLoaderRoute: typeof ManagerPlanogramRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/restock': {
+      id: '/manager/restock'
+      path: '/restock'
+      fullPath: '/manager/restock'
+      preLoaderRoute: typeof ManagerRestockRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/schedules': {
+      id: '/manager/schedules'
+      path: '/schedules'
+      fullPath: '/manager/schedules'
+      preLoaderRoute: typeof ManagerSchedulesRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/shelf-analysis': {
+      id: '/manager/shelf-analysis'
+      path: '/shelf-analysis'
+      fullPath: '/manager/shelf-analysis'
+      preLoaderRoute: typeof ManagerShelfAnalysisRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/shifts': {
+      id: '/manager/shifts'
+      path: '/shifts'
+      fullPath: '/manager/shifts'
+      preLoaderRoute: typeof ManagerShiftsRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/tasks': {
+      id: '/manager/tasks'
+      path: '/tasks'
+      fullPath: '/manager/tasks'
+      preLoaderRoute: typeof ManagerTasksRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
     '/_marketing/(auth)/login': {
       id: '/_marketing/(auth)/login'
       path: '/login'
@@ -263,6 +452,34 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
   AdminRouteRouteChildren,
 )
 
+interface ManagerRouteRouteChildren {
+  ManagerAlertsRoute: typeof ManagerAlertsRoute
+  ManagerOverviewRoute: typeof ManagerOverviewRoute
+  ManagerPlanogramRoute: typeof ManagerPlanogramRoute
+  ManagerRestockRoute: typeof ManagerRestockRoute
+  ManagerSchedulesRoute: typeof ManagerSchedulesRoute
+  ManagerShelfAnalysisRoute: typeof ManagerShelfAnalysisRoute
+  ManagerShiftsRoute: typeof ManagerShiftsRoute
+  ManagerTasksRoute: typeof ManagerTasksRoute
+  ManagerIndexRoute: typeof ManagerIndexRoute
+}
+
+const ManagerRouteRouteChildren: ManagerRouteRouteChildren = {
+  ManagerAlertsRoute: ManagerAlertsRoute,
+  ManagerOverviewRoute: ManagerOverviewRoute,
+  ManagerPlanogramRoute: ManagerPlanogramRoute,
+  ManagerRestockRoute: ManagerRestockRoute,
+  ManagerSchedulesRoute: ManagerSchedulesRoute,
+  ManagerShelfAnalysisRoute: ManagerShelfAnalysisRoute,
+  ManagerShiftsRoute: ManagerShiftsRoute,
+  ManagerTasksRoute: ManagerTasksRoute,
+  ManagerIndexRoute: ManagerIndexRoute,
+}
+
+const ManagerRouteRouteWithChildren = ManagerRouteRoute._addFileChildren(
+  ManagerRouteRouteChildren,
+)
+
 interface MarketingRouteChildren {
   MarketingIndexRoute: typeof MarketingIndexRoute
   MarketingauthLoginRoute: typeof MarketingauthLoginRoute
@@ -279,6 +496,7 @@ const MarketingRouteWithChildren = MarketingRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
+  ManagerRouteRoute: ManagerRouteRouteWithChildren,
   MarketingRoute: MarketingRouteWithChildren,
 }
 export const routeTree = rootRouteImport
