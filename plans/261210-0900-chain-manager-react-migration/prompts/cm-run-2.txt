@@ -1,0 +1,34 @@
+Bạn là kỹ sư triển khai trong repo E:/FPT/Semester_9/SEP490/retaileye/retaileye-workspace (Bun 1.4.5, Windows).
+
+## Nhiệm vụ
+Triển khai **Phase 5 → Phase 7** của `plans/261210-0900-chain-manager-react-migration/plan.md`
+(C4 Kiểm tra đột xuất 2 tab + 1 modal; C5 Kiểm soát chất lượng; parity + a11y + test).
+
+Phase 1-4 đã xong: schema/store/hooks, shell /chain + 5 route, C1, C2, C3.
+
+## Bắt buộc đọc
+1. `plans/261210-0900-chain-manager-react-migration/plan.md` (phase 5-7)
+2. Mock: `mock-ui/chain-manager/{index.html,app.js,screens-2.js,events.js}`
+3. Code hiện có: `apps/web/src/features/chain-manager/**`, `apps/web/src/routes/chain/**`
+
+## Yêu cầu
+- C4: tab bar "Gửi kiểm tra đột xuất" | "Cấu hình chụp ngẫu nhiên" (tab trong URL `?tab=`).
+  Tab send: checkbox 3 cửa hàng (phải "Độ phủ x%", mặc định Q1+Thủ Đức), select kệ (3 + "Tất cả kệ"),
+  select khung giờ 4 mục có nhãn "(Cao điểm)", datetime-local default `2026-03-12T16:00`, ghi chú,
+  submit: 0 store → toast lỗi "Vui lòng chọn ít nhất 1 cửa hàng."; hợp lệ → unshift dòng "Mới gửi" mỗi store
+  (hạn dd/MM HH:mm) + toast "Đã gửi kiểm tra đột xuất tới N cửa hàng"; bảng lịch sử 5 cột.
+  Tab config: giờ mở/đóng, chip cao điểm + × + "+ Thêm" mở dialog "Thêm khung giờ cao điểm cần tránh"
+  (input default 20:00-21:00, Hủy/Thêm, không trùng), số ảnh/tuần 1–30, thời lượng 30–180 step 15,
+  "Lưu cấu hình" + toast.
+- C5: bảng tỷ lệ bác bỏ (row-warning, badge Vượt ngưỡng/Đạt), chấm chéo 6 ô thumb ok/warn/err, "Đánh dấu lệch"
+  cập nhật verdict + summary + toast, 3 card điểm tin cậy + progress.
+- Dialog dùng chung: title/body/footer động hoặc 2 dialog riêng (trust, add-peak); focus trap, Esc, click overlay.
+- Phase 7: parity bằng `agent-browser` CLI (mock `#c1..#c5` vs `/chain/*`, snapshot + screenshot vào
+  `plans/261210-0900-chain-manager-react-migration/reports/`); a11y row/tile; test deterministic
+  (scope lọc C1, save targets đổi chip/chart, send 0 store bị chặn, mark mismatch đổi summary).
+- Không sửa mock-ui; không commit/push.
+- Cuối cùng: `bun run check && bun run test && bun run build --filter=web && bun run fmt:check`; sửa đến khi pass.
+
+## Báo cáo
+Ghi `plans/261210-0900-chain-manager-react-migration/reports/cm-run-2.md`: bảng parity 5 màn, lệnh + kết quả,
+test đã thêm. KHÔNG tô hồng.

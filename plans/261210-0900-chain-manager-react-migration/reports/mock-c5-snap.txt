@@ -1,0 +1,142 @@
+﻿- complementary "Điều hướng chính"
+  - StaticText "RetailEye"
+  - StaticText "Chain Manager"
+  - navigation
+    - StaticText "CHUỖI"
+    - link "So sánh chuỗi" [ref=e267]
+      - StaticText "So sánh chuỗi"
+    - link "Phân tích thiếu hàng" [ref=e268]
+      - StaticText "Phân tích thiếu hàng"
+    - link "Chi tiết cửa hàng" [ref=e269]
+      - StaticText "Chi tiết cửa hàng"
+    - StaticText "KIỂM SOÁT"
+    - link "Kiểm tra đột xuất 2" [ref=e270]
+      - StaticText "Kiểm tra đột xuất"
+      - StaticText "2"
+    - link "Kiểm soát chất lượng 1" [ref=e271]
+      - StaticText "Kiểm soát chất lượng"
+      - StaticText "1"
+  - StaticText "Circle K · 3 cửa hàng · 12/03"
+- banner
+  - heading "Kiểm soát chất lượng" [level=1, ref=e261]
+  - combobox "Chọn chuỗi cửa hàng" [expanded=false, ref=e262]: Circle K (3 cửa hàng)
+    - MenuListPopup
+      - option "Circle K (3 cửa hàng)" [selected, ref=e273]
+      - option "Circle K Q1" [ref=e274]
+      - option "Circle K Q3" [ref=e275]
+      - option "Circle K Thủ Đức" [ref=e276]
+  - textbox "Tìm kiếm toàn cục" [ref=e272]
+  - button "Thông báo" [ref=e263]
+    - StaticText "3"
+  - StaticText "C"
+- main
+  - heading "Tỷ lệ bác bỏ cảnh báo theo cửa hàng (ngưỡng 15%)" [level=2, ref=e264]
+  - StaticText "Circle K Thủ Đức vượt ngưỡng"
+  - table
+    - rowgroup
+      - row
+        - columnheader "Cửa hàng" [ref=e314]
+        - columnheader "Bác bỏ / Tổng" [ref=e315]
+        - columnheader "Tỷ lệ" [ref=e316]
+        - columnheader "Lý do phổ biến" [ref=e317]
+    - row
+      - cell "Circle K Q1" [ref=e277]
+        - strong
+          - StaticText "Circle K Q1"
+      - cell "4 / 100" [ref=e278]
+      - cell "4% Đạt" [ref=e279]
+        - StaticText "4%"
+        - StaticText "Đạt"
+      - cell "Hàng đã có sẵn (3)" [ref=e280]
+    - row
+      - cell "Circle K Q3" [ref=e281]
+        - strong
+          - StaticText "Circle K Q3"
+      - cell "9 / 100" [ref=e282]
+      - cell "9% Đạt" [ref=e283]
+        - StaticText "9%"
+        - StaticText "Đạt"
+      - cell "AI nhận sai (5)" [ref=e284]
+    - row
+      - cell "Circle K Thủ Đức" [ref=e285]
+        - strong
+          - StaticText "Circle K Thủ Đức"
+      - cell "22 / 100" [ref=e286]
+      - cell "22% Vượt ngưỡng 15%" [ref=e287]
+        - StaticText "22%"
+        - StaticText "Vượt ngưỡng 15%"
+      - cell "AI nhận sai (14)" [ref=e288]
+  - heading "Chấm chéo chất lượng ảnh tuần này" [level=2, ref=e265]
+  - StaticText "12 ảnh"
+  - StaticText "9 ảnh khớp"
+  - StaticText "3 ảnh lệch"
+  - table
+    - rowgroup
+      - row
+        - columnheader "Cửa hàng" [ref=e318]
+        - columnheader "Ô" [ref=e319]
+        - columnheader "Ảnh kệ" [ref=e320]
+        - columnheader "Verdict" [ref=e321]
+        - columnheader "Thao tác" [ref=e322]
+    - row
+      - cell "Circle K Thủ Đức" [ref=e289]
+        - strong
+          - StaticText "Circle K Thủ Đức"
+      - cell "Kệ 3 (mát) · H2·C2 (Sting 330ml)" [ref=e290]
+        - StaticText "Kệ 3 (mát) · H2·C2 (Sting 330ml)"
+      - cell [ref=e291]
+      - cell "Khớp" [ref=e292]
+      - cell "Đánh dấu lệch" [ref=e293]
+        - button "Đánh dấu lệch" [ref=e323] hint="in:Circle K Thủ Đức Kệ 3 (mát) · H2·C2 (Sting 33"
+    - row
+      - cell "Circle K Thủ Đức" [ref=e294]
+        - strong
+          - StaticText "Circle K Thủ Đức"
+      - cell "Kệ 2 (khô) · H2·C2 (Revive)" [ref=e295]
+        - StaticText "Kệ 2 (khô) · H2·C2 (Revive)"
+      - cell [ref=e296]
+      - cell "Lệch" [ref=e297]
+      - cell "Đã đánh dấu lệch" [ref=e298]
+    - row
+      - cell "Circle K Q3" [ref=e299]
+        - strong
+          - StaticText "Circle K Q3"
+      - cell "Kệ 1 (mát) · H1·C3 (Number 1)" [ref=e300]
+        - StaticText "Kệ 1 (mát) · H1·C3 (Number 1)"
+      - cell [ref=e301]
+      - cell "Khớp" [ref=e302]
+      - cell "Đánh dấu lệch" [ref=e303]
+        - button "Đánh dấu lệch" [ref=e324] hint="in:Circle K Q3 Kệ 1 (mát) · H1·C3 (Number 1) Khớ"
+    - row
+      - cell "Circle K Q1" [ref=e304]
+        - strong
+          - StaticText "Circle K Q1"
+      - cell "Kệ 3 (mát) · H2·C2 (Sting 330ml)" [ref=e305]
+        - StaticText "Kệ 3 (mát) · H2·C2 (Sting 330ml)"
+      - cell [ref=e306]
+      - cell "Khớp" [ref=e307]
+      - cell "Đánh dấu lệch" [ref=e308]
+        - button "Đánh dấu lệch" [ref=e325] hint="in:Circle K Q1 Kệ 3 (mát) · H2·C2 (Sting 330ml) "
+    - row
+      - cell "Circle K Thủ Đức" [ref=e309]
+        - strong
+          - StaticText "Circle K Thủ Đức"
+      - cell "Kệ 1 (mát) · H3·C4 (Aquafina 500ml)" [ref=e310]
+        - StaticText "Kệ 1 (mát) · H3·C4 (Aquafina 500ml)"
+      - cell [ref=e311]
+      - cell "Lệch" [ref=e312]
+      - cell "Đã đánh dấu lệch" [ref=e313]
+  - heading "Điểm tin cậy 3 cửa hàng" [level=2, ref=e266]
+  - StaticText "Thang 0–100"
+  - strong
+    - StaticText "Circle K Q1"
+  - StaticText "92/100"
+  - StaticText "Tỷ lệ bỏ qua 4% · Ca bỏ sót 1/tuần"
+  - strong
+    - StaticText "Circle K Q3"
+  - StaticText "84/100"
+  - StaticText "Tỷ lệ bỏ qua 9% · Ca bỏ sót 1/tuần"
+  - strong
+    - StaticText "Circle K Thủ Đức"
+  - StaticText "61/100"
+  - StaticText "Tỷ lệ bỏ qua 22% · Ca bỏ sót 1/tuần"

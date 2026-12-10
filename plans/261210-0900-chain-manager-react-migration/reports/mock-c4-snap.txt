@@ -1,0 +1,114 @@
+﻿- complementary "Điều hướng chính"
+  - StaticText "RetailEye"
+  - StaticText "Chain Manager"
+  - navigation
+    - StaticText "CHUỖI"
+    - link "So sánh chuỗi" [ref=e212]
+      - StaticText "So sánh chuỗi"
+    - link "Phân tích thiếu hàng" [ref=e213]
+      - StaticText "Phân tích thiếu hàng"
+    - link "Chi tiết cửa hàng" [ref=e214]
+      - StaticText "Chi tiết cửa hàng"
+    - StaticText "KIỂM SOÁT"
+    - link "Kiểm tra đột xuất 2" [ref=e215]
+      - StaticText "Kiểm tra đột xuất"
+      - StaticText "2"
+    - link "Kiểm soát chất lượng 1" [ref=e216]
+      - StaticText "Kiểm soát chất lượng"
+      - StaticText "1"
+  - StaticText "Circle K · 3 cửa hàng · 12/03"
+- banner
+  - heading "Kiểm tra đột xuất" [level=1, ref=e205]
+  - combobox "Chọn chuỗi cửa hàng" [expanded=false, ref=e206]: Circle K (3 cửa hàng)
+    - MenuListPopup
+      - option "Circle K (3 cửa hàng)" [selected, ref=e225]
+      - option "Circle K Q1" [ref=e226]
+      - option "Circle K Q3" [ref=e227]
+      - option "Circle K Thủ Đức" [ref=e228]
+  - textbox "Tìm kiếm toàn cục" [ref=e217]
+  - button "Thông báo" [ref=e207]
+    - StaticText "3"
+  - StaticText "C"
+- main
+  - button "Gửi kiểm tra đột xuất" [ref=e208]
+  - button "Cấu hình chụp ngẫu nhiên" [ref=e209]
+  - heading "Gửi yêu cầu kiểm tra đột xuất" [level=2, ref=e210]
+  - StaticText "Không báo trước · countdown tại cửa hàng"
+  - form
+    - StaticText "Chọn cửa hàng"
+    - LabelText [ref=e218] clickable [cursor:pointer]
+      - checkbox "Circle K Q1 Độ phủ 92,1%" [checked=true, ref=e229]
+      - StaticText "Circle K Q1"
+      - StaticText "Độ phủ 92,1%"
+    - LabelText [ref=e219] clickable [cursor:pointer]
+      - checkbox "Circle K Q3 Độ phủ 84,3%" [checked=false, ref=e230]
+      - StaticText "Circle K Q3"
+      - StaticText "Độ phủ 84,3%"
+    - LabelText [ref=e220] clickable [cursor:pointer]
+      - checkbox "Circle K Thủ Đức Độ phủ 78,6%" [checked=true, ref=e231]
+      - StaticText "Circle K Thủ Đức"
+      - StaticText "Độ phủ 78,6%"
+    - LabelText
+      - StaticText "Chọn kệ"
+    - combobox "Chọn kệ" [expanded=false, ref=e221]: Kệ 3 (mát)
+      - MenuListPopup
+        - option "Kệ 1 (mát)" [ref=e243]
+        - option "Kệ 2 (khô)" [ref=e244]
+        - option "Kệ 3 (mát)" [selected, ref=e245]
+        - option "Tất cả kệ" [ref=e246]
+    - LabelText
+      - StaticText "Khung giờ"
+    - combobox "Khung giờ" [expanded=false, ref=e222]: 14:00–16:00
+      - MenuListPopup
+        - option "09:30–11:30" [ref=e247]
+        - option "11:30–13:00 (Cao điểm)" [ref=e248]
+        - option "14:00–16:00" [selected, ref=e249]
+        - option "17:00–19:00 (Cao điểm)" [ref=e250]
+    - LabelText
+      - StaticText "Hạn hoàn thành"
+    - DateTime "Hạn hoàn thành": 2026-03-12T16:00
+      - generic
+        - spinbutton "Month Month" [ref=e256]: 3
+          - StaticText "03"
+        - StaticText "/"
+        - spinbutton "Day Day" [ref=e257]: 12
+          - StaticText "12"
+        - StaticText "/"
+        - spinbutton "Year Year" [ref=e258]: 2026
+          - StaticText "2026"
+        - spinbutton "Hours Hours" [ref=e259]: 16
+          - StaticText "16"
+        - StaticText ":"
+        - spinbutton "Minutes Minutes" [ref=e260]: 0
+          - StaticText "00"
+      - button "Show local date and time picker Show local date and time picker" [ref=e232]
+    - LabelText
+      - StaticText "Ghi chú"
+    - textbox "Ghi chú" [ref=e223]
+    - button "Gửi kiểm tra đột xuất" [ref=e224]
+  - heading "Lịch sử kiểm tra đột xuất hôm nay (12/03)" [level=2, ref=e211]
+  - StaticText "2 lượt"
+  - table
+    - rowgroup
+      - row
+        - columnheader "Cửa hàng" [ref=e251]
+        - columnheader "Kệ" [ref=e252]
+        - columnheader "Khung giờ" [ref=e253]
+        - columnheader "Hạn" [ref=e254]
+        - columnheader "Trạng thái" [ref=e255]
+    - row
+      - cell "Circle K Thủ Đức" [ref=e233]
+        - strong
+          - StaticText "Circle K Thủ Đức"
+      - cell "Kệ 3 (mát)" [ref=e234]
+      - cell "09:00–11:00" [ref=e235]
+      - cell "12/03 11:00" [ref=e236]
+      - cell "Đã chụp" [ref=e237]
+    - row
+      - cell "Circle K Q3" [ref=e238]
+        - strong
+          - StaticText "Circle K Q3"
+      - cell "Kệ 1 (mát)" [ref=e239]
+      - cell "13:30–15:30" [ref=e240]
+      - cell "12/03 15:30" [ref=e241]
+      - cell "Đang chờ" [ref=e242]

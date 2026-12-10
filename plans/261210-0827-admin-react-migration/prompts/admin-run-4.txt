@@ -1,0 +1,24 @@
+Bạn là kỹ sư QA + hoàn thiện trong repo E:/FPT/Semester_9/SEP490/retaileye/retaileye-workspace (Bun 1.4.5, Windows).
+
+## Nhiệm vụ
+Triển khai **Phase 7** của plan `plans/261210-0827-admin-react-migration/plan.md`: parity mock ↔ React, a11y, test.
+
+## Bắt buộc đọc
+1. `plans/261210-0827-admin-react-migration/plan.md` + `phase-07-parity-a11y-tests.md`
+2. `decisions-ui-authority.md`
+3. Toàn bộ mock `mock-ui/admin/*` và code `apps/web/src/features/admin/**`, `apps/web/src/routes/admin/**`
+4. `AGENTS.md`, `apps/web/AGENTS.md`, `DESIGN.md`
+
+## Việc phải làm
+1. So từng màn A1-A5 giữa mock và React, liệt kê thiếu/sai (cột bảng, nút, dialog, text, empty state, badge, số liệu) rồi **sửa hết** để khớp. Backlog trong decisions-ui-authority.md thì KHÔNG làm.
+2. A11y: dialog focus trap + Esc + trả focus; row/tile clickable có role/tabindex + Enter/Space; badge có text; toast aria-live.
+3. Test deterministic cho feature admin (tối thiểu: filter/search, mutation confirm/dismiss hoặc tương đương, import CSV parse). Không test wiring/echo.
+4. Chạy từ root: `bun run check`, `bun run test`, `bun run build --filter=web`, `bun run fmt:check`. Sửa đến khi pass.
+5. `grep -rn "lucide-react" apps/web/src/features/admin apps/web/src/components/ui` phải rỗng.
+
+## Không được
+- Không git commit/push, không dev server treo, không đổi MARKETING pages, không thêm dependency mới ngoài đã có.
+- Không sửa mock-ui.
+
+## Báo cáo
+Ghi `plans/261210-0827-admin-react-migration/reports/admin-run-4.md`: bảng đối chiếu từng màn (khớp/đã sửa/còn lệch + lý do), lệnh + kết quả thật, danh sách test đã thêm. KHÔNG tô hồng.

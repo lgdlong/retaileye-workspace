@@ -1,0 +1,205 @@
+/* System Admin — Minimal Screen Extensions */
+.tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 4px;
+  margin-bottom: -1px;
+  font-size: 13.2px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text-heading);
+}
+
+.tab-btn.active {
+  color: var(--text-heading);
+  border-bottom-color: var(--primary);
+}
+
+.inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A2: QR Dialog 360px */
+.modal-dialog.modal-qr {
+  width: 360px;
+}
+
+.qr-preview-card {
+  position: relative;
+  background-color: #ffffff;
+  color: #202634;
+  border-radius: 4px;
+  padding: 24px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.qr-corner-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background-color: #202634;
+  border: 2px solid var(--primary);
+}
+
+.qr-corner-dot.tl {
+  top: 10px;
+  left: 10px;
+}
+.qr-corner-dot.tr {
+  top: 10px;
+  right: 10px;
+}
+.qr-corner-dot.bl {
+  bottom: 10px;
+  left: 10px;
+}
+.qr-corner-dot.br {
+  bottom: 10px;
+  right: 10px;
+}
+
+.qr-code-label {
+  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: #202634;
+  letter-spacing: 0.04em;
+}
+
+.qr-store-sub {
+  font-size: 11px;
+  color: #545968;
+}
+
+/* A3: 40x40 SKU Brand Thumbnail */
+.sku-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #ffffff;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+/* A4: Threshold 4-column form grid */
+.threshold-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.threshold-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.table td,
+.table th {
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  text-align: right;
+}
+
+.form-error {
+  color: #e08a86;
+  font-size: 11px;
+  margin: 6px 0 0;
+}
+
+.form-control.is-invalid {
+  border-color: #e08a86;
+  box-shadow: 0 0 0 3px rgba(224, 138, 134, 0.15);
+}
+
+.content > .card:last-of-type {
+  flex: 1 1 auto;
+}
+
+/* Nhãn nút một dòng: cột bảng hẹp không được bẻ chữ */
+.btn-primary,
+.btn-outline,
+.btn-sm,
+.btn {
+  white-space: nowrap;
+}
+
+/* [hidden] phải thắng class có display (vd .btn-outline) */
+[hidden] {
+  display: none !important;
+}
+
+/* Khung quét mã vạch (A3) */
+.scan-frame {
+  position: relative;
+  height: 150px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: rgba(32, 38, 52, 0.6);
+}
+
+.scan-line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background-color: var(--primary);
+  box-shadow: 0 0 10px var(--primary);
+  animation: scanSweep 1.2s linear infinite;
+}
+
+@keyframes scanSweep {
+  0% {
+    top: 12%;
+  }
+  100% {
+    top: 86%;
+  }
+}
+
+.scan-status {
+  margin: 0;
+  text-align: center;
+  font-size: 13.2px;
+  color: var(--text-muted);
+}
+
+.form-group .inline-actions .form-control {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    animation: none;
+    top: 50%;
+  }
+}

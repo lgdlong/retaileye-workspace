@@ -1,0 +1,454 @@
+/* S1 FAB */
+.fab-btn {
+  position: absolute;
+  right: 16px;
+  bottom: calc(72px + max(0px, env(safe-area-inset-bottom)));
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: var(--primary-fill);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+  z-index: 8;
+}
+
+.fab-btn:hover {
+  background-color: var(--primary-fill-hover);
+}
+
+/* S2 Camera & QR */
+.camera-box {
+  position: relative;
+  width: 100%;
+  background-color: var(--bg-camera);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-box-tall {
+  height: 310px;
+}
+
+.camera-box-4-3 {
+  aspect-ratio: 4 / 3;
+}
+
+.qr-frame {
+  width: 200px;
+  height: 200px;
+  border: 2px dashed var(--primary);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(63, 128, 234, 0.04);
+}
+
+.s2-capture-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.torch-btn {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-body);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.torch-btn.active {
+  background-color: rgba(204, 139, 55, 0.15);
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.corner-guide {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: #ffffff;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.corner-tl {
+  top: 14px;
+  left: 14px;
+  border-width: 3px 0 0 3px;
+}
+.corner-tr {
+  top: 14px;
+  right: 14px;
+  border-width: 3px 3px 0 0;
+}
+.corner-bl {
+  bottom: 14px;
+  left: 14px;
+  border-width: 0 0 3px 3px;
+}
+.corner-br {
+  bottom: 14px;
+  right: 14px;
+  border-width: 0 3px 3px 0;
+}
+
+.capture-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.shutter-btn {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background-color: var(--primary-fill);
+  border: 4px solid #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 20px;
+  flex-shrink: 0;
+  transition:
+    transform 100ms ease,
+    background-color 150ms ease;
+}
+
+.shutter-btn:hover {
+  background-color: var(--primary-fill-hover);
+}
+
+.shutter-btn:active {
+  transform: scale(0.95);
+}
+
+/* S3 Shelf Grid & Legend */
+.shelf-photo-frame {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: var(--bg-camera);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  position: relative;
+}
+
+.shelf-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.shelf-cell-btn {
+  cursor: pointer;
+}
+
+.shelf-cell-btn:hover rect.cell-overlay {
+  stroke-width: 3;
+}
+
+.legend-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-body);
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.sticky-bottom-cta {
+  position: sticky;
+  bottom: 0;
+  background: linear-gradient(to top, var(--bg-canvas) 75%, rgba(32, 38, 52, 0));
+  padding-top: 8px;
+}
+
+/* S4 Alerts */
+.alert-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.alert-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-card);
+  background-color: var(--bg-camera);
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.alert-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 2px solid var(--border-color);
+  padding-left: 12px;
+  margin-left: 4px;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.action-bar-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* S5 Restock & Result Panels */
+.demo-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.result-panel {
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-panel-success {
+  background-color: rgba(75, 191, 115, 0.12);
+  border: 1px solid rgba(75, 191, 115, 0.35);
+}
+
+.result-panel-warning {
+  background-color: rgba(204, 139, 55, 0.12);
+  border: 1px solid rgba(204, 139, 55, 0.35);
+}
+
+.result-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-heading);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Stepper */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-btn);
+  padding: 4px 8px;
+}
+
+.stepper-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-heading);
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.stepper-val {
+  min-width: 28px;
+  text-align: center;
+  color: var(--text-heading);
+  font-weight: 500;
+}
+
+/* Progress Bar */
+.progress-track {
+  width: 100%;
+  height: 6px;
+  background-color: var(--bg-elevated);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: var(--primary-fill);
+  border-radius: var(--radius-pill);
+}
+
+/* Bottom Sheet */
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(14, 17, 24, 0.65);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 30;
+}
+
+.sheet-backdrop.open {
+  display: flex;
+}
+
+.bottom-sheet {
+  width: 100%;
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-color);
+  border-radius: 16px 16px 0 0;
+  padding: 12px 16px max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 78%;
+  overflow-y: auto;
+}
+
+.sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--border-color);
+  margin: 0 auto 4px;
+}
+
+/* Analyzing Overlay */
+.overlay-mask {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(14, 17, 24, 0.78);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  z-index: 40;
+  color: var(--text-heading);
+  font-weight: 500;
+}
+
+.overlay-mask.open {
+  display: flex;
+}
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(63, 128, 234, 0.25);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Toast */
+.toast {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(70px + max(0px, env(safe-area-inset-bottom)));
+  background-color: var(--bg-elevated);
+  color: var(--text-heading);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-card);
+  padding: 10px 14px;
+  font-size: 12.8px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  display: none;
+  z-index: 50;
+  text-align: center;
+}
+
+.toast.open {
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.table td,
+.table th {
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  text-align: right;
+}
+
+/* Nhãn nút một dòng: cột bảng hẹp không được bẻ chữ */
+.btn-primary,
+.btn-outline,
+.btn-sm,
+.btn {
+  white-space: nowrap;
+}
+
+/* S5 After-photo Camera Overlay */
+.camera-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  background-color: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+}
+
+.after-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

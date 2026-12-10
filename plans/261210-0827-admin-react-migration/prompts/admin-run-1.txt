@@ -1,0 +1,32 @@
+Bạn là kỹ sư triển khai trong repo E:/FPT/Semester_9/SEP490/retaileye/retaileye-workspace (Bun workspace: apps/web React 19 + Vite + TanStack Router/Query, packages/shared, packages/api-client).
+
+NHIỆM VỤ: implement ĐÚNG phase 1 và phase 2 của plan:
+- plans/261210-0827-admin-react-migration/plan.md
+- plans/261210-0827-admin-react-migration/phase-01-shared-schema-mock-data.md
+- plans/261210-0827-admin-react-migration/phase-02-admin-shell-routing.md
+KHÔNG làm phase 3-7 (chỉ tạo route stub rỗng cho 6 màn). KHÔNG làm bất kỳ mục backlog nào trong decisions-ui-authority.md.
+
+BẮT BUỘC ĐỌC TRƯỚC KHI CODE:
+1. Hai phase file ở trên + decisions-ui-authority.md (quy tắc: mock là chuẩn hình thức).
+2. apps/web/AGENTS.md (thin routes, feature isolation, @/ alias, DESIGN.md).
+3. mock-ui/admin/index.html (markup shell: sidebar 260px, topbar 65.45px), mock-ui/admin/styles.css (giá trị CSS gốc).
+4. apps/web/src/app/styles.css (theme tokens Tailwind v4 đang có), apps/web/src/routes/__root.tsx, apps/web/src/app/providers.tsx, apps/web/src/lib/api.ts.
+
+RÀNG BUỘC KỸ THUẬT (không được vi phạm):
+- packages/shared: UserRoleSchema đổi thành z.enum(["ADMIN","CHAIN_MANAGER","STORE_MANAGER","STAFF"]); sửa mọi fixture/test đang dùng "MANAGER" (apps/web/src/mocks/users.ts, apps/web/tests/ui/auth-flow.spec.ts, packages/shared/tests/schemas.test.ts). Tạo packages/shared/src/schemas/admin.ts với enum MÁY ĐỌC: store status active|paused, shelf type chilled|dry, qrStatus printed|pending. Nhãn tiếng Việt nằm ở component, không trong schema.
+- apps/web/src/mocks/admin/{seed.ts,store.ts}: in-memory store + subscribe; seed parse bằng Zod, dịch nhãn mock sang enum.
+- apps/web/src/routes/__root.tsx chỉ còn <Outlet/> + devtools. Header hiện tại chuyển vào layout pathless apps/web/src/routes/_marketing.tsx; chuyển routes/index.tsx -> routes/_marketing/index.tsx và routes/(auth)/login.tsx -> routes/_marketing/(auth)/login.tsx. URL "/" và "/login" phải giữ nguyên.
+- Admin routes: routes/admin/route.tsx (layout), admin/index.tsx redirect -> /admin/stores, và stores|users|shelves|skus|thresholds|audit-logs.tsx. validateSearch bằng Zod: q?: string; role?: enum (users). KHÔNG dùng hash #a1.
+- Icon: @phosphor-icons/react, bọc IconContext.Provider value={{weight:"thin", size:16}} trong shell. Cấm import lucide-react trong src/features/admin và src/components/ui — sau khi shadcn add, thay icon lucide trong components/ui/{select,dialog,alert-dialog}.tsx bằng Phosphor (CaretDown/CaretUp/Check/X).
+- Dùng shadcn (components.json có sẵn) cho Dialog/AlertDialog/Select/Input/Button/Sonner, style khớp mock (dark tokens). Nếu shadcn CLI lỗi mạng, tự viết primitive tối thiểu dựa trên package radix-ui đã có trong package.json — KHÔNG thêm dependency UI khác.
+- Query hooks: features/admin/api/{keys.ts,use-admin-queries.ts,use-admin-mutations.ts} đọc/ghi adminStore qua TanStack Query (không fetch, chưa có backend). Không tạo endpoint trong packages/api-client.
+- Route file <= 20 dòng; business logic trong features/admin. Không import chéo nội bộ feature.
+- Thêm token Tailwind vào apps/web/src/app/styles.css: --color-border-subtle:#3A4152; --color-primary-fill:#3266BB; --color-primary-fill-hover:#2C5EA8; --color-input-text:#BFC1C6; --color-primary-soft:rgba(63,128,234,.14). Không đổi token cũ.
+- Sidebar: 260px, logo mark 30px nền rgba(63,128,234,.14), 3 nhóm nhãn (DỮ LIỆU/CẤU HÌNH/GIÁM SÁT), item active nền primary-soft + chữ trắng, footer "Hệ thống · 3 cửa hàng · 12/03". Topbar: h1 20/500 theo route, search 240px (icon trái, padding-left 32px, debounce 300ms), chuông 32x32 + badge ẩn mặc định, avatar 32px "A". Content padding 24px, gap 16px.
+- Hành vi search đặc biệt giữ như mock: đang ở /admin/thresholds mà gõ search -> navigate /admin/audit-logs?q=...; bấm chuông -> /admin/thresholds.
+- KHÔNG sửa mock-ui/*. KHÔNG sửa docs/*. KHÔNG commit, KHÔNG push, KHÔNG chạy dev server dài hạn.
+- routeTree.gen.ts do plugin sinh, không sửa tay.
+
+XONG THÌ:
+1. Chạy từ repo root: `bun run check` rồi `bun run build --filter=web`. Sửa hết lỗi type/build.
+2. Ghi báo cáo ngắn vào plans/261210-0827-admin-react-migration/reports/admin-run-1.md: file đã tạo/sửa, lệnh đã chạy + kết quả (pass/fail), điều gì còn thiếu, KHÔNG tô hồng.

@@ -1,28 +1,36 @@
 # AGENTS.md — RetailEye Workspace Engineering Guide
 
-## RULE TỐI CAO
+## SUPREME RULES
 
-### Rule 1 – Câu hỏi ≠ lệnh sửa
+### Rule 1 – Questions ≠ Edit Commands
 
-- Câu hỏi, bàn luận, review, "nên làm gì": chỉ trả lời + đề xuất giải pháp, không sửa bất kỳ file, code, UX hay rule nào.
-- Muốn sửa thì phải trình bày trước và chờ xác nhận rõ ràng 4 mục: (1) sửa gì, (2) vì sao, (3) nội dung cụ thể, (4) rủi ro. Chỉ khi user nói rõ đồng ý, cho phép, hoặc tự yêu cầu sửa cụ thể mới được thực hiện.
-- Cấm sửa ngầm, sửa "nhân tiện", sửa khi user chưa biết nội dung. Rule này tự thân không được sửa hay xoá nếu chưa được user cho phép.
+- **Questions, discussions, reviews, "what should we do":** Answer and propose solutions ONLY. Do NOT modify any file, code, UX, or rule.
+- **Before any unrequested edit:** Present (1) what to change, (2) why, (3) exact content, and (4) risks, then wait for explicit user approval.
+- **Forbidden:** Silent edits, "while I'm here" edits, or editing without user knowledge. Do NOT modify or delete this rule without explicit user permission.
 
-### Rule 2 – Kiểm chứng thay vì hỏi
+### Rule 2 – Verify Instead of Asking
 
-- Không biết nhưng tự kiểm tra được (đọc file, chạy lệnh, git log/git diff, tra docs) → kiểm tra ngay, không hỏi. Cấm nói "chưa kiểm tra…" với thứ tự kiểm tra được.
+- **If verifiable locally** (read files, run commands, `git log`/`git diff`, check docs): Verify immediately. Do NOT ask the user.
+- **Forbidden:** Claiming "not checked yet" for anything you can verify yourself.
 
-### Rule 3 – Commit
+### Rule 3 – Commit & Push
 
-- Conventional Commits, tách nhỏ theo đơn vị logic. Không push — kể cả đã commit xong vẫn phải hỏi trước.
+- **Before every commit:** Run `bun run fmt`, `bun run check`, and `bun run build`. If any command fails, STOP, report the error, and propose a fix — do NOT commit with failing checks.
+- Use **Conventional Commits**, split into small logical units.
+- **Forbidden:** `git push` without asking the user first (even after committing).
 
-### Rule 4 – Đầu session
+### Rule 4 – Session Start
 
-- `git fetch origin` trước khi bắt đầu bất cứ việc gì.
+- Run `git fetch origin` before starting any work.
 
-### Rule 5 – Ponytail ultra
+### Rule 5 – Ponytail Ultra
 
-- Chạy ponytail ultra (`https://github.com/DietrichGebert/ponytail`) cho toàn session.
+- Run ponytail ultra (`https://github.com/DietrichGebert/ponytail`) for the entire session.
+
+### Rule 6 – Browser Verification Uses `agent-browser`
+
+- Any task that needs a browser (UI check, screenshot, DOM measurement, flow test): use the **`agent-browser` CLI** (skill `agent-browser`), NOT ad-hoc JS/Puppeteer scripts or `browser.eval`.
+- Standard loop: `agent-browser set viewport 390 844` → `open <url>` → `wait --fn "…"` → `eval`/`snapshot`/`screenshot` → `close`.
 
 ---
 
@@ -42,6 +50,12 @@ retaileye-workspace/
     ├── shared/                # Single source of truth for Zod schemas, z.infer TS types & formatters
     └── api-client/            # Shared typed HTTP client with Zod runtime validation
 ```
+
+### Nested Guides (Mandatory When Applicable)
+
+- **[DESIGN.md](./DESIGN.md)** — Required before writing or modifying any UI component.
+- **[apps/web/AGENTS.md](./apps/web/AGENTS.md)** — Required when working inside `apps/web/`.
+- **[apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md)** — Required when working inside `apps/mobile/`.
 
 ## 2. Standard Commands (Run from Root)
 

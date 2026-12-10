@@ -1,0 +1,77 @@
+Bạn là kỹ sư triển khai trong repo E:/FPT/Semester_9/SEP490/retaileye/retaileye-workspace (Bun 1.4.5, Windows).
+
+## Nhiệm vụ
+Triển khai **Phase 4 → Phase 7** của `plans/261210-1636-staff-react-migration/plan.md`:
+S3 Kết quả phân tích, S4 Cảnh báo (list/detail), S5 Châm hàng & After-photo (camera thật, queue, backroom),
+rồi parity + a11y + test + checks.
+
+Phase 1-3 đã xong: schema/seed/store giả/hooks, `/staff` mobile shell + desktop guard + route mỏng,
+S1 Ca kiểm tra, S2 Quét QR & Chụp.
+
+## Bắt buộc đọc
+1. `plans/261210-1636-staff-react-migration/plan.md` (Phase 4-7 + Definition of done)
+2. Mock nguồn UI: `mock-ui/staff/screens-1.js` (renderS3, openCellDetailSheet),
+   `mock-ui/staff/screens-2.js` (renderS4, openAfterCamera, renderS5, renderS5Result, startRestockQueue,
+   openBackroomSheet, toàn bộ event cuối file), `mock-ui/staff/index.html`
+3. Code hiện có: `apps/web/src/features/staff/**`, `apps/web/src/routes/staff/**`,
+   `apps/web/src/mock-data/staff/**`, `packages/shared/src/schemas/staff.ts`
+4. `AGENTS.md`, `apps/web/AGENTS.md`, `DESIGN.md`
+
+## Lưu ý hiện trạng (đã verify)
+- `bun run check` và `bun run build --filter=web` đang xanh; `tests/unit/staff/seed.test.ts` 5/5 pass.
+- Search param tab của S4 tên là **`view`** (`pending|done`), không phải `tab` — `tab` trùng tên với
+  chain-manager làm union search của router xung đột. Giữ `view`, **không** dùng `as` để né type.
+- S1/S2 đã render thật ở `http://localhost:5173/staff/shifts` và `/staff/capture` (dev server đang chạy sẵn —
+  dùng lại, KHÔNG start thêm dev server, KHÔNG kill server của session khác).
+- KHÔNG chạy `bun fmt` toàn repo (sẽ format file của session khác); chỉ `bun fmt <path>` scoped khi cần.
+- File `.agy-sm.txt` ở root không phải của bạn — để nguyên.
+
+## Yêu cầu cứng
+- **Mọi chuỗi UI chép NGUYÊN VĂN từ mock.** Trước khi viết mỗi màn, mở đúng hàm render trong
+  `mock-ui/staff/screens-*.js` và đọc hết (kể cả nhánh if/else) — run trước đã từng tự chế copy
+  ("Ảnh chưa rõ…", "Chưa đạt chuẩn" thiếu lý do, điều kiện nút sheet sai). Không diễn giải, không rút gọn.
+- S3 (`/staff/analysis?shelf=`): meta `"Planogram: v3 (12/03) · Circle K Q1"`; lưới 3×4 là **button thật**
+  (không port SVG mock; grid CSS, chai theo `skuColor`, viền/nền theo trạng thái); legend 5 chip kèm count;
+  tiêu đề `"{open} ô cần xử lý"` + `" · {unread} ô chưa đọc"`; 3 panel LOẠI TRỪ NHAU:
+  (a) `open=0 && unread=0` → `"✓ Kệ đạt chuẩn"` / `"Không có ô nào cần châm"` / `"Chụp kệ tiếp"`, ẨN `Châm tất cả`;
+  (b) `open=0 && unread>0` → `"Còn {n} ô chưa đọc"` / `"Chụp lại kệ để AI đọc các ô còn lại"` / `"Chụp lại kệ"`,
+  ẨN `Châm tất cả`;
+  (c) `open>0` → list dòng + `Châm`/`Hết kho` + sticky `Châm tất cả`.
+  Bấm ô → bottom sheet: `"Ô {pos} · {sku}"`, badge, `"Số lượng: {facing} · Planogram v3 (12/03)"`,
+  `"Độ tin cậy {conf}%"` + progress. Nút: **`Châm ô này` cho MỌI trạng thái TRỪ `unchecked`**; riêng
+  `unchecked` hiện muted text `"Chụp lại nếu cần"`; luôn có `Đóng`. (Mock `openCellDetailSheet`
+  `screens-1.js:291-342` — đọc lại đúng chỗ này, đừng tự chế điều kiện `empty|wrong`.)
+  App bar badge: `Đang châm` / `Còn ô chưa đọc` / `Đạt chuẩn` (đúng thứ tự ưu tiên).
+- S4 (`/staff/alerts`): nút search → input `"Tìm theo kệ hoặc SKU..."`; tab `Cần xử lý (N)` / `Đã xong`;
+  chip `Tất cả|Trống|Sai SKU|Chờ duyệt`; lọc theo `q` trên `shelf+pos+sku`; row thumbnail + title
+  `"{shelf} · {pos} · {sku}"` + badge + giờ + `Chờ duyệt`; empty `"Không có cảnh báo phù hợp"`.
+  Detail `?alert=` : lưới có overlay + ô highlight đậm, card `"{sku} · số lượng {facing}"` + badge + `duration`,
+  `"Lịch sử ô này"` timeline, action `Châm ngay` + `Báo hết kho`. Back → list (xoá `alert`).
+- S5 (`/staff/tasks`): không `queue` → `"Việc đang mở"` từ `openTasks()` (dedupe `shelf+pos`), rỗng
+  `"Không còn việc nào"`. Có `queue` → card SKU + `Ô {i}/{n}` + badge pos + `"Số lượng {facing} · cần châm"` +
+  khung hướng dẫn 1 ô + `Chụp after-photo` mở overlay camera TOÀN MÀN dùng camera thật (`use-camera`), tiêu đề
+  `"After-photo · {pos}"`, hint `"Căn đúng ô rồi bấm chụp"`, shutter → `"Đang phân tích…"` 1200ms → kết quả:
+  `pass` (đóng cell `status ok`, `facing full/full`, **`conf = Math.max(conf,95)`**, alert → `tab done`,
+  `status ok`, `pendingApproval false`, `time = HH:mm hiện tại`, `duration "Đã châm xong lúc HH:mm"`,
+  `history.unshift {time, label "Đủ"}`; panel `"✓ Đã hoàn thành"` + `"Task đã đóng"` + `"Ô tiếp theo ({i+2}/{n})"`;
+  bấm → ô kế + toast `"Đã chuyển sang ô {pos} · {sku}"`; ô cuối/queue 1 → `"✓ Đã xong cả {n} ô"` (n>1) hoặc
+  `"✓ Đã hoàn thành"` (n=1) + `"Tất cả ô cần châm đã được xác nhận"` + `"Về kệ"`),
+  `fail` (`"! Chưa đạt chuẩn"` + `"Còn 2 ô trống ở hàng 2"` + `"Chụp lại"`),
+  `unread` (`"! Không đọc được ảnh"` + `"Ảnh mờ hoặc thiếu sáng — chụp lại ô {pos} để AI phân tích"` +
+  `"Chụp lại"`). Cả 3 chuỗi này **chép nguyên văn** từ `screens-2.js:357-410`, không diễn giải lại.
+  Giữ 3 nút demo `Mô phỏng: Đạt/Chưa đạt/Không đọc được`.
+  `Báo hết kho sau` → bottom sheet stepper (min 1) + textarea + `Gửi` → toast `"Đã ghi nhận, chờ quản lý"`.
+  Backroom KHÔNG đóng task. Sheet chuông (2 thông báo) + sheet avatar (`Đăng xuất` → toast
+  `"Phiên làm việc vẫn giữ để demo"`) đúng text mock.
+- Phase 7: parity bằng **agent-browser CLI** (KHÔNG viết harness JS tự chế): build + `vite preview` hoặc dev
+  server, `agent-browser set viewport 390 844`, chụp mock `#s1..#s5` và 5 URL `/staff/*`, lưu
+  `reports/sN-mock.png` / `sN-react.png` + ghi bảng lệch trong report; 1280×800 kiểm desktop guard.
+  A11y: sheet focus trap/Esc/trả focus, ô lưới `button`, tab/chip `aria-selected`/`aria-pressed`.
+  Test vitest `apps/web/tests/unit/staff/staff.test.tsx` đúng 4 ca ở plan Phase 7.
+- Cuối cùng từ root: `bun run check && bun run test && bun run build --filter=web && bun run fmt:check`;
+  sửa đến khi pass. `grep -rn "lucide-react" apps/web/src/features/staff` phải = 0.
+- KHÔNG sửa `mock-ui/**` và feature admin/store-manager/chain-manager. KHÔNG commit/push.
+
+## Báo cáo
+Ghi `plans/261210-1636-staff-react-migration/reports/staff-run-2.md`: bảng parity 5 màn (khớp/đã sửa/còn lệch),
+lệnh + output thật, test đã thêm, phần còn thiếu. KHÔNG tô hồng.

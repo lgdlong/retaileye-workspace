@@ -1,0 +1,145 @@
+﻿- generic [ref=e372] clickable [onclick]
+  - complementary "Điều hướng chính"
+    - StaticText "RetailEye"
+    - StaticText "Store Manager · Circle K Q1"
+    - navigation
+      - StaticText "GIÁM SÁT & VẬN HÀNH"
+      - link "Tổng quan" [ref=e386]
+        - StaticText "Tổng quan"
+      - link "Cảnh báo 4" [ref=e387]
+        - StaticText "Cảnh báo"
+        - StaticText "4"
+      - link "Phân tích kệ" [ref=e388]
+        - StaticText "Phân tích kệ"
+      - link "Ca & tuân thủ 1" [ref=e389]
+        - StaticText "Ca & tuân thủ"
+        - StaticText "1"
+      - link "Giao việc" [ref=e390]
+        - StaticText "Giao việc"
+      - StaticText "KỆ & CẤU HÌNH"
+      - link "Nhu cầu nhập hàng" [ref=e391]
+        - StaticText "Nhu cầu nhập hàng"
+      - link "Planogram" [ref=e392]
+        - StaticText "Planogram"
+      - link "Lịch kiểm tra" [ref=e393]
+        - StaticText "Lịch kiểm tra"
+    - StaticText "Circle K Q1 · Ngày 12/03"
+  - banner
+    - heading "Tổng quan" [level=1, ref=e374]
+    - textbox "Tìm kiếm toàn cục" [ref=e394]
+    - button "Thông báo" [ref=e375]
+      - StaticText "4"
+    - StaticText "A"
+  - main
+    - combobox "Chọn kỳ thống kê" [expanded=false, ref=e376]: 7 ngày gần nhất (06/03 – 12/03)
+      - generic [ref=e395] clickable [onclick]
+        - StaticText "7 ngày gần nhất (06/03 – 12/03)"
+    - button "Làm mới" [ref=e377]
+    - StaticText "Cập nhật lúc "
+    - StaticText "09:15"
+    - StaticText " · Circle K Q1"
+    - link "Duyệt cảnh báo (4)" [ref=e378]
+      - StaticText "Duyệt cảnh báo (4)"
+    - button "OSA HÔM NAY 92,4% ▲ +2,4% so với chỉ tiêu chuỗi (90%)" [ref=e379]
+      - StaticText "OSA HÔM NAY"
+      - StaticText "92,4%"
+      - StaticText "▲ +2,4% so với chỉ tiêu chuỗi (90%)"
+    - button "ĐỘ PHỦ 91,7% 33/36 ô đã chụp" [ref=e380]
+      - StaticText "ĐỘ PHỦ"
+      - StaticText "91,7%"
+      - StaticText "33/36 ô đã chụp"
+    - button "CẢNH BÁO CHỜ DUYỆT 4 Cần duyệt trong ca hôm nay" [ref=e381]
+      - StaticText "CẢNH BÁO CHỜ DUYỆT"
+      - StaticText "4"
+      - StaticText "Cần duyệt trong ca hôm nay"
+    - button "CA BỎ SÓT 1 Ca đêm · Kệ 2 (khô)" [ref=e382]
+      - StaticText "CA BỎ SÓT"
+      - StaticText "1"
+      - StaticText "Ca đêm · Kệ 2 (khô)"
+    - generic
+      - strong
+        - StaticText "So sánh chỉ tiêu chuỗi Circle K (3 cửa hàng)"
+      - StaticText "Q1: 92,4% · Q3: 89,6% · Thủ Đức: 90,8%"
+    - StaticText "Đạt chỉ tiêu chuỗi (90%)"
+    - heading "Xu hướng OSA 7 ngày gần nhất — Circle K Q1" [level=2, ref=e383]
+    - StaticText "Chỉ tiêu 90%"
+    - generic
+      - StaticText "Chỉ tiêu 90%"
+      - generic
+        - StaticText "88"
+        - StaticText "%"
+        - StaticText "06/03"
+      - generic
+        - StaticText "90"
+        - StaticText "%"
+        - StaticText "07/03"
+      - generic
+        - StaticText "87"
+        - StaticText "%"
+        - StaticText "08/03"
+      - generic
+        - StaticText "91"
+        - StaticText "%"
+        - StaticText "09/03"
+      - generic
+        - StaticText "93"
+        - StaticText "%"
+        - StaticText "10/03"
+      - generic
+        - StaticText "92"
+        - StaticText "%"
+        - StaticText "11/03"
+      - generic
+        - StaticText "92.4"
+        - StaticText "%"
+        - StaticText "12/03"
+    - heading "Tình trạng 3 kệ hôm nay (12/03)" [level=2, ref=e384]
+    - link "Phân tích chi tiết →" [ref=e385]
+    - table
+      - rowgroup
+        - row
+          - columnheader "Tên kệ" [ref=e416]
+          - columnheader "Loại" [ref=e417]
+          - columnheader "Ô đã chụp" [ref=e418]
+          - columnheader "OSA" [ref=e419]
+          - columnheader "Cảnh báo" [ref=e420]
+          - columnheader "Thao tác" [ref=e421]
+      - row
+        - cell "Kệ 1 (mát)" [ref=e398]
+          - strong
+            - StaticText "Kệ 1 (mát)"
+        - cell "Đồ uống lạnh" [ref=e399]
+        - cell "12/12 ô" [ref=e400]
+        - cell "94,2%" [ref=e401]
+          - StaticText "94,2%"
+        - cell "1 cảnh báo" [ref=e402]
+        - cell "Giao việc" [ref=e403]
+          - button "Giao việc" [ref=e422] hint="in:Kệ 1 (mát) Đồ uống lạnh 12/12 ô 94,2% 1 cảnh "
+      - row
+        - cell "Kệ 2 (khô)" [ref=e404]
+          - strong
+            - StaticText "Kệ 2 (khô)"
+        - cell "Nước giải khát" [ref=e405]
+        - cell "10/12 ô" [ref=e406]
+        - cell "88%" [ref=e407]
+          - StaticText "88%"
+        - cell "2 cảnh báo" [ref=e408]
+        - cell "Giao việc" [ref=e409]
+          - button "Giao việc" [ref=e423] hint="in:Kệ 2 (khô) Nước giải khát 10/12 ô 88% 2 cảnh "
+      - row
+        - cell "Kệ 3 (mát)" [ref=e410]
+          - strong
+            - StaticText "Kệ 3 (mát)"
+        - cell "Nước tăng lực" [ref=e411]
+        - cell "11/12 ô" [ref=e412]
+        - cell "95%" [ref=e413]
+          - StaticText "95%"
+        - cell "1 cảnh báo" [ref=e414]
+        - cell "Giao việc" [ref=e415]
+          - button "Giao việc" [ref=e424] hint="in:Kệ 3 (mát) Nước tăng lực 11/12 ô 95% 1 cảnh b"
+  - region "Notifications alt+T" [ref=e373]
+  - contentinfo
+    - button "Open TanStack Router Devtools" [ref=e396]
+      - StaticText "-"
+      - StaticText "TanStack Router"
+  - button "Open Tanstack query devtools" [ref=e397]

@@ -1,0 +1,128 @@
+﻿- complementary "Điều hướng chính"
+  - StaticText "RetailEye"
+  - StaticText "Store Manager · Circle K Q1"
+  - navigation
+    - StaticText "GIÁM SÁT & VẬN HÀNH"
+    - link "Tổng quan" [ref=e333]
+      - StaticText "Tổng quan"
+    - link "Cảnh báo 4" [ref=e334]
+      - StaticText "Cảnh báo"
+      - StaticText "4"
+    - link "Phân tích kệ" [ref=e335]
+      - StaticText "Phân tích kệ"
+    - link "Ca & tuân thủ 1" [ref=e336]
+      - StaticText "Ca & tuân thủ"
+      - StaticText "1"
+    - link "Giao việc" [ref=e337]
+      - StaticText "Giao việc"
+    - StaticText "KỆ & CẤU HÌNH"
+    - link "Nhu cầu nhập hàng" [ref=e338]
+      - StaticText "Nhu cầu nhập hàng"
+    - link "Planogram" [ref=e339]
+      - StaticText "Planogram"
+    - link "Lịch kiểm tra" [ref=e340]
+      - StaticText "Lịch kiểm tra"
+  - StaticText "Circle K Q1 · Ngày 12/03"
+- banner
+  - heading "Tổng quan" [level=1, ref=e321]
+  - textbox "Tìm kiếm toàn cục" [ref=e341]
+  - button "Thông báo" [ref=e322]
+    - StaticText "4"
+  - StaticText "A"
+- main
+  - combobox [expanded=false, ref=e323] hint="id:m1DateSelect": 7 ngày gần nhất (06/03 – 12/03)
+    - MenuListPopup
+      - option "7 ngày gần nhất (06/03 – 12/03)" [selected, ref=e342]
+      - option "Hôm nay (12/03)" [ref=e343]
+      - option "Tháng 03/2026" [ref=e344]
+  - button "Làm mới" [ref=e324]
+    - StaticText "Làm mới"
+  - StaticText "Cập nhật lúc 09:15 · Circle K Q1"
+  - link "Duyệt cảnh báo (4)" [ref=e325]
+  - generic [ref=e326] clickable [cursor:pointer]
+    - StaticText "OSA HÔM NAY"
+    - StaticText "92,4%"
+    - StaticText "▲ +2,4% so với chỉ tiêu chuỗi (90%)"
+  - generic [ref=e327] clickable [cursor:pointer]
+    - StaticText "ĐỘ PHỦ"
+    - StaticText "91,7%"
+    - StaticText "33/36 ô đã chụp"
+  - generic [ref=e328] clickable [cursor:pointer]
+    - StaticText "CẢNH BÁO CHỜ DUYỆT"
+    - StaticText "4"
+    - StaticText "Cần duyệt trong ca hôm nay"
+  - generic [ref=e329] clickable [cursor:pointer]
+    - StaticText "CA BỎ SÓT"
+    - StaticText "1"
+    - StaticText "Ca đêm · Kệ 2 (khô)"
+  - generic
+    - strong
+      - StaticText "So sánh chỉ tiêu chuỗi Circle K (3 cửa hàng)"
+    - StaticText "Q1: 92,4% · Q3: 89,6% · Thủ Đức: 90,8%"
+  - StaticText "Đạt chỉ tiêu chuỗi (90%)"
+  - heading "Xu hướng OSA 7 ngày gần nhất — Circle K Q1" [level=2, ref=e330]
+  - StaticText "Chỉ tiêu 90%"
+  - generic
+    - StaticText "Chỉ tiêu 90%"
+    - generic
+      - StaticText "88%"
+      - StaticText "06/03"
+    - generic
+      - StaticText "90%"
+      - StaticText "07/03"
+    - generic
+      - StaticText "87%"
+      - StaticText "08/03"
+    - generic
+      - StaticText "91%"
+      - StaticText "09/03"
+    - generic
+      - StaticText "93%"
+      - StaticText "10/03"
+    - generic
+      - StaticText "92%"
+      - StaticText "11/03"
+    - generic
+      - StaticText "92.4%"
+      - StaticText "12/03"
+  - heading "Tình trạng 3 kệ hôm nay (12/03)" [level=2, ref=e331]
+  - link "Phân tích chi tiết →" [ref=e332]
+  - table
+    - rowgroup
+      - row
+        - columnheader "Tên kệ" [ref=e363]
+        - columnheader "Loại" [ref=e364]
+        - columnheader "Ô đã chụp" [ref=e365]
+        - columnheader "OSA" [ref=e366]
+        - columnheader "Cảnh báo" [ref=e367]
+        - columnheader "Thao tác" [ref=e368]
+    - row
+      - cell "Kệ 1 (mát)" [ref=e345]
+        - strong
+          - StaticText "Kệ 1 (mát)"
+      - cell "Đồ uống lạnh" [ref=e346]
+      - cell "12/12 ô" [ref=e347]
+      - cell "94,2%" [ref=e348]
+      - cell "1 cảnh báo" [ref=e349]
+      - cell "Giao việc" [ref=e350]
+        - button "Giao việc" [ref=e369] hint="in:Kệ 1 (mát) Đồ uống lạnh 12/12 ô 94,2% 1 cảnh "
+    - row
+      - cell "Kệ 2 (khô)" [ref=e351]
+        - strong
+          - StaticText "Kệ 2 (khô)"
+      - cell "Nước giải khát" [ref=e352]
+      - cell "10/12 ô" [ref=e353]
+      - cell "88%" [ref=e354]
+      - cell "2 cảnh báo" [ref=e355]
+      - cell "Giao việc" [ref=e356]
+        - button "Giao việc" [ref=e370] hint="in:Kệ 2 (khô) Nước giải khát 10/12 ô 88% 2 cảnh "
+    - row
+      - cell "Kệ 3 (mát)" [ref=e357]
+        - strong
+          - StaticText "Kệ 3 (mát)"
+      - cell "Nước tăng lực" [ref=e358]
+      - cell "11/12 ô" [ref=e359]
+      - cell "95%" [ref=e360]
+      - cell "1 cảnh báo" [ref=e361]
+      - cell "Giao việc" [ref=e362]
+        - button "Giao việc" [ref=e371] hint="in:Kệ 3 (mát) Nước tăng lực 11/12 ô 95% 1 cảnh b"

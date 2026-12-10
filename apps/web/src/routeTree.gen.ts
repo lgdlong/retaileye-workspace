@@ -9,68 +9,805 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as authLoginRouteImport } from './routes/(auth)/login'
+import { Route as MarketingRouteImport } from './routes/_marketing'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
+import { Route as ChainRouteRouteImport } from './routes/chain/route'
+import { Route as ManagerRouteRouteImport } from './routes/manager/route'
+import { Route as StaffRouteRouteImport } from './routes/staff/route'
+import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
+import { Route as AdminShelvesRouteImport } from './routes/admin/shelves'
+import { Route as AdminSkusRouteImport } from './routes/admin/skus'
+import { Route as AdminStoresRouteImport } from './routes/admin/stores'
+import { Route as AdminThresholdsRouteImport } from './routes/admin/thresholds'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as ChainIndexRouteImport } from './routes/chain/index'
+import { Route as ChainCompareRouteImport } from './routes/chain/compare'
+import { Route as ChainQualityRouteImport } from './routes/chain/quality'
+import { Route as ChainShortageRouteImport } from './routes/chain/shortage'
+import { Route as ChainSpotAuditRouteImport } from './routes/chain/spot-audit'
+import { Route as ChainStoreDetailRouteImport } from './routes/chain/store-detail'
+import { Route as ManagerIndexRouteImport } from './routes/manager/index'
+import { Route as ManagerAlertsRouteImport } from './routes/manager/alerts'
+import { Route as ManagerOverviewRouteImport } from './routes/manager/overview'
+import { Route as ManagerPlanogramRouteImport } from './routes/manager/planogram'
+import { Route as ManagerRestockRouteImport } from './routes/manager/restock'
+import { Route as ManagerSchedulesRouteImport } from './routes/manager/schedules'
+import { Route as ManagerShelfAnalysisRouteImport } from './routes/manager/shelf-analysis'
+import { Route as ManagerShiftsRouteImport } from './routes/manager/shifts'
+import { Route as ManagerTasksRouteImport } from './routes/manager/tasks'
+import { Route as StaffIndexRouteImport } from './routes/staff/index'
+import { Route as StaffAlertsRouteImport } from './routes/staff/alerts'
+import { Route as StaffAnalysisRouteImport } from './routes/staff/analysis'
+import { Route as StaffCaptureRouteImport } from './routes/staff/capture'
+import { Route as StaffShiftsRouteImport } from './routes/staff/shifts'
+import { Route as StaffTasksRouteImport } from './routes/staff/tasks'
+import { Route as MarketingauthLoginRouteImport } from './routes/_marketing/(auth)/login'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const MarketingRoute = MarketingRouteImport.update({
+  id: '/_marketing',
   getParentRoute: () => rootRouteImport,
 } as any)
-const authLoginRoute = authLoginRouteImport.update({
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChainRouteRoute = ChainRouteRouteImport.update({
+  id: '/chain',
+  path: '/chain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManagerRouteRoute = ManagerRouteRouteImport.update({
+  id: '/manager',
+  path: '/manager',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffRouteRoute = StaffRouteRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketingIndexRoute = MarketingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAuditLogsRoute = AdminAuditLogsRouteImport.update({
+  id: '/audit-logs',
+  path: '/audit-logs',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminShelvesRoute = AdminShelvesRouteImport.update({
+  id: '/shelves',
+  path: '/shelves',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSkusRoute = AdminSkusRouteImport.update({
+  id: '/skus',
+  path: '/skus',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminStoresRoute = AdminStoresRouteImport.update({
+  id: '/stores',
+  path: '/stores',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminThresholdsRoute = AdminThresholdsRouteImport.update({
+  id: '/thresholds',
+  path: '/thresholds',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const ChainIndexRoute = ChainIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainCompareRoute = ChainCompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainQualityRoute = ChainQualityRouteImport.update({
+  id: '/quality',
+  path: '/quality',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainShortageRoute = ChainShortageRouteImport.update({
+  id: '/shortage',
+  path: '/shortage',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainSpotAuditRoute = ChainSpotAuditRouteImport.update({
+  id: '/spot-audit',
+  path: '/spot-audit',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ChainStoreDetailRoute = ChainStoreDetailRouteImport.update({
+  id: '/store-detail',
+  path: '/store-detail',
+  getParentRoute: () => ChainRouteRoute,
+} as any)
+const ManagerIndexRoute = ManagerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerAlertsRoute = ManagerAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerOverviewRoute = ManagerOverviewRouteImport.update({
+  id: '/overview',
+  path: '/overview',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerPlanogramRoute = ManagerPlanogramRouteImport.update({
+  id: '/planogram',
+  path: '/planogram',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerRestockRoute = ManagerRestockRouteImport.update({
+  id: '/restock',
+  path: '/restock',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerSchedulesRoute = ManagerSchedulesRouteImport.update({
+  id: '/schedules',
+  path: '/schedules',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerShelfAnalysisRoute = ManagerShelfAnalysisRouteImport.update({
+  id: '/shelf-analysis',
+  path: '/shelf-analysis',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerShiftsRoute = ManagerShiftsRouteImport.update({
+  id: '/shifts',
+  path: '/shifts',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const ManagerTasksRoute = ManagerTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
+const StaffIndexRoute = StaffIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffAlertsRoute = StaffAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffAnalysisRoute = StaffAnalysisRouteImport.update({
+  id: '/analysis',
+  path: '/analysis',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffCaptureRoute = StaffCaptureRouteImport.update({
+  id: '/capture',
+  path: '/capture',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffShiftsRoute = StaffShiftsRouteImport.update({
+  id: '/shifts',
+  path: '/shifts',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const StaffTasksRoute = StaffTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
+const MarketingauthLoginRoute = MarketingauthLoginRouteImport.update({
   id: '/(auth)/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => MarketingRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/login': typeof authLoginRoute
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/chain': typeof ChainRouteRouteWithChildren
+  '/manager': typeof ManagerRouteRouteWithChildren
+  '/staff': typeof StaffRouteRouteWithChildren
+  '/': typeof MarketingIndexRoute
+  '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/shelves': typeof AdminShelvesRoute
+  '/admin/skus': typeof AdminSkusRoute
+  '/admin/stores': typeof AdminStoresRoute
+  '/admin/thresholds': typeof AdminThresholdsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/chain/compare': typeof ChainCompareRoute
+  '/chain/quality': typeof ChainQualityRoute
+  '/chain/shortage': typeof ChainShortageRoute
+  '/chain/spot-audit': typeof ChainSpotAuditRoute
+  '/chain/store-detail': typeof ChainStoreDetailRoute
+  '/manager/alerts': typeof ManagerAlertsRoute
+  '/manager/overview': typeof ManagerOverviewRoute
+  '/manager/planogram': typeof ManagerPlanogramRoute
+  '/manager/restock': typeof ManagerRestockRoute
+  '/manager/schedules': typeof ManagerSchedulesRoute
+  '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
+  '/manager/shifts': typeof ManagerShiftsRoute
+  '/manager/tasks': typeof ManagerTasksRoute
+  '/staff/alerts': typeof StaffAlertsRoute
+  '/staff/analysis': typeof StaffAnalysisRoute
+  '/staff/capture': typeof StaffCaptureRoute
+  '/staff/shifts': typeof StaffShiftsRoute
+  '/staff/tasks': typeof StaffTasksRoute
+  '/admin/': typeof AdminIndexRoute
+  '/chain/': typeof ChainIndexRoute
+  '/manager/': typeof ManagerIndexRoute
+  '/staff/': typeof StaffIndexRoute
+  '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/login': typeof authLoginRoute
+  '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/shelves': typeof AdminShelvesRoute
+  '/admin/skus': typeof AdminSkusRoute
+  '/admin/stores': typeof AdminStoresRoute
+  '/admin/thresholds': typeof AdminThresholdsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/chain/compare': typeof ChainCompareRoute
+  '/chain/quality': typeof ChainQualityRoute
+  '/chain/shortage': typeof ChainShortageRoute
+  '/chain/spot-audit': typeof ChainSpotAuditRoute
+  '/chain/store-detail': typeof ChainStoreDetailRoute
+  '/manager/alerts': typeof ManagerAlertsRoute
+  '/manager/overview': typeof ManagerOverviewRoute
+  '/manager/planogram': typeof ManagerPlanogramRoute
+  '/manager/restock': typeof ManagerRestockRoute
+  '/manager/schedules': typeof ManagerSchedulesRoute
+  '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
+  '/manager/shifts': typeof ManagerShiftsRoute
+  '/manager/tasks': typeof ManagerTasksRoute
+  '/staff/alerts': typeof StaffAlertsRoute
+  '/staff/analysis': typeof StaffAnalysisRoute
+  '/staff/capture': typeof StaffCaptureRoute
+  '/staff/shifts': typeof StaffShiftsRoute
+  '/staff/tasks': typeof StaffTasksRoute
+  '/': typeof MarketingIndexRoute
+  '/admin': typeof AdminIndexRoute
+  '/chain': typeof ChainIndexRoute
+  '/manager': typeof ManagerIndexRoute
+  '/staff': typeof StaffIndexRoute
+  '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/(auth)/login': typeof authLoginRoute
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/chain': typeof ChainRouteRouteWithChildren
+  '/manager': typeof ManagerRouteRouteWithChildren
+  '/staff': typeof StaffRouteRouteWithChildren
+  '/_marketing': typeof MarketingRouteWithChildren
+  '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/shelves': typeof AdminShelvesRoute
+  '/admin/skus': typeof AdminSkusRoute
+  '/admin/stores': typeof AdminStoresRoute
+  '/admin/thresholds': typeof AdminThresholdsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/chain/compare': typeof ChainCompareRoute
+  '/chain/quality': typeof ChainQualityRoute
+  '/chain/shortage': typeof ChainShortageRoute
+  '/chain/spot-audit': typeof ChainSpotAuditRoute
+  '/chain/store-detail': typeof ChainStoreDetailRoute
+  '/manager/alerts': typeof ManagerAlertsRoute
+  '/manager/overview': typeof ManagerOverviewRoute
+  '/manager/planogram': typeof ManagerPlanogramRoute
+  '/manager/restock': typeof ManagerRestockRoute
+  '/manager/schedules': typeof ManagerSchedulesRoute
+  '/manager/shelf-analysis': typeof ManagerShelfAnalysisRoute
+  '/manager/shifts': typeof ManagerShiftsRoute
+  '/manager/tasks': typeof ManagerTasksRoute
+  '/staff/alerts': typeof StaffAlertsRoute
+  '/staff/analysis': typeof StaffAnalysisRoute
+  '/staff/capture': typeof StaffCaptureRoute
+  '/staff/shifts': typeof StaffShiftsRoute
+  '/staff/tasks': typeof StaffTasksRoute
+  '/_marketing/': typeof MarketingIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/chain/': typeof ChainIndexRoute
+  '/manager/': typeof ManagerIndexRoute
+  '/staff/': typeof StaffIndexRoute
+  '/_marketing/(auth)/login': typeof MarketingauthLoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login'
+  fullPaths:
+    | '/admin'
+    | '/chain'
+    | '/manager'
+    | '/staff'
+    | '/'
+    | '/admin/audit-logs'
+    | '/admin/shelves'
+    | '/admin/skus'
+    | '/admin/stores'
+    | '/admin/thresholds'
+    | '/admin/users'
+    | '/chain/compare'
+    | '/chain/quality'
+    | '/chain/shortage'
+    | '/chain/spot-audit'
+    | '/chain/store-detail'
+    | '/manager/alerts'
+    | '/manager/overview'
+    | '/manager/planogram'
+    | '/manager/restock'
+    | '/manager/schedules'
+    | '/manager/shelf-analysis'
+    | '/manager/shifts'
+    | '/manager/tasks'
+    | '/staff/alerts'
+    | '/staff/analysis'
+    | '/staff/capture'
+    | '/staff/shifts'
+    | '/staff/tasks'
+    | '/admin/'
+    | '/chain/'
+    | '/manager/'
+    | '/staff/'
+    | '/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login'
-  id: '__root__' | '/' | '/(auth)/login'
+  to:
+    | '/admin/audit-logs'
+    | '/admin/shelves'
+    | '/admin/skus'
+    | '/admin/stores'
+    | '/admin/thresholds'
+    | '/admin/users'
+    | '/chain/compare'
+    | '/chain/quality'
+    | '/chain/shortage'
+    | '/chain/spot-audit'
+    | '/chain/store-detail'
+    | '/manager/alerts'
+    | '/manager/overview'
+    | '/manager/planogram'
+    | '/manager/restock'
+    | '/manager/schedules'
+    | '/manager/shelf-analysis'
+    | '/manager/shifts'
+    | '/manager/tasks'
+    | '/staff/alerts'
+    | '/staff/analysis'
+    | '/staff/capture'
+    | '/staff/shifts'
+    | '/staff/tasks'
+    | '/'
+    | '/admin'
+    | '/chain'
+    | '/manager'
+    | '/staff'
+    | '/login'
+  id:
+    | '__root__'
+    | '/admin'
+    | '/chain'
+    | '/manager'
+    | '/staff'
+    | '/_marketing'
+    | '/admin/audit-logs'
+    | '/admin/shelves'
+    | '/admin/skus'
+    | '/admin/stores'
+    | '/admin/thresholds'
+    | '/admin/users'
+    | '/chain/compare'
+    | '/chain/quality'
+    | '/chain/shortage'
+    | '/chain/spot-audit'
+    | '/chain/store-detail'
+    | '/manager/alerts'
+    | '/manager/overview'
+    | '/manager/planogram'
+    | '/manager/restock'
+    | '/manager/schedules'
+    | '/manager/shelf-analysis'
+    | '/manager/shifts'
+    | '/manager/tasks'
+    | '/staff/alerts'
+    | '/staff/analysis'
+    | '/staff/capture'
+    | '/staff/shifts'
+    | '/staff/tasks'
+    | '/_marketing/'
+    | '/admin/'
+    | '/chain/'
+    | '/manager/'
+    | '/staff/'
+    | '/_marketing/(auth)/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  authLoginRoute: typeof authLoginRoute
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  ChainRouteRoute: typeof ChainRouteRouteWithChildren
+  ManagerRouteRoute: typeof ManagerRouteRouteWithChildren
+  StaffRouteRoute: typeof StaffRouteRouteWithChildren
+  MarketingRoute: typeof MarketingRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_marketing': {
+      id: '/_marketing'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof MarketingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(auth)/login': {
-      id: '/(auth)/login'
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chain': {
+      id: '/chain'
+      path: '/chain'
+      fullPath: '/chain'
+      preLoaderRoute: typeof ChainRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manager': {
+      id: '/manager'
+      path: '/manager'
+      fullPath: '/manager'
+      preLoaderRoute: typeof ManagerRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff': {
+      id: '/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof StaffRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_marketing/': {
+      id: '/_marketing/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof MarketingIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/audit-logs': {
+      id: '/admin/audit-logs'
+      path: '/audit-logs'
+      fullPath: '/admin/audit-logs'
+      preLoaderRoute: typeof AdminAuditLogsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/shelves': {
+      id: '/admin/shelves'
+      path: '/shelves'
+      fullPath: '/admin/shelves'
+      preLoaderRoute: typeof AdminShelvesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/skus': {
+      id: '/admin/skus'
+      path: '/skus'
+      fullPath: '/admin/skus'
+      preLoaderRoute: typeof AdminSkusRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/stores': {
+      id: '/admin/stores'
+      path: '/stores'
+      fullPath: '/admin/stores'
+      preLoaderRoute: typeof AdminStoresRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/thresholds': {
+      id: '/admin/thresholds'
+      path: '/thresholds'
+      fullPath: '/admin/thresholds'
+      preLoaderRoute: typeof AdminThresholdsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/chain/': {
+      id: '/chain/'
+      path: '/'
+      fullPath: '/chain/'
+      preLoaderRoute: typeof ChainIndexRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/compare': {
+      id: '/chain/compare'
+      path: '/compare'
+      fullPath: '/chain/compare'
+      preLoaderRoute: typeof ChainCompareRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/quality': {
+      id: '/chain/quality'
+      path: '/quality'
+      fullPath: '/chain/quality'
+      preLoaderRoute: typeof ChainQualityRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/shortage': {
+      id: '/chain/shortage'
+      path: '/shortage'
+      fullPath: '/chain/shortage'
+      preLoaderRoute: typeof ChainShortageRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/spot-audit': {
+      id: '/chain/spot-audit'
+      path: '/spot-audit'
+      fullPath: '/chain/spot-audit'
+      preLoaderRoute: typeof ChainSpotAuditRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/chain/store-detail': {
+      id: '/chain/store-detail'
+      path: '/store-detail'
+      fullPath: '/chain/store-detail'
+      preLoaderRoute: typeof ChainStoreDetailRouteImport
+      parentRoute: typeof ChainRouteRoute
+    }
+    '/manager/': {
+      id: '/manager/'
+      path: '/'
+      fullPath: '/manager/'
+      preLoaderRoute: typeof ManagerIndexRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/alerts': {
+      id: '/manager/alerts'
+      path: '/alerts'
+      fullPath: '/manager/alerts'
+      preLoaderRoute: typeof ManagerAlertsRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/overview': {
+      id: '/manager/overview'
+      path: '/overview'
+      fullPath: '/manager/overview'
+      preLoaderRoute: typeof ManagerOverviewRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/planogram': {
+      id: '/manager/planogram'
+      path: '/planogram'
+      fullPath: '/manager/planogram'
+      preLoaderRoute: typeof ManagerPlanogramRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/restock': {
+      id: '/manager/restock'
+      path: '/restock'
+      fullPath: '/manager/restock'
+      preLoaderRoute: typeof ManagerRestockRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/schedules': {
+      id: '/manager/schedules'
+      path: '/schedules'
+      fullPath: '/manager/schedules'
+      preLoaderRoute: typeof ManagerSchedulesRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/shelf-analysis': {
+      id: '/manager/shelf-analysis'
+      path: '/shelf-analysis'
+      fullPath: '/manager/shelf-analysis'
+      preLoaderRoute: typeof ManagerShelfAnalysisRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/shifts': {
+      id: '/manager/shifts'
+      path: '/shifts'
+      fullPath: '/manager/shifts'
+      preLoaderRoute: typeof ManagerShiftsRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/manager/tasks': {
+      id: '/manager/tasks'
+      path: '/tasks'
+      fullPath: '/manager/tasks'
+      preLoaderRoute: typeof ManagerTasksRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
+    '/staff/': {
+      id: '/staff/'
+      path: '/'
+      fullPath: '/staff/'
+      preLoaderRoute: typeof StaffIndexRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/alerts': {
+      id: '/staff/alerts'
+      path: '/alerts'
+      fullPath: '/staff/alerts'
+      preLoaderRoute: typeof StaffAlertsRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/analysis': {
+      id: '/staff/analysis'
+      path: '/analysis'
+      fullPath: '/staff/analysis'
+      preLoaderRoute: typeof StaffAnalysisRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/capture': {
+      id: '/staff/capture'
+      path: '/capture'
+      fullPath: '/staff/capture'
+      preLoaderRoute: typeof StaffCaptureRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/shifts': {
+      id: '/staff/shifts'
+      path: '/shifts'
+      fullPath: '/staff/shifts'
+      preLoaderRoute: typeof StaffShiftsRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/staff/tasks': {
+      id: '/staff/tasks'
+      path: '/tasks'
+      fullPath: '/staff/tasks'
+      preLoaderRoute: typeof StaffTasksRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
+    '/_marketing/(auth)/login': {
+      id: '/_marketing/(auth)/login'
       path: '/login'
       fullPath: '/login'
-      preLoaderRoute: typeof authLoginRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof MarketingauthLoginRouteImport
+      parentRoute: typeof MarketingRoute
     }
   }
 }
 
+interface AdminRouteRouteChildren {
+  AdminAuditLogsRoute: typeof AdminAuditLogsRoute
+  AdminShelvesRoute: typeof AdminShelvesRoute
+  AdminSkusRoute: typeof AdminSkusRoute
+  AdminStoresRoute: typeof AdminStoresRoute
+  AdminThresholdsRoute: typeof AdminThresholdsRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAuditLogsRoute: AdminAuditLogsRoute,
+  AdminShelvesRoute: AdminShelvesRoute,
+  AdminSkusRoute: AdminSkusRoute,
+  AdminStoresRoute: AdminStoresRoute,
+  AdminThresholdsRoute: AdminThresholdsRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
+interface ChainRouteRouteChildren {
+  ChainCompareRoute: typeof ChainCompareRoute
+  ChainQualityRoute: typeof ChainQualityRoute
+  ChainShortageRoute: typeof ChainShortageRoute
+  ChainSpotAuditRoute: typeof ChainSpotAuditRoute
+  ChainStoreDetailRoute: typeof ChainStoreDetailRoute
+  ChainIndexRoute: typeof ChainIndexRoute
+}
+
+const ChainRouteRouteChildren: ChainRouteRouteChildren = {
+  ChainCompareRoute: ChainCompareRoute,
+  ChainQualityRoute: ChainQualityRoute,
+  ChainShortageRoute: ChainShortageRoute,
+  ChainSpotAuditRoute: ChainSpotAuditRoute,
+  ChainStoreDetailRoute: ChainStoreDetailRoute,
+  ChainIndexRoute: ChainIndexRoute,
+}
+
+const ChainRouteRouteWithChildren = ChainRouteRoute._addFileChildren(
+  ChainRouteRouteChildren,
+)
+
+interface ManagerRouteRouteChildren {
+  ManagerAlertsRoute: typeof ManagerAlertsRoute
+  ManagerOverviewRoute: typeof ManagerOverviewRoute
+  ManagerPlanogramRoute: typeof ManagerPlanogramRoute
+  ManagerRestockRoute: typeof ManagerRestockRoute
+  ManagerSchedulesRoute: typeof ManagerSchedulesRoute
+  ManagerShelfAnalysisRoute: typeof ManagerShelfAnalysisRoute
+  ManagerShiftsRoute: typeof ManagerShiftsRoute
+  ManagerTasksRoute: typeof ManagerTasksRoute
+  ManagerIndexRoute: typeof ManagerIndexRoute
+}
+
+const ManagerRouteRouteChildren: ManagerRouteRouteChildren = {
+  ManagerAlertsRoute: ManagerAlertsRoute,
+  ManagerOverviewRoute: ManagerOverviewRoute,
+  ManagerPlanogramRoute: ManagerPlanogramRoute,
+  ManagerRestockRoute: ManagerRestockRoute,
+  ManagerSchedulesRoute: ManagerSchedulesRoute,
+  ManagerShelfAnalysisRoute: ManagerShelfAnalysisRoute,
+  ManagerShiftsRoute: ManagerShiftsRoute,
+  ManagerTasksRoute: ManagerTasksRoute,
+  ManagerIndexRoute: ManagerIndexRoute,
+}
+
+const ManagerRouteRouteWithChildren = ManagerRouteRoute._addFileChildren(
+  ManagerRouteRouteChildren,
+)
+
+interface StaffRouteRouteChildren {
+  StaffAlertsRoute: typeof StaffAlertsRoute
+  StaffAnalysisRoute: typeof StaffAnalysisRoute
+  StaffCaptureRoute: typeof StaffCaptureRoute
+  StaffShiftsRoute: typeof StaffShiftsRoute
+  StaffTasksRoute: typeof StaffTasksRoute
+  StaffIndexRoute: typeof StaffIndexRoute
+}
+
+const StaffRouteRouteChildren: StaffRouteRouteChildren = {
+  StaffAlertsRoute: StaffAlertsRoute,
+  StaffAnalysisRoute: StaffAnalysisRoute,
+  StaffCaptureRoute: StaffCaptureRoute,
+  StaffShiftsRoute: StaffShiftsRoute,
+  StaffTasksRoute: StaffTasksRoute,
+  StaffIndexRoute: StaffIndexRoute,
+}
+
+const StaffRouteRouteWithChildren = StaffRouteRoute._addFileChildren(
+  StaffRouteRouteChildren,
+)
+
+interface MarketingRouteChildren {
+  MarketingIndexRoute: typeof MarketingIndexRoute
+  MarketingauthLoginRoute: typeof MarketingauthLoginRoute
+}
+
+const MarketingRouteChildren: MarketingRouteChildren = {
+  MarketingIndexRoute: MarketingIndexRoute,
+  MarketingauthLoginRoute: MarketingauthLoginRoute,
+}
+
+const MarketingRouteWithChildren = MarketingRoute._addFileChildren(
+  MarketingRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  authLoginRoute: authLoginRoute,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
+  ChainRouteRoute: ChainRouteRouteWithChildren,
+  ManagerRouteRoute: ManagerRouteRouteWithChildren,
+  StaffRouteRoute: StaffRouteRouteWithChildren,
+  MarketingRoute: MarketingRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

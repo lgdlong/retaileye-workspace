@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>RetailEye — Store Staff Mock UI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="screens.css" />
+  </head>
+  <body>
+    <div class="viewport-stage">
+      <div class="phone-frame" role="application" aria-label="RetailEye Store Staff">
+        <!-- AppBar -->
+        <header class="app-bar">
+          <div class="app-bar-left">
+            <button
+              id="appBarBack"
+              class="icon-btn icon-btn-back hidden"
+              type="button"
+              aria-label="Quay lại"
+            >
+              ←
+            </button>
+            <h1 id="appBarTitle" class="app-bar-title">Ca kiểm tra</h1>
+            <span id="s3AppBarBadge" class="badge badge-success hidden">Đang châm</span>
+          </div>
+          <div class="app-bar-right">
+            <button
+              id="s4SearchBtn"
+              class="icon-btn hidden"
+              type="button"
+              aria-label="Tìm kiếm cảnh báo"
+            >
+              🔍
+            </button>
+            <button id="bellBtn" class="icon-btn bell-btn" type="button" aria-label="Thông báo">
+              🔔<span class="bell-dot"></span>
+            </button>
+            <button
+              id="avatarBtn"
+              class="avatar-btn"
+              type="button"
+              aria-label="Tài khoản Nguyễn Văn A"
+            >
+              A
+            </button>
+          </div>
+        </header>
+
+        <!-- Main Scrollable Viewport -->
+        <main id="appMain" class="app-main">
+          <!-- S1: Ca kiểm tra -->
+          <section id="screen-s1" class="screen active" aria-label="Ca kiểm tra">
+            <div class="segment-control" role="tablist" aria-label="Lọc theo thời gian">
+              <button id="segToday" class="segment-btn active" type="button" data-seg="today">
+                Hôm nay
+              </button>
+              <button id="segWeek" class="segment-btn" type="button" data-seg="week">
+                Tuần này
+              </button>
+            </div>
+            <div id="s1CardList" style="display: flex; flex-direction: column; gap: 10px"></div>
+          </section>
+
+          <!-- S2: Quét QR & Chụp -->
+          <section id="screen-s2" class="screen" aria-label="Quét QR và Chụp">
+            <!-- State A: Quét QR -->
+            <div id="s2StateA" style="display: flex; flex-direction: column; gap: 12px">
+              <div class="camera-box camera-box-tall">
+                <div class="qr-frame" id="qrSvgMount"></div>
+              </div>
+              <div style="text-align: center; color: #ffffff; font-weight: 500">
+                Đưa mã QR vào giữa khung
+              </div>
+              <label class="muted-text" for="s2ShelfSelect">Hoặc chọn kệ trong danh sách</label>
+              <select id="s2ShelfSelect" class="input-control"></select>
+              <button id="btnManualCode" class="btn btn-outline btn-full" type="button">
+                Nhập mã kệ
+              </button>
+              <button id="btnSimScan" class="btn btn-primary btn-full" type="button">
+                Giả lập quét được
+              </button>
+            </div>
+
+            <!-- State B: Chụp -->
+            <div
+              id="s2StateB"
+              class="hidden"
+              style="display: flex; flex-direction: column; gap: 12px"
+            >
+              <div class="s2-capture-header">
+                <div>
+                  <div id="s2ShelfTitle" class="section-subtitle">Kệ 3 · Tầng 2</div>
+                  <div id="s2ShelfCounter" class="muted-text">Kệ 2/3 trong ca</div>
+                </div>
+                <button id="btnTorch" class="torch-btn" type="button">🔦 Đèn pin</button>
+              </div>
+
+              <div class="camera-box camera-box-4-3" id="s2CameraShelf">
+                <div class="corner-guide corner-tl"></div>
+                <div class="corner-guide corner-tr"></div>
+                <div class="corner-guide corner-bl"></div>
+                <div class="corner-guide corner-br"></div>
+                <div id="s2ShelfSvgMount" style="width: 100%; height: 100%"></div>
+              </div>
+
+              <div style="text-align: center" class="muted-text">Đưa toàn bộ kệ vào khung</div>
+
+              <div class="capture-controls">
+                <button id="btnPickOtherShelf" class="btn btn-outline btn-sm" type="button">
+                  Chọn kệ khác
+                </button>
+                <button id="btnShutter" class="shutter-btn" type="button" aria-label="Chụp ảnh kệ">
+                  ◉
+                </button>
+                <button id="btnBackToQr" class="btn btn-outline btn-sm" type="button">
+                  Quét lại QR
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- S3: Kết quả phân tích -->
+          <section id="screen-s3" class="screen" aria-label="Kết quả phân tích">
+            <div class="card-row-between">
+              <span class="muted-text">Planogram: v3 (12/03) · Circle K Q1</span>
+              <span class="muted-text">Chạm ô để xem</span>
+            </div>
+
+            <div class="shelf-photo-frame" id="s3ShelfMount"></div>
+
+            <div class="legend-grid" id="s3Legend"></div>
+
+            <h2 class="section-subtitle">3 ô cần xử lý</h2>
+
+            <div id="s3IssueList" style="display: flex; flex-direction: column; gap: 8px"></div>
+
+            <div class="sticky-bottom-cta">
+              <button id="btnRestockAll" class="btn btn-primary btn-full" type="button">
+                Châm tất cả
+              </button>
+            </div>
+          </section>
+
+          <!-- S4: Cảnh báo -->
+          <section id="screen-s4" class="screen" aria-label="Cảnh báo">
+            <!-- List View -->
+            <div id="s4ListView" style="display: flex; flex-direction: column; gap: 12px">
+              <div id="s4SearchWrap" class="hidden">
+                <input
+                  id="s4SearchInput"
+                  class="input-control"
+                  type="text"
+                  placeholder="Tìm theo kệ hoặc SKU..."
+                />
+              </div>
+
+              <div class="underline-tabs" role="tablist">
+                <button
+                  id="s4TabPending"
+                  class="underline-tab active"
+                  type="button"
+                  data-tab="pending"
+                >
+                  Cần xử lý (3)
+                </button>
+                <button id="s4TabDone" class="underline-tab" type="button" data-tab="done">
+                  Đã xong
+                </button>
+              </div>
+
+              <div class="chip-row" id="s4FilterRow">
+                <button class="filter-chip active" type="button" data-filter="all">Tất cả</button>
+                <button class="filter-chip" type="button" data-filter="empty">Trống</button>
+                <button class="filter-chip" type="button" data-filter="wrong_product">
+                  Sai SKU
+                </button>
+                <button class="filter-chip" type="button" data-filter="pending_approval">
+                  Chờ duyệt
+                </button>
+              </div>
+
+              <div id="s4AlertList" style="display: flex; flex-direction: column; gap: 8px"></div>
+            </div>
+
+            <!-- Detail View -->
+            <div
+              id="s4DetailView"
+              class="hidden"
+              style="display: flex; flex-direction: column; gap: 12px"
+            >
+              <div class="shelf-photo-frame" id="s4DetailShelfMount"></div>
+
+              <div class="card">
+                <div class="card-row-between">
+                  <span id="s4DetailSku" class="card-title">—</span>
+                  <span id="s4DetailBadge" class="badge badge-danger">—</span>
+                </div>
+                <div id="s4DetailTime" class="muted-text" style="margin-top: 4px">
+                  Mất hàng từ 09:12 · 2 giờ
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-title" style="margin-bottom: 8px">Lịch sử ô này</div>
+                <div class="timeline-list" id="s4DetailHistory"></div>
+              </div>
+
+              <div class="action-bar-2">
+                <button id="btnS4RestockNow" class="btn btn-primary" type="button">
+                  Châm ngay
+                </button>
+                <button id="btnS4Backroom" class="btn btn-outline" type="button">
+                  Báo hết kho
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- S5: Châm hàng & After-photo -->
+          <section id="screen-s5" class="screen" aria-label="Châm hàng và After-photo">
+            <div
+              id="s5TaskListView"
+              class="hidden"
+              style="display: flex; flex-direction: column; gap: 10px"
+            ></div>
+
+            <div id="s5ActiveView" style="display: flex; flex-direction: column; gap: 12px">
+              <div class="card">
+                <div class="card-row-between">
+                  <span id="s5SkuName" class="card-title">—</span>
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <span id="s5QueueProgress" class="muted-text hidden"></span>
+                    <span id="s5PosBadge" class="badge badge-danger">—</span>
+                  </div>
+                </div>
+                <div id="s5FacingInfo" class="muted-text" style="margin-top: 2px">—</div>
+              </div>
+
+              <div class="camera-box camera-box-4-3" id="s5CameraMount"></div>
+
+              <button id="btnAfterPhoto" class="btn btn-primary btn-full" type="button">
+                Chụp after-photo
+              </button>
+
+              <div class="demo-row">
+                <button id="btnDemoPass" class="btn btn-outline btn-sm" type="button">
+                  Mô phỏng: Đạt
+                </button>
+                <button id="btnDemoFail" class="btn btn-outline btn-sm" type="button">
+                  Mô phỏng: Chưa đạt
+                </button>
+                <button id="btnDemoUnread" class="btn btn-outline btn-sm" type="button">
+                  Mô phỏng: Không đọc được
+                </button>
+              </div>
+
+              <div id="s5ResultMount"></div>
+
+              <button id="btnS5Backroom" class="btn btn-outline btn-full" type="button">
+                Báo hết kho sau
+              </button>
+            </div>
+          </section>
+        </main>
+
+        <!-- S1 Floating Action Button -->
+        <button id="s1Fab" class="fab-btn" type="button" aria-label="Chụp nhanh">+📷</button>
+
+        <!-- Bottom Tab Bar -->
+        <nav class="bottom-tabs" aria-label="Điều hướng chính">
+          <a href="#s1" class="tab-item active" data-route="s1">
+            <span class="tab-icon">◫</span>
+            <span>Ca</span>
+          </a>
+          <a href="#s2" class="tab-item" data-route="s2">
+            <span class="tab-icon">📷</span>
+            <span>Chụp</span>
+          </a>
+          <a href="#s4" class="tab-item" data-route="s4">
+            <span class="tab-icon">⚠</span>
+            <span>Cảnh báo</span>
+          </a>
+          <a href="#s5" class="tab-item" data-route="s5">
+            <span class="tab-icon">☑</span>
+            <span>Việc</span>
+          </a>
+        </nav>
+
+        <!-- Shared Bottom Sheet -->
+        <div id="sheetBackdrop" class="sheet-backdrop" role="dialog" aria-modal="true">
+          <div class="bottom-sheet" id="sheetContainer">
+            <div class="sheet-handle"></div>
+            <div id="sheetBody"></div>
+          </div>
+        </div>
+
+        <!-- Loading / Analyzing Overlay -->
+        <div id="loadingOverlay" class="overlay-mask" role="status" aria-live="polite">
+          <div class="spinner"></div>
+          <div id="loadingText">Đang phân tích…</div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+        <!-- After-photo Camera Overlay -->
+        <div
+          id="afterCamera"
+          class="camera-overlay hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chụp after-photo"
+        >
+          <div style="display: flex; align-items: center; gap: 10px">
+            <button id="afterCameraCancel" class="icon-btn" type="button" aria-label="Đóng">
+              ✕
+            </button>
+            <span id="afterCameraTitle" class="section-subtitle">After-photo</span>
+          </div>
+          <div class="camera-box camera-box-4-3">
+            <video id="afterVideo" class="after-video hidden" autoplay playsinline muted></video>
+            <div id="afterCameraFallback" style="width: 100%; height: 100%"></div>
+            <div class="corner-guide corner-tl"></div>
+            <div class="corner-guide corner-tr"></div>
+            <div class="corner-guide corner-bl"></div>
+            <div class="corner-guide corner-br"></div>
+          </div>
+          <div id="afterCameraHint" class="muted-text" style="text-align: center">
+            Căn đúng ô rồi bấm chụp
+          </div>
+          <div class="capture-controls" style="justify-content: center">
+            <button
+              id="afterShutter"
+              class="shutter-btn"
+              type="button"
+              aria-label="Chụp after-photo"
+            >
+              ◉
+            </button>
+          </div>
+        </div>
+        <!-- Desktop Guard -->
+        <div
+          id="desktopGuard"
+          class="desktop-guard"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Thông báo màn hình máy tính"
+        >
+          <div
+            class="card"
+            style="
+              max-width: 360px;
+              width: 100%;
+              display: flex;
+              flex-direction: column;
+              gap: 12px;
+              padding: 20px;
+            "
+          >
+            <h2 class="section-subtitle" style="font-size: 16px">Chưa hỗ trợ màn hình máy tính</h2>
+            <p style="margin: 0">Vui lòng mở bằng điện thoại để dùng RetailEye Store Staff.</p>
+            <button id="desktopGuardContinue" class="btn btn-primary btn-full" type="button">
+              Vẫn xem tiếp (bản xem trước)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="screens-1.js"></script>
+    <script src="screens-2.js"></script>
+    <script src="bootstrap.js"></script>
+  </body>
+</html>

@@ -4,9 +4,58 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RetailEye — Quản trị cửa hàng</title>
+    <!-- Nền tối trước khi CSS (nạp qua JS) tới, tránh nháy trắng mỗi lần reload. -->
+    <style>
+      html,
+      body {
+        background: #202634;
+        color-scheme: dark;
+      }
+      /* Splash nằm trong #root nên React ghi đè ngay lần render đầu - không cần JS xoá. */
+      #splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #202634;
+        font-family: system-ui, sans-serif;
+      }
+      #splash .mark {
+        font-size: 15px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        color: #ffffff;
+      }
+      #splash .ring {
+        width: 26px;
+        height: 26px;
+        border: 2px solid #545968;
+        border-top-color: #3f80ea;
+        border-radius: 50%;
+        animation: splash-spin 0.8s linear infinite;
+      }
+      @keyframes splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .ring {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="splash" role="status" aria-label="Đang tải RetailEye">
+        <div class="ring"></div>
+        <div class="mark">RetailEye</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
