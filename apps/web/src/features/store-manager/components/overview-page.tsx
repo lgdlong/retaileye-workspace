@@ -53,7 +53,7 @@ export function OverviewPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <Select value={dateRange} onValueChange={handleDateChange}>
-            <SelectTrigger aria-label="Chọn kỳ thống kê" className="w-[230px] bg-card">
+            <SelectTrigger aria-label="Chọn kỳ thống kê" className="w-[254px] bg-card">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -259,6 +259,7 @@ export function OverviewPage() {
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="h-auto px-2 py-0.5 text-[11px]"
                         onClick={() => openAssign(s.name)}
                       >
                         Giao việc
