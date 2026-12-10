@@ -15,8 +15,14 @@ export const MOCK_USERS: readonly User[] = UserSchema.array().parse([
     id: "usr-mgr-01",
     email: "manager.q1@retaileye.vn",
     fullName: "Nguyễn Thị Lan",
-    role: "MANAGER",
+    role: "STORE_MANAGER",
     storeId: "store-hcm-01",
+  },
+  {
+    id: "usr-chain-01",
+    email: "chain@retaileye.vn",
+    fullName: "Hoàng Thu E",
+    role: "CHAIN_MANAGER",
   },
   {
     id: "usr-staff-01",

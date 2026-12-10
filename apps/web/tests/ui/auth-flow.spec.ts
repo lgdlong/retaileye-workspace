@@ -34,7 +34,7 @@ test.describe("Auth flow", () => {
             id: "usr-1",
             email: "manager@retaileye.vn",
             fullName: "Nguyễn Quản Lý",
-            role: "MANAGER",
+            role: "STORE_MANAGER",
           },
         }),
       })

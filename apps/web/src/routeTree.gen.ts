@@ -9,68 +9,277 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as authLoginRouteImport } from './routes/(auth)/login'
+import { Route as MarketingRouteImport } from './routes/_marketing'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
+import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAuditLogsRouteImport } from './routes/admin/audit-logs'
+import { Route as AdminShelvesRouteImport } from './routes/admin/shelves'
+import { Route as AdminSkusRouteImport } from './routes/admin/skus'
+import { Route as AdminStoresRouteImport } from './routes/admin/stores'
+import { Route as AdminThresholdsRouteImport } from './routes/admin/thresholds'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as MarketingauthLoginRouteImport } from './routes/_marketing/(auth)/login'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const MarketingRoute = MarketingRouteImport.update({
+  id: '/_marketing',
   getParentRoute: () => rootRouteImport,
 } as any)
-const authLoginRoute = authLoginRouteImport.update({
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketingIndexRoute = MarketingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAuditLogsRoute = AdminAuditLogsRouteImport.update({
+  id: '/audit-logs',
+  path: '/audit-logs',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminShelvesRoute = AdminShelvesRouteImport.update({
+  id: '/shelves',
+  path: '/shelves',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSkusRoute = AdminSkusRouteImport.update({
+  id: '/skus',
+  path: '/skus',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminStoresRoute = AdminStoresRouteImport.update({
+  id: '/stores',
+  path: '/stores',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminThresholdsRoute = AdminThresholdsRouteImport.update({
+  id: '/thresholds',
+  path: '/thresholds',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const MarketingauthLoginRoute = MarketingauthLoginRouteImport.update({
   id: '/(auth)/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => MarketingRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/login': typeof authLoginRoute
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/': typeof MarketingIndexRoute
+  '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/shelves': typeof AdminShelvesRoute
+  '/admin/skus': typeof AdminSkusRoute
+  '/admin/stores': typeof AdminStoresRoute
+  '/admin/thresholds': typeof AdminThresholdsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/admin/': typeof AdminIndexRoute
+  '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/login': typeof authLoginRoute
+  '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/shelves': typeof AdminShelvesRoute
+  '/admin/skus': typeof AdminSkusRoute
+  '/admin/stores': typeof AdminStoresRoute
+  '/admin/thresholds': typeof AdminThresholdsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/': typeof MarketingIndexRoute
+  '/admin': typeof AdminIndexRoute
+  '/login': typeof MarketingauthLoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/(auth)/login': typeof authLoginRoute
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/_marketing': typeof MarketingRouteWithChildren
+  '/admin/audit-logs': typeof AdminAuditLogsRoute
+  '/admin/shelves': typeof AdminShelvesRoute
+  '/admin/skus': typeof AdminSkusRoute
+  '/admin/stores': typeof AdminStoresRoute
+  '/admin/thresholds': typeof AdminThresholdsRoute
+  '/admin/users': typeof AdminUsersRoute
+  '/_marketing/': typeof MarketingIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/_marketing/(auth)/login': typeof MarketingauthLoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login'
+  fullPaths:
+    | '/admin'
+    | '/'
+    | '/admin/audit-logs'
+    | '/admin/shelves'
+    | '/admin/skus'
+    | '/admin/stores'
+    | '/admin/thresholds'
+    | '/admin/users'
+    | '/admin/'
+    | '/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login'
-  id: '__root__' | '/' | '/(auth)/login'
+  to:
+    | '/admin/audit-logs'
+    | '/admin/shelves'
+    | '/admin/skus'
+    | '/admin/stores'
+    | '/admin/thresholds'
+    | '/admin/users'
+    | '/'
+    | '/admin'
+    | '/login'
+  id:
+    | '__root__'
+    | '/admin'
+    | '/_marketing'
+    | '/admin/audit-logs'
+    | '/admin/shelves'
+    | '/admin/skus'
+    | '/admin/stores'
+    | '/admin/thresholds'
+    | '/admin/users'
+    | '/_marketing/'
+    | '/admin/'
+    | '/_marketing/(auth)/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  authLoginRoute: typeof authLoginRoute
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  MarketingRoute: typeof MarketingRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_marketing': {
+      id: '/_marketing'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof MarketingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(auth)/login': {
-      id: '/(auth)/login'
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_marketing/': {
+      id: '/_marketing/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof MarketingIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/audit-logs': {
+      id: '/admin/audit-logs'
+      path: '/audit-logs'
+      fullPath: '/admin/audit-logs'
+      preLoaderRoute: typeof AdminAuditLogsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/shelves': {
+      id: '/admin/shelves'
+      path: '/shelves'
+      fullPath: '/admin/shelves'
+      preLoaderRoute: typeof AdminShelvesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/skus': {
+      id: '/admin/skus'
+      path: '/skus'
+      fullPath: '/admin/skus'
+      preLoaderRoute: typeof AdminSkusRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/stores': {
+      id: '/admin/stores'
+      path: '/stores'
+      fullPath: '/admin/stores'
+      preLoaderRoute: typeof AdminStoresRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/thresholds': {
+      id: '/admin/thresholds'
+      path: '/thresholds'
+      fullPath: '/admin/thresholds'
+      preLoaderRoute: typeof AdminThresholdsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/_marketing/(auth)/login': {
+      id: '/_marketing/(auth)/login'
       path: '/login'
       fullPath: '/login'
-      preLoaderRoute: typeof authLoginRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof MarketingauthLoginRouteImport
+      parentRoute: typeof MarketingRoute
     }
   }
 }
 
+interface AdminRouteRouteChildren {
+  AdminAuditLogsRoute: typeof AdminAuditLogsRoute
+  AdminShelvesRoute: typeof AdminShelvesRoute
+  AdminSkusRoute: typeof AdminSkusRoute
+  AdminStoresRoute: typeof AdminStoresRoute
+  AdminThresholdsRoute: typeof AdminThresholdsRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAuditLogsRoute: AdminAuditLogsRoute,
+  AdminShelvesRoute: AdminShelvesRoute,
+  AdminSkusRoute: AdminSkusRoute,
+  AdminStoresRoute: AdminStoresRoute,
+  AdminThresholdsRoute: AdminThresholdsRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
+interface MarketingRouteChildren {
+  MarketingIndexRoute: typeof MarketingIndexRoute
+  MarketingauthLoginRoute: typeof MarketingauthLoginRoute
+}
+
+const MarketingRouteChildren: MarketingRouteChildren = {
+  MarketingIndexRoute: MarketingIndexRoute,
+  MarketingauthLoginRoute: MarketingauthLoginRoute,
+}
+
+const MarketingRouteWithChildren = MarketingRoute._addFileChildren(
+  MarketingRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  authLoginRoute: authLoginRoute,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
+  MarketingRoute: MarketingRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

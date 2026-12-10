@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-export const UserRoleSchema = z.enum(["ADMIN", "MANAGER", "STAFF"])
+export const UserRoleSchema = z.enum(["ADMIN", "CHAIN_MANAGER", "STORE_MANAGER", "STAFF"])
 
 export const UserSchema = z.object({
   id: z.string().min(1),

@@ -32,7 +32,7 @@ describe("@retaileye/shared schemas & utils", () => {
           id: "usr_01",
           email: "manager@retaileye.vn",
           fullName: "Nguyen Van A",
-          role: "MANAGER",
+          role: "STORE_MANAGER",
         },
       },
     })

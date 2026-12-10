@@ -32,8 +32,13 @@
   --color-info: #1f9bcf;
   --color-warning: #cc8b37;
   --color-border: #545968;
+  --color-border-subtle: #3a4152;
   --color-input: #545968;
+  --color-input-text: #bfc1c6;
   --color-ring: #3f80ea;
+  --color-primary-fill: #3266bb;
+  --color-primary-fill-hover: #2c5ea8;
+  --color-primary-soft: rgba(63, 128, 234, 0.14);
 
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
@@ -77,5 +82,25 @@
 
   td {
     font-weight: 400;
+  }
+}
+
+@keyframes scanSweep {
+  0% {
+    top: 12%;
+  }
+  100% {
+    top: 86%;
+  }
+}
+
+.scan-line {
+  animation: scanSweep 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    animation: none;
+    top: 50%;
   }
 }

@@ -1,7 +1,7 @@
 import { formatCurrencyVnd } from "@retaileye/shared"
 import { createFileRoute } from "@tanstack/react-router"
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_marketing/")({
   component: DashboardHomePage,
 })
 
