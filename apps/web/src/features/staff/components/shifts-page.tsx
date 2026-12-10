@@ -167,7 +167,7 @@ export function StaffShiftsPage() {
             search: { mode: "qr", free: true },
           })
         }}
-        className="fixed right-4 bottom-[calc(72px+max(0px,env(safe-area-inset-bottom)))] z-20 inline-flex h-[52px] w-[52px] items-center justify-center rounded-full bg-primary-fill text-white shadow-[0_6px_18px_rgba(0,0,0,0.4)] transition-colors hover:bg-primary-fill-hover [@media(min-width:431px)]:right-[calc(50%-215px+16px)]"
+        className="fixed right-4 bottom-[calc(72px+max(0px,env(safe-area-inset-bottom)))] z-20 inline-flex h-[52px] w-[52px] items-center justify-center rounded-full bg-primary-fill text-white shadow-[0_6px_18px_rgba(0,0,0,0.4)] transition-colors hover:bg-primary-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <Camera size={22} weight="thin" />
       </button>

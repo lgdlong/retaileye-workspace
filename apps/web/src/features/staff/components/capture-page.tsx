@@ -171,7 +171,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
 
   const [step, setStep] = useState<"qr" | "camera">(mode === "camera" ? "camera" : "qr")
   const [selectedShelf, setSelectedShelf] = useState<StaffShelf>(() => resolveShelf(shelves, shelf))
-  const [shelfPicked, setShelfPicked] = useState(false)
+  const [shelfPicked, setShelfPicked] = useState(() => Boolean(shelf))
   const [torchOn, setTorchOn] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const [manualInput, setManualInput] = useState(selectedShelf.id)
@@ -181,6 +181,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
   useEffect(() => {
     if (shelf) {
       setSelectedShelf(resolveShelf(shelves, shelf))
+      setShelfPicked(true)
     }
     if (mode === "camera") {
       setStep("camera")
