@@ -149,6 +149,73 @@ const S3_CELLS = [
   },
 ]
 
+// Mỗi kệ có planogram riêng: cùng lưới 3x4, chỉ khai báo ô lệch so với lưới gốc (Kệ 3).
+const PLANOGRAM_VARIANTS = {
+  // Kệ 1: sạch, chỉ còn 1 ô sai SKU (H1·C1 = Aquafina, khớp alert a4 đã châm)
+  "Kệ 1": {
+    "H1·C1": { status: "stocked", sku: "Aquafina 500ml", skuColor: "#3F80EA" },
+    "H2·C2": "stocked",
+    "H3·C2": "stocked",
+    "H3·C3": "stocked",
+    "H3·C4": "stocked",
+  },
+  // Kệ 2: không còn ô lỗi, chỉ 1 ô sắp hết (Revive)
+  "Kệ 2": {
+    "H1·C2": { status: "low_stock", sku: "Revive", skuColor: "#1F9BCF" },
+    "H2·C2": "stocked",
+    "H3·C1": "stocked",
+    "H3·C2": "stocked",
+    "H3·C3": "stocked",
+    "H3·C4": "stocked",
+  },
+  // Kệ 4: đã châm xong, không còn ô lỗi nhưng AI còn 2 ô chưa đọc
+  "Kệ 4": { "H2·C2": "stocked", "H3·C1": "stocked", "H3·C2": "stocked" },
+}
+
+function cellsFor(shelfId) {
+  if (!state.cellsByShelf[shelfId]) {
+    const variant = PLANOGRAM_VARIANTS[shelfId] || {}
+    state.cellsByShelf[shelfId] = S3_CELLS.map(function (base) {
+      const cell = Object.assign({}, base)
+      const raw = variant[cell.pos]
+      if (!raw) return cell
+      const next = typeof raw === "string" ? raw : raw.status
+      if (typeof raw !== "string") Object.assign(cell, raw)
+      cell.status = next
+      const full = cell.facing.split("/")[1] || "4"
+      if (next === "not_checked") {
+        cell.facing = "—"
+        cell.conf = 40
+      } else if (next === "empty") {
+        cell.facing = "0/" + full
+        cell.conf = 70
+      } else if (next === "low_stock") {
+        cell.facing = "1/" + full
+        cell.conf = 80
+      } else if (cell.facing.indexOf("/") === -1) {
+        cell.facing = full + "/" + full
+        cell.conf = 92
+      }
+      return cell
+    })
+  }
+  return state.cellsByShelf[shelfId]
+}
+
+// Mô phỏng AI đọc kệ: lần chụp đầu giữ nguyên ô "chưa đọc", chụp lại mới đọc được hết.
+function markShelfCaptured(shelfId) {
+  const reshoot = Boolean(state.capturedShelves[shelfId])
+  state.capturedShelves[shelfId] = true
+  if (!reshoot) return
+  cellsFor(shelfId).forEach(function (cell) {
+    if (cell.status !== "not_checked") return
+    const full = cell.facing.indexOf("/") === -1 ? "4" : cell.facing.split("/")[1]
+    cell.status = "stocked"
+    cell.facing = full + "/" + full
+    cell.conf = 88
+  })
+}
+
 const S1_DATA = {
   today: [
     {
@@ -293,9 +360,7 @@ const state = {
   s2Torch: false,
   s2Free: false,
   s2Shelf: SHELVES[2], // Kệ 3 (mát)
-  cells: S3_CELLS.map(function (c) {
-    return Object.assign({}, c)
-  }),
+  cellsByShelf: {},
   capturedShelves: {},
   s4Tab: "pending",
   s4Filter: "all",
@@ -311,9 +376,9 @@ const state = {
 }
 
 const defaultS5Cell =
-  state.cells.find(function (c) {
+  cellsFor(SHELVES[2].id).find(function (c) {
     return c.status === "empty" || c.status === "wrong_product"
-  }) || state.cells[0]
+  }) || cellsFor(SHELVES[2].id)[0]
 
 state.s5Task = {
   shelf: SHELVES[2].id,
@@ -458,7 +523,7 @@ function renderQrSvg() {
 
 // Inline SVG: 3x4 Shelf
 function buildShelfSvg(options) {
-  const cells = options.cells || state.cells
+  const cells = options.cells || cellsFor(state.s2Shelf.id)
   const interactive = Boolean(options.interactive)
   const showStatusOverlay = Boolean(options.showStatusOverlay)
   const highlightPos = options.highlightPos || null
@@ -641,7 +706,16 @@ function updateChrome() {
   } else if (state.route === "s3") {
     appBarTitle.textContent = state.s2Shelf.id + " · " + STORE_INFO.planogram
     appBarBack.classList.remove("hidden")
-    s3AppBarBadge.classList.remove("hidden")
+    const cells = cellsFor(state.s2Shelf.id)
+    const open = cells.filter(function (c) {
+      return c.status === "empty" || c.status === "wrong_product"
+    }).length
+    const unread = cells.filter(function (c) {
+      return c.status === "not_checked"
+    }).length
+    s3AppBarBadge.textContent = open > 0 ? "Đang châm" : unread > 0 ? "Còn ô chưa đọc" : "Đạt chuẩn"
+    s3AppBarBadge.className =
+      "badge " + (open > 0 || unread > 0 ? "badge-warning" : "badge-success")
   } else if (state.route === "s4") {
     if (state.s4SelectedAlert) {
       appBarTitle.textContent =

@@ -22,7 +22,7 @@ function renderS4() {
     const meta = STATUS_META[a.status] || STATUS_META.empty
 
     document.getElementById("s4DetailShelfMount").innerHTML = buildShelfSvg({
-      cells: state.cells,
+      cells: cellsFor(a.shelf),
       interactive: false,
       showStatusOverlay: true,
       highlightPos: a.pos,
@@ -210,21 +210,23 @@ function renderS5() {
         backTo: "s4",
       }
     })
-    state.cells.forEach(function (c) {
-      if (c.status !== "empty" && c.status !== "wrong_product") return
-      const hasPending = pendingAlerts.some(function (a) {
-        return a.pos === c.pos
-      })
-      if (!hasPending) {
-        openTasks.push({
-          shelf: state.s2Shelf.id,
-          pos: c.pos,
-          sku: c.sku,
-          facing: c.facing,
-          status: c.status,
-          backTo: "s3",
+    Object.keys(state.capturedShelves).forEach(function (shelfId) {
+      cellsFor(shelfId).forEach(function (c) {
+        if (c.status !== "empty" && c.status !== "wrong_product") return
+        const hasPending = pendingAlerts.some(function (a) {
+          return a.pos === c.pos && a.shelf === shelfId
         })
-      }
+        if (!hasPending) {
+          openTasks.push({
+            shelf: shelfId,
+            pos: c.pos,
+            sku: c.sku,
+            facing: c.facing,
+            status: c.status,
+            backTo: "s3",
+          })
+        }
+      })
     })
 
     let html = '<h2 class="section-subtitle">Việc đang mở</h2>'
@@ -326,16 +328,18 @@ function renderS5FinalPanel(mount) {
 function resolveS5CurrentTask() {
   if (!state.s5Task) return
   const pos = state.s5Task.pos
-  const cell = state.cells.find(function (c) {
+  const cell = cellsFor(state.s5Task.shelf).find(function (c) {
     return c.pos === pos
   })
   if (cell) {
+    const full = cell.facing.indexOf("/") === -1 ? "4" : cell.facing.split("/")[1]
     cell.status = "stocked"
+    cell.facing = full + "/" + full
     cell.conf = Math.max(cell.conf, 95)
   }
 
   const alert = S4_ALERTS.find(function (a) {
-    return a.pos === pos && a.tab === "pending"
+    return a.pos === pos && a.shelf === state.s5Task.shelf && a.tab === "pending"
   })
   if (alert) {
     const now = new Date()
@@ -377,6 +381,19 @@ function renderS5Result(mode) {
     } else {
       renderS5FinalPanel(mount)
     }
+  } else if (mode === "unread") {
+    mount.innerHTML =
+      '<div class="result-panel result-panel-warning">' +
+      '<div class="result-title"><span style="color:#CC8B37;">!</span> Không đọc được ảnh</div>' +
+      '<div class="muted-text">Ảnh mờ hoặc thiếu sáng — chụp lại ô ' +
+      state.s5Task.pos +
+      " để AI phân tích</div>" +
+      '<button id="btnS5Retry" class="btn btn-outline btn-sm" type="button">Chụp lại</button>' +
+      "</div>"
+    document.getElementById("btnS5Retry").addEventListener("click", function () {
+      mount.innerHTML = ""
+      openAfterCamera()
+    })
   } else {
     mount.innerHTML =
       '<div class="result-panel result-panel-warning">' +
@@ -638,14 +655,14 @@ document.getElementById("btnPickOtherShelf").addEventListener("click", function 
 
 document.getElementById("btnShutter").addEventListener("click", function () {
   showLoading("Đang gửi ảnh & phân tích…", 700, function () {
-    state.capturedShelves[state.s2Shelf.id] = true
+    markShelfCaptured(state.s2Shelf.id)
     navigateTo("s3")
   })
 })
 
 // S3 events
 document.getElementById("btnRestockAll").addEventListener("click", function () {
-  const queue = state.cells
+  const queue = cellsFor(state.s2Shelf.id)
     .filter(function (c) {
       return c.status === "empty" || c.status === "wrong_product"
     })
@@ -722,5 +739,12 @@ document.getElementById("btnDemoFail").addEventListener("click", function () {
   state.s5DemoMode = "fail"
   showLoading("Đang phân tích…", 1200, function () {
     renderS5Result("fail")
+  })
+})
+
+document.getElementById("btnDemoUnread").addEventListener("click", function () {
+  state.s5DemoMode = "unread"
+  showLoading("Đang phân tích…", 1200, function () {
+    renderS5Result("unread")
   })
 })

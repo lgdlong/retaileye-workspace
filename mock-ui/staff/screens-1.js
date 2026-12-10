@@ -134,7 +134,7 @@ function renderS2() {
     torchBtn.classList.toggle("active", state.s2Torch)
     torchBtn.textContent = state.s2Torch ? "🔦 Đèn: Bật" : "🔦 Đèn pin"
     document.getElementById("s2ShelfSvgMount").innerHTML = buildShelfSvg({
-      cells: state.cells,
+      cells: cellsFor(state.s2Shelf.id),
       interactive: false,
       showStatusOverlay: false,
     })
@@ -143,14 +143,15 @@ function renderS2() {
 
 // Render S3
 function renderS3() {
+  const cells = cellsFor(state.s2Shelf.id)
   document.getElementById("s3ShelfMount").innerHTML = buildShelfSvg({
-    cells: state.cells,
+    cells: cells,
     interactive: true,
     showStatusOverlay: true,
   })
 
   const counts = { stocked: 0, low_stock: 0, empty: 0, wrong_product: 0, not_checked: 0 }
-  state.cells.forEach(function (c) {
+  cells.forEach(function (c) {
     counts[c.status]++
   })
 
@@ -171,7 +172,7 @@ function renderS3() {
     })
     .join("")
 
-  const issueItems = state.cells
+  const issueItems = cells
     .filter(function (c) {
       return c.status === "empty" || c.status === "wrong_product"
     })
@@ -186,12 +187,17 @@ function renderS3() {
     })
 
   const issueTitle = document.querySelector("#screen-s3 .section-subtitle")
-  if (issueTitle) issueTitle.textContent = issueItems.length + " ô cần xử lý"
+  if (issueTitle) {
+    issueTitle.textContent =
+      issueItems.length +
+      " ô cần xử lý" +
+      (counts.not_checked > 0 ? " · " + counts.not_checked + " ô chưa đọc" : "")
+  }
 
   const restockAllBtn = document.getElementById("btnRestockAll")
   const issueList = document.getElementById("s3IssueList")
 
-  if (issueItems.length === 0) {
+  if (issueItems.length === 0 && counts.not_checked === 0) {
     if (restockAllBtn) restockAllBtn.classList.add("hidden")
     issueList.innerHTML =
       '<div class="result-panel result-panel-success">' +
@@ -202,6 +208,20 @@ function renderS3() {
     document.getElementById("btnS3NextShelf").addEventListener("click", function () {
       state.s2Free = true
       state.s2Mode = "A"
+      navigateTo("s2")
+    })
+  } else if (issueItems.length === 0) {
+    if (restockAllBtn) restockAllBtn.classList.add("hidden")
+    issueList.innerHTML =
+      '<div class="result-panel result-panel-warning">' +
+      '<div class="result-title">Còn ' +
+      counts.not_checked +
+      " ô chưa đọc</div>" +
+      '<div class="muted-text">Chụp lại kệ để AI đọc các ô còn lại</div>' +
+      '<button id="btnS3Recapture" class="btn btn-primary btn-sm" type="button">Chụp lại kệ</button>' +
+      "</div>"
+    document.getElementById("btnS3Recapture").addEventListener("click", function () {
+      state.s2Mode = "B"
       navigateTo("s2")
     })
   } else {
@@ -260,7 +280,7 @@ function renderS3() {
   document.querySelectorAll("#s3ShelfMount .shelf-cell-btn").forEach(function (cellEl) {
     cellEl.addEventListener("click", function () {
       const pos = cellEl.dataset.pos
-      const cell = state.cells.find(function (c) {
+      const cell = cells.find(function (c) {
         return c.pos === pos
       })
       if (cell) openCellDetailSheet(cell)
