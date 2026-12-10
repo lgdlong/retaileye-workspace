@@ -275,7 +275,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
             disabled={!shelfPicked}
             onClick={() => {
               setStep("camera")
-              toast(STAFF_UI.toasts.qrRecognized(selectedShelf.id))
+              toast.success(STAFF_UI.toasts.qrRecognized(selectedShelf.id))
             }}
             className={staffButton({ className: "w-full" })}
           >

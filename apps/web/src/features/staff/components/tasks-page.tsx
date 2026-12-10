@@ -252,7 +252,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
                     search: { shelf: shelfId, queue, back, idx: nextIndex },
                   })
                   if (nextPos) {
-                    toast(`Đã chuyển sang ô ${nextPos} · ${nextCell?.sku ?? ""}`)
+                    toast.info(`Đã chuyển sang ô ${nextPos} · ${nextCell?.sku ?? ""}`)
                   }
                 }}
                 className={staffButton({ size: "sm" })}

@@ -329,7 +329,7 @@ export function StaffShell() {
               type="button"
               onClick={() => {
                 setAvatarOpen(false)
-                toast(STAFF_UI.toasts.logoutDemo)
+                toast.info(STAFF_UI.toasts.logoutDemo)
               }}
               className={staffButton({ variant: "secondary" })}
             >
@@ -342,7 +342,7 @@ export function StaffShell() {
         </BottomSheetContent>
       </BottomSheet>
 
-      <Toaster />
+      <Toaster position="top-center" mobileOffset={{ top: 72, bottom: 16, left: 16, right: 16 }} />
     </IconContext.Provider>
   )
 }

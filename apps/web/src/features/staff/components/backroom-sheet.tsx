@@ -33,9 +33,14 @@ export function BackroomSheet({ open, onOpenChange, sku }: BackroomSheetProps) {
     submitMutation.mutate(
       { sku: sku || "—", qty, note },
       {
+        onSuccess: () => {
+          toast.success(STAFF_UI.toasts.backroomSubmitted)
+        },
+        onError: () => {
+          toast.error(STAFF_UI.toasts.backroomFailed)
+        },
         onSettled: () => {
           onOpenChange(false)
-          toast(STAFF_UI.toasts.backroomSubmitted)
         },
       },
     )

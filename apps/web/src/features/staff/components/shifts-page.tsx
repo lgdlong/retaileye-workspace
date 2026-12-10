@@ -74,7 +74,7 @@ export function StaffShiftsPage() {
       })
       return
     }
-    toast(STAFF_UI.toasts.shiftDone)
+    toast.success(STAFF_UI.toasts.shiftDone)
   }
 
   return (

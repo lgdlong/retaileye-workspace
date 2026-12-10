@@ -42,6 +42,7 @@ export const STAFF_UI = {
   toasts: {
     shiftDone: "Ca này đã hoàn thành chụp kiểm tra",
     backroomSubmitted: "Đã ghi nhận, chờ quản lý",
+    backroomFailed: "Gửi báo hết kho thất bại, thử lại",
     logoutDemo: "Phiên làm việc vẫn giữ để demo",
     qrRecognized: (shelfId: string) => `Đã nhận diện mã QR: ${shelfId}`,
   },

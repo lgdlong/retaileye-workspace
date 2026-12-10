@@ -138,7 +138,7 @@ export function ChainShell() {
         title: "Thông báo kiểm soát",
         badgeCount: ui.pendingAuditCount,
         onClick: () => {
-          toast(ui.alertMessage)
+          toast.info(ui.alertMessage)
         },
       }}
       userTitle={ui.userTitle}
