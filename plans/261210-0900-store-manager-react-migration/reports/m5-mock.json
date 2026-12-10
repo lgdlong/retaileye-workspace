@@ -1,0 +1,52 @@
+﻿{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 17461799183016884555
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "http://127.0.0.1:4199/index.html#m5",
+    "refs": {
+      "e872": { "name": "Giao việc", "role": "heading" },
+      "e873": { "name": "Thông báo", "role": "button" },
+      "e874": { "name": "+ Giao việc mới", "role": "button" },
+      "e875": { "name": "Danh sách việc đang mở (2)", "role": "heading" },
+      "e876": { "name": "Tổng quan", "role": "link" },
+      "e877": { "name": "Cảnh báo 4", "role": "link" },
+      "e878": { "name": "Phân tích kệ", "role": "link" },
+      "e879": { "name": "Ca & tuân thủ 1", "role": "link" },
+      "e880": { "name": "Giao việc", "role": "link" },
+      "e881": { "name": "Nhu cầu nhập hàng", "role": "link" },
+      "e882": { "name": "Planogram", "role": "link" },
+      "e883": { "name": "Lịch kiểm tra", "role": "link" },
+      "e884": { "name": "Tìm kiếm toàn cục", "role": "textbox" },
+      "e885": { "name": "Kệ 3 (mát) · H2·C2 — Sting 330ml", "role": "cell" },
+      "e886": { "name": "Nguyễn Văn A", "role": "cell" },
+      "e887": { "name": "12/03 11:30", "role": "cell" },
+      "e888": { "name": "Gấp", "role": "cell" },
+      "e889": { "name": "Đang mở", "role": "cell" },
+      "e890": { "name": "Kệ 2 (khô) · H1·C3 — Number 1", "role": "cell" },
+      "e891": { "name": "Trần Thị B", "role": "cell" },
+      "e892": { "name": "12/03 15:00", "role": "cell" },
+      "e893": { "name": "Bình thường", "role": "cell" },
+      "e894": { "name": "Đang mở", "role": "cell" },
+      "e895": { "name": "Đối tượng", "role": "columnheader" },
+      "e896": { "name": "Nhân viên", "role": "columnheader" },
+      "e897": { "name": "Hạn hoàn thành", "role": "columnheader" },
+      "e898": { "name": "Ưu tiên", "role": "columnheader" },
+      "e899": { "name": "Trạng thái", "role": "columnheader" }
+    },
+    "removedRefs": [],
+    "snapshot": "- complementary \"Điều hướng chính\"\n  - StaticText \"RetailEye\"\n  - StaticText \"Store Manager · Circle K Q1\"\n  - navigation\n    - StaticText \"GIÁM SÁT & VẬN HÀNH\"\n    - link \"Tổng quan\" [ref=e876]\n      - StaticText \"Tổng quan\"\n    - link \"Cảnh báo 4\" [ref=e877]\n      - StaticText \"Cảnh báo\"\n      - StaticText \"4\"\n    - link \"Phân tích kệ\" [ref=e878]\n      - StaticText \"Phân tích kệ\"\n    - link \"Ca & tuân thủ 1\" [ref=e879]\n      - StaticText \"Ca & tuân thủ\"\n      - StaticText \"1\"\n    - link \"Giao việc\" [ref=e880]\n      - StaticText \"Giao việc\"\n    - StaticText \"KỆ & CẤU HÌNH\"\n    - link \"Nhu cầu nhập hàng\" [ref=e881]\n      - StaticText \"Nhu cầu nhập hàng\"\n    - link \"Planogram\" [ref=e882]\n      - StaticText \"Planogram\"\n    - link \"Lịch kiểm tra\" [ref=e883]\n      - StaticText \"Lịch kiểm tra\"\n  - StaticText \"Circle K Q1 · Ngày 12/03\"\n- banner\n  - heading \"Giao việc\" [level=1, ref=e872]\n  - textbox \"Tìm kiếm toàn cục\" [ref=e884]\n  - button \"Thông báo\" [ref=e873]\n    - StaticText \"4\"\n  - StaticText \"A\"\n- main\n  - StaticText \"Điều phối nhân viên châm hàng & kiểm tra lại kệ\"\n  - button \"+ Giao việc mới\" [ref=e874]\n  - heading \"Danh sách việc đang mở (2)\" [level=2, ref=e875]\n  - table\n    - rowgroup\n      - row\n        - columnheader \"Đối tượng\" [ref=e895]\n        - columnheader \"Nhân viên\" [ref=e896]\n        - columnheader \"Hạn hoàn thành\" [ref=e897]\n        - columnheader \"Ưu tiên\" [ref=e898]\n        - columnheader \"Trạng thái\" [ref=e899]\n    - row\n      - cell \"Kệ 3 (mát) · H2·C2 — Sting 330ml\" [ref=e885]\n        - strong\n          - StaticText \"Kệ 3 (mát) · H2·C2 — Sting 330ml\"\n      - cell \"Nguyễn Văn A\" [ref=e886]\n      - cell \"12/03 11:30\" [ref=e887]\n      - cell \"Gấp\" [ref=e888]\n      - cell \"Đang mở\" [ref=e889]\n    - row\n      - cell \"Kệ 2 (khô) · H1·C3 — Number 1\" [ref=e890]\n        - strong\n          - StaticText \"Kệ 2 (khô) · H1·C3 — Number 1\"\n      - cell \"Trần Thị B\" [ref=e891]\n      - cell \"12/03 15:00\" [ref=e892]\n      - cell \"Bình thường\" [ref=e893]\n      - cell \"Đang mở\" [ref=e894]"
+  },
+  "error": null
+}

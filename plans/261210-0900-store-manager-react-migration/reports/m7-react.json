@@ -1,0 +1,60 @@
+﻿{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 17461799183016884555
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "http://localhost:5173/manager/planogram",
+    "refs": {
+      "e1246": { "name": "", "role": "generic" },
+      "e1247": { "name": "Notifications alt+T", "role": "region" },
+      "e1248": { "name": "Planogram", "role": "heading" },
+      "e1249": { "name": "Thông báo", "role": "button" },
+      "e1250": { "name": "Chọn kệ", "role": "combobox" },
+      "e1251": { "name": "Lưu nháp", "role": "button" },
+      "e1252": { "name": "Publish v4", "role": "button" },
+      "e1253": { "name": "Lưới soạn Planogram 3×4 — Kệ 3 (mát)", "role": "heading" },
+      "e1254": { "name": "H1·C1 Sting 330ml Tối thiểu: 3 · Sức chứa: 6", "role": "button" },
+      "e1255": { "name": "H1·C2 Sting 330ml Tối thiểu: 3 · Sức chứa: 6", "role": "button" },
+      "e1256": { "name": "H1·C3 Number 1 Tối thiểu: 2 · Sức chứa: 4", "role": "button" },
+      "e1257": { "name": "H1·C4 Revive Tối thiểu: 2 · Sức chứa: 4", "role": "button" },
+      "e1258": { "name": "H2·C1 Sting 330ml Tối thiểu: 3 · Sức chứa: 5", "role": "button" },
+      "e1259": { "name": "H2·C2 Sting 330ml Tối thiểu: 4 · Sức chứa: 6", "role": "button" },
+      "e1260": { "name": "H2·C3 Revive Tối thiểu: 2 · Sức chứa: 4", "role": "button" },
+      "e1261": { "name": "H2·C4 Aquafina 500ml Tối thiểu: 4 · Sức chứa: 8", "role": "button" },
+      "e1262": { "name": "H3·C1 Aquafina 500ml Tối thiểu: 4 · Sức chứa: 8", "role": "button" },
+      "e1263": { "name": "H3·C2 Number 1 Tối thiểu: 2 · Sức chứa: 4", "role": "button" },
+      "e1264": { "name": "H3·C3 Revive Tối thiểu: 2 · Sức chứa: 4", "role": "button" },
+      "e1265": { "name": "H3·C4 Aquafina 500ml Tối thiểu: 4 · Sức chứa: 8", "role": "button" },
+      "e1266": { "name": "Tổng quan", "role": "link" },
+      "e1267": { "name": "Cảnh báo 4", "role": "link" },
+      "e1268": { "name": "Phân tích kệ", "role": "link" },
+      "e1269": { "name": "Ca & tuân thủ 1", "role": "link" },
+      "e1270": { "name": "Giao việc", "role": "link" },
+      "e1271": { "name": "Nhu cầu nhập hàng", "role": "link" },
+      "e1272": { "name": "Planogram", "role": "link" },
+      "e1273": { "name": "Lịch kiểm tra", "role": "link" },
+      "e1274": { "name": "Tìm kiếm toàn cục", "role": "textbox" },
+      "e1275": { "name": "", "role": "generic" },
+      "e1276": { "name": "Sản phẩm (SKU)", "role": "combobox" },
+      "e1277": { "name": "Số lượng tối thiểu", "role": "spinbutton" },
+      "e1278": { "name": "Sức chứa", "role": "spinbutton" },
+      "e1279": { "name": "Open TanStack Router Devtools", "role": "button" },
+      "e1280": { "name": "Open Tanstack query devtools", "role": "button" },
+      "e1281": { "name": "", "role": "generic" }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic [ref=e1246] clickable [onclick]\n  - complementary \"Điều hướng chính\"\n    - StaticText \"RetailEye\"\n    - StaticText \"Store Manager · Circle K Q1\"\n    - navigation\n      - StaticText \"GIÁM SÁT & VẬN HÀNH\"\n      - link \"Tổng quan\" [ref=e1266]\n        - StaticText \"Tổng quan\"\n      - link \"Cảnh báo 4\" [ref=e1267]\n        - StaticText \"Cảnh báo\"\n        - StaticText \"4\"\n      - link \"Phân tích kệ\" [ref=e1268]\n        - StaticText \"Phân tích kệ\"\n      - link \"Ca & tuân thủ 1\" [ref=e1269]\n        - StaticText \"Ca & tuân thủ\"\n        - StaticText \"1\"\n      - link \"Giao việc\" [ref=e1270]\n        - StaticText \"Giao việc\"\n      - StaticText \"KỆ & CẤU HÌNH\"\n      - link \"Nhu cầu nhập hàng\" [ref=e1271]\n        - StaticText \"Nhu cầu nhập hàng\"\n      - link \"Planogram\" [ref=e1272]\n        - StaticText \"Planogram\"\n      - link \"Lịch kiểm tra\" [ref=e1273]\n        - StaticText \"Lịch kiểm tra\"\n    - StaticText \"Circle K Q1 · Ngày 12/03\"\n  - banner\n    - heading \"Planogram\" [level=1, ref=e1248]\n    - textbox \"Tìm kiếm toàn cục\" [ref=e1274]\n    - button \"Thông báo\" [ref=e1249]\n      - StaticText \"4\"\n    - StaticText \"A\"\n  - main\n    - combobox \"Chọn kệ\" [expanded=false, ref=e1250]: Kệ 3 (mát)\n      - generic [ref=e1275] clickable [onclick]\n        - StaticText \"Kệ 3 (mát)\"\n    - StaticText \"v4 · Bản nháp\"\n    - button \"Lưu nháp\" [ref=e1251]\n    - button \"Publish v4\" [ref=e1252]\n      - StaticText \"Publish v4\"\n    - heading \"Lưới soạn Planogram 3×4 — Kệ 3 (mát)\" [level=2, ref=e1253]\n      - StaticText \"Lưới soạn Planogram 3×4 — Kệ 3 (mát)\"\n    - StaticText \"Bấm vào ô để chỉnh sửa\"\n    - button \"H1·C1 Sting 330ml Tối thiểu: 3 · Sức chứa: 6\" [ref=e1254]\n      - StaticText \"H1·C1\"\n      - StaticText \"Sting 330ml\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"3\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"6\"\n    - button \"H1·C2 Sting 330ml Tối thiểu: 3 · Sức chứa: 6\" [ref=e1255]\n      - StaticText \"H1·C2\"\n      - StaticText \"Sting 330ml\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"3\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"6\"\n    - button \"H1·C3 Number 1 Tối thiểu: 2 · Sức chứa: 4\" [ref=e1256]\n      - StaticText \"H1·C3\"\n      - StaticText \"Number 1\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"2\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"4\"\n    - button \"H1·C4 Revive Tối thiểu: 2 · Sức chứa: 4\" [ref=e1257]\n      - StaticText \"H1·C4\"\n      - StaticText \"Revive\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"2\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"4\"\n    - button \"H2·C1 Sting 330ml Tối thiểu: 3 · Sức chứa: 5\" [ref=e1258]\n      - StaticText \"H2·C1\"\n      - StaticText \"Sting 330ml\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"3\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"5\"\n    - button \"H2·C2 Sting 330ml Tối thiểu: 4 · Sức chứa: 6\" [ref=e1259]\n      - StaticText \"H2·C2\"\n      - StaticText \"Sting 330ml\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"4\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"6\"\n    - button \"H2·C3 Revive Tối thiểu: 2 · Sức chứa: 4\" [ref=e1260]\n      - StaticText \"H2·C3\"\n      - StaticText \"Revive\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"2\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"4\"\n    - button \"H2·C4 Aquafina 500ml Tối thiểu: 4 · Sức chứa: 8\" [ref=e1261]\n      - StaticText \"H2·C4\"\n      - StaticText \"Aquafina 500ml\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"4\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"8\"\n    - button \"H3·C1 Aquafina 500ml Tối thiểu: 4 · Sức chứa: 8\" [ref=e1262]\n      - StaticText \"H3·C1\"\n      - StaticText \"Aquafina 500ml\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"4\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"8\"\n    - button \"H3·C2 Number 1 Tối thiểu: 2 · Sức chứa: 4\" [ref=e1263]\n      - StaticText \"H3·C2\"\n      - StaticText \"Number 1\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"2\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"4\"\n    - button \"H3·C3 Revive Tối thiểu: 2 · Sức chứa: 4\" [ref=e1264]\n      - StaticText \"H3·C3\"\n      - StaticText \"Revive\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"2\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"4\"\n    - button \"H3·C4 Aquafina 500ml Tối thiểu: 4 · Sức chứa: 8\" [ref=e1265]\n      - StaticText \"H3·C4\"\n      - StaticText \"Aquafina 500ml\"\n      - StaticText \"Tối thiểu: \"\n      - StaticText \"4\"\n      - StaticText \" · Sức chứa: \"\n      - StaticText \"8\"\n    - complementary\n      - strong\n        - StaticText \"Cấu hình ô H1·C1\"\n      - StaticText \"Kệ 3 (mát)\"\n      - LabelText\n        - StaticText \"Sản phẩm (SKU)\"\n      - combobox \"Sản phẩm (SKU)\" [expanded=false, ref=e1276]: Sting 330ml\n        - generic [ref=e1281] clickable [onclick]\n          - StaticText \"Sting 330ml\"\n      - LabelText\n        - StaticText \"Số lượng tối thiểu\"\n      - spinbutton \"Số lượng tối thiểu\" [ref=e1277]: 3\n        - StaticText \"3\"\n      - LabelText\n        - StaticText \"Sức chứa\"\n      - spinbutton \"Sức chứa\" [ref=e1278]: 6\n        - StaticText \"6\"\n      - paragraph\n        - StaticText \"Ngưỡng số lượng tối thiểu — AI dùng để phân loại trạng thái Sắp hết khi chụp ảnh kệ.\"\n  - region \"Notifications alt+T\" [ref=e1247]\n  - contentinfo\n    - button \"Open TanStack Router Devtools\" [ref=e1279]\n      - generic\n        - image\n        - image\n      - StaticText \"-\"\n      - StaticText \"TanStack Router\"\n  - button \"Open Tanstack query devtools\" [ref=e1280]\n    - image"
+  },
+  "error": null
+}

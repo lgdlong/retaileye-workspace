@@ -1,0 +1,56 @@
+﻿{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 17461799183016884555
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "http://localhost:5173/manager/tasks",
+    "refs": {
+      "e900": { "name": "", "role": "generic" },
+      "e901": { "name": "Notifications alt+T", "role": "region" },
+      "e902": { "name": "Giao việc", "role": "heading" },
+      "e903": { "name": "Thông báo", "role": "button" },
+      "e904": { "name": "+ Giao việc mới", "role": "button" },
+      "e905": { "name": "Danh sách việc đang mở (2)", "role": "heading" },
+      "e906": { "name": "Tổng quan", "role": "link" },
+      "e907": { "name": "Cảnh báo 4", "role": "link" },
+      "e908": { "name": "Phân tích kệ", "role": "link" },
+      "e909": { "name": "Ca & tuân thủ 1", "role": "link" },
+      "e910": { "name": "Giao việc", "role": "link" },
+      "e911": { "name": "Nhu cầu nhập hàng", "role": "link" },
+      "e912": { "name": "Planogram", "role": "link" },
+      "e913": { "name": "Lịch kiểm tra", "role": "link" },
+      "e914": { "name": "Tìm kiếm toàn cục", "role": "textbox" },
+      "e915": { "name": "Open TanStack Router Devtools", "role": "button" },
+      "e916": { "name": "Open Tanstack query devtools", "role": "button" },
+      "e917": { "name": "Kệ 3 (mát) · H2·C2 — Sting 330ml", "role": "cell" },
+      "e918": { "name": "Nguyễn Văn A", "role": "cell" },
+      "e919": { "name": "12/03 11:30", "role": "cell" },
+      "e920": { "name": "Gấp", "role": "cell" },
+      "e921": { "name": "Đang mở", "role": "cell" },
+      "e922": { "name": "Kệ 2 (khô) · H1·C3 — Number 1", "role": "cell" },
+      "e923": { "name": "Trần Thị B", "role": "cell" },
+      "e924": { "name": "12/03 15:00", "role": "cell" },
+      "e925": { "name": "Bình thường", "role": "cell" },
+      "e926": { "name": "Đang mở", "role": "cell" },
+      "e927": { "name": "Đối tượng", "role": "columnheader" },
+      "e928": { "name": "Nhân viên", "role": "columnheader" },
+      "e929": { "name": "Hạn hoàn thành", "role": "columnheader" },
+      "e930": { "name": "Ưu tiên", "role": "columnheader" },
+      "e931": { "name": "Trạng thái", "role": "columnheader" }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic [ref=e900] clickable [onclick]\n  - complementary \"Điều hướng chính\"\n    - StaticText \"RetailEye\"\n    - StaticText \"Store Manager · Circle K Q1\"\n    - navigation\n      - StaticText \"GIÁM SÁT & VẬN HÀNH\"\n      - link \"Tổng quan\" [ref=e906]\n        - StaticText \"Tổng quan\"\n      - link \"Cảnh báo 4\" [ref=e907]\n        - StaticText \"Cảnh báo\"\n        - StaticText \"4\"\n      - link \"Phân tích kệ\" [ref=e908]\n        - StaticText \"Phân tích kệ\"\n      - link \"Ca & tuân thủ 1\" [ref=e909]\n        - StaticText \"Ca & tuân thủ\"\n        - StaticText \"1\"\n      - link \"Giao việc\" [ref=e910]\n        - StaticText \"Giao việc\"\n      - StaticText \"KỆ & CẤU HÌNH\"\n      - link \"Nhu cầu nhập hàng\" [ref=e911]\n        - StaticText \"Nhu cầu nhập hàng\"\n      - link \"Planogram\" [ref=e912]\n        - StaticText \"Planogram\"\n      - link \"Lịch kiểm tra\" [ref=e913]\n        - StaticText \"Lịch kiểm tra\"\n    - StaticText \"Circle K Q1 · Ngày 12/03\"\n  - banner\n    - heading \"Giao việc\" [level=1, ref=e902]\n    - textbox \"Tìm kiếm toàn cục\" [ref=e914]\n    - button \"Thông báo\" [ref=e903]\n      - StaticText \"4\"\n    - StaticText \"A\"\n  - main\n    - StaticText \"Điều phối nhân viên châm hàng & kiểm tra lại kệ\"\n    - button \"+ Giao việc mới\" [ref=e904]\n    - heading \"Danh sách việc đang mở (2)\" [level=2, ref=e905]\n      - StaticText \"Danh sách việc đang mở (2)\"\n    - table\n      - rowgroup\n        - row\n          - columnheader \"Đối tượng\" [ref=e927]\n          - columnheader \"Nhân viên\" [ref=e928]\n          - columnheader \"Hạn hoàn thành\" [ref=e929]\n          - columnheader \"Ưu tiên\" [ref=e930]\n          - columnheader \"Trạng thái\" [ref=e931]\n      - row\n        - cell \"Kệ 3 (mát) · H2·C2 — Sting 330ml\" [ref=e917]\n          - strong\n            - StaticText \"Kệ 3 (mát) · H2·C2 — Sting 330ml\"\n        - cell \"Nguyễn Văn A\" [ref=e918]\n        - cell \"12/03 11:30\" [ref=e919]\n        - cell \"Gấp\" [ref=e920]\n        - cell \"Đang mở\" [ref=e921]\n      - row\n        - cell \"Kệ 2 (khô) · H1·C3 — Number 1\" [ref=e922]\n          - strong\n            - StaticText \"Kệ 2 (khô) · H1·C3 — Number 1\"\n        - cell \"Trần Thị B\" [ref=e923]\n        - cell \"12/03 15:00\" [ref=e924]\n        - cell \"Bình thường\" [ref=e925]\n        - cell \"Đang mở\" [ref=e926]\n  - region \"Notifications alt+T\" [ref=e901]\n  - contentinfo\n    - button \"Open TanStack Router Devtools\" [ref=e915]\n      - generic\n        - image\n        - image\n      - StaticText \"-\"\n      - StaticText \"TanStack Router\"\n  - button \"Open Tanstack query devtools\" [ref=e916]\n    - image"
+  },
+  "error": null
+}

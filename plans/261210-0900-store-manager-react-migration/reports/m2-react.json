@@ -1,0 +1,73 @@
+﻿{
+  "success": true,
+  "data": {
+    "lifecycle": {
+      "effectiveLaunch": {
+        "browserLaunched": true,
+        "engine": "chrome",
+        "launchHash": 17461799183016884555
+      },
+      "launched": false,
+      "relaunchedBrowser": false,
+      "restartedBackground": false,
+      "restoreStatus": "not_configured",
+      "reused": true,
+      "saveStatus": "not_attempted"
+    },
+    "origin": "http://localhost:5173/manager/alerts",
+    "refs": {
+      "e563": { "name": "", "role": "generic" },
+      "e564": { "name": "Notifications alt+T", "role": "region" },
+      "e565": { "name": "Cảnh báo", "role": "heading" },
+      "e566": { "name": "Thông báo", "role": "button" },
+      "e567": { "name": "Tất cả (5)", "role": "button" },
+      "e568": { "name": "Trống (2)", "role": "button" },
+      "e569": { "name": "Sắp hết (2)", "role": "button" },
+      "e570": { "name": "Sai SKU (1)", "role": "button" },
+      "e571": { "name": "Chờ duyệt (4)", "role": "button" },
+      "e572": { "name": "Tìm cảnh báo", "role": "textbox" },
+      "e573": { "name": "Chọn phiên bản Planogram", "role": "combobox" },
+      "e574": { "name": "Danh sách cảnh báo (5)", "role": "heading" },
+      "e575": { "name": "Tổng quan", "role": "link" },
+      "e576": { "name": "Cảnh báo 4", "role": "link" },
+      "e577": { "name": "Phân tích kệ", "role": "link" },
+      "e578": { "name": "Ca & tuân thủ 1", "role": "link" },
+      "e579": { "name": "Giao việc", "role": "link" },
+      "e580": { "name": "Nhu cầu nhập hàng", "role": "link" },
+      "e581": { "name": "Planogram", "role": "link" },
+      "e582": { "name": "Lịch kiểm tra", "role": "link" },
+      "e583": { "name": "Tìm kiếm toàn cục", "role": "textbox" },
+      "e584": { "name": "", "role": "generic" },
+      "e585": {
+        "name": "Kệ 3 (mát) H2·C2 · 09:12 Sting 330ml Trống 72% Chờ duyệt",
+        "role": "button"
+      },
+      "e586": {
+        "name": "Kệ 2 (khô) H1·C3 · 08:55 Number 1 Sắp hết 64% Chờ duyệt",
+        "role": "button"
+      },
+      "e587": { "name": "Kệ 1 (mát) H3·C1 · 08:40 Revive Sai SKU 61% Chờ duyệt", "role": "button" },
+      "e588": {
+        "name": "Kệ 2 (khô) H2·C4 · 08:15 Aquafina 500ml Trống 78% Chờ duyệt",
+        "role": "button"
+      },
+      "e589": {
+        "name": "Kệ 1 (mát) H1·C2 · 07:30 Sting 330ml Sắp hết 94% Đã xác nhận",
+        "role": "button"
+      },
+      "e590": { "name": "Xác nhận", "role": "button" },
+      "e591": { "name": "Bỏ qua", "role": "button" },
+      "e592": { "name": "Giao việc", "role": "button" },
+      "e593": { "name": "Open TanStack Router Devtools", "role": "button" },
+      "e594": { "name": "Open Tanstack query devtools", "role": "button" },
+      "e595": { "name": "Vị trí", "role": "columnheader" },
+      "e596": { "name": "SKU", "role": "columnheader" },
+      "e597": { "name": "Loại lỗi", "role": "columnheader" },
+      "e598": { "name": "Tin cậy", "role": "columnheader" },
+      "e599": { "name": "Duyệt", "role": "columnheader" }
+    },
+    "removedRefs": [],
+    "snapshot": "- generic [ref=e563] clickable [onclick]\n  - complementary \"Điều hướng chính\"\n    - StaticText \"RetailEye\"\n    - StaticText \"Store Manager · Circle K Q1\"\n    - navigation\n      - StaticText \"GIÁM SÁT & VẬN HÀNH\"\n      - link \"Tổng quan\" [ref=e575]\n        - StaticText \"Tổng quan\"\n      - link \"Cảnh báo 4\" [ref=e576]\n        - StaticText \"Cảnh báo\"\n        - StaticText \"4\"\n      - link \"Phân tích kệ\" [ref=e577]\n        - StaticText \"Phân tích kệ\"\n      - link \"Ca & tuân thủ 1\" [ref=e578]\n        - StaticText \"Ca & tuân thủ\"\n        - StaticText \"1\"\n      - link \"Giao việc\" [ref=e579]\n        - StaticText \"Giao việc\"\n      - StaticText \"KỆ & CẤU HÌNH\"\n      - link \"Nhu cầu nhập hàng\" [ref=e580]\n        - StaticText \"Nhu cầu nhập hàng\"\n      - link \"Planogram\" [ref=e581]\n        - StaticText \"Planogram\"\n      - link \"Lịch kiểm tra\" [ref=e582]\n        - StaticText \"Lịch kiểm tra\"\n    - StaticText \"Circle K Q1 · Ngày 12/03\"\n  - banner\n    - heading \"Cảnh báo\" [level=1, ref=e565]\n    - textbox \"Tìm kiếm toàn cục\" [ref=e583]\n    - button \"Thông báo\" [ref=e566]\n      - StaticText \"4\"\n    - StaticText \"A\"\n  - main\n    - button \"Tất cả (5)\" [ref=e567]\n      - StaticText \"Tất cả\"\n      - StaticText \"(\"\n      - StaticText \"5\"\n      - StaticText \")\"\n    - button \"Trống (2)\" [ref=e568]\n      - StaticText \"Trống\"\n      - StaticText \"(\"\n      - StaticText \"2\"\n      - StaticText \")\"\n    - button \"Sắp hết (2)\" [ref=e569]\n      - StaticText \"Sắp hết\"\n      - StaticText \"(\"\n      - StaticText \"2\"\n      - StaticText \")\"\n    - button \"Sai SKU (1)\" [ref=e570]\n      - StaticText \"Sai SKU\"\n      - StaticText \"(\"\n      - StaticText \"1\"\n      - StaticText \")\"\n    - button \"Chờ duyệt (4)\" [ref=e571]\n      - StaticText \"Chờ duyệt\"\n      - StaticText \"(\"\n      - StaticText \"4\"\n      - StaticText \")\"\n    - textbox \"Tìm cảnh báo\" [ref=e572]\n    - combobox \"Chọn phiên bản Planogram\" [expanded=false, ref=e573]: Planogram v3 (12/03)\n      - generic [ref=e584] clickable [onclick]\n        - StaticText \"Planogram v3 (12/03)\"\n    - heading \"Danh sách cảnh báo (5)\" [level=2, ref=e574]\n      - StaticText \"Danh sách cảnh báo (5)\"\n    - table\n      - rowgroup\n        - row\n          - columnheader \"Vị trí\" [ref=e595]\n          - columnheader \"SKU\" [ref=e596]\n          - columnheader \"Loại lỗi\" [ref=e597]\n          - columnheader \"Tin cậy\" [ref=e598]\n          - columnheader \"Duyệt\" [ref=e599]\n      - button \"Kệ 3 (mát) H2·C2 · 09:12 Sting 330ml Trống 72% Chờ duyệt\" [ref=e585]\n        - generic\n          - strong\n            - StaticText \"Kệ 3 (mát)\"\n          - LineBreak \"\\n\"\n          - StaticText \"H2·C2 · 09:12\"\n        - StaticText \"Sting 330ml\"\n        - StaticText \"Trống\"\n        - generic\n          - StaticText \"72%\"\n        - StaticText \"Chờ duyệt\"\n      - button \"Kệ 2 (khô) H1·C3 · 08:55 Number 1 Sắp hết 64% Chờ duyệt\" [ref=e586]\n        - generic\n          - strong\n            - StaticText \"Kệ 2 (khô)\"\n          - LineBreak \"\\n\"\n          - StaticText \"H1·C3 · 08:55\"\n        - StaticText \"Number 1\"\n        - StaticText \"Sắp hết\"\n        - generic\n          - StaticText \"64%\"\n        - StaticText \"Chờ duyệt\"\n      - button \"Kệ 1 (mát) H3·C1 · 08:40 Revive Sai SKU 61% Chờ duyệt\" [ref=e587]\n        - generic\n          - strong\n            - StaticText \"Kệ 1 (mát)\"\n          - LineBreak \"\\n\"\n          - StaticText \"H3·C1 · 08:40\"\n        - StaticText \"Revive\"\n        - StaticText \"Sai SKU\"\n        - generic\n          - StaticText \"61%\"\n        - StaticText \"Chờ duyệt\"\n      - button \"Kệ 2 (khô) H2·C4 · 08:15 Aquafina 500ml Trống 78% Chờ duyệt\" [ref=e588]\n        - generic\n          - strong\n            - StaticText \"Kệ 2 (khô)\"\n          - LineBreak \"\\n\"\n          - StaticText \"H2·C4 · 08:15\"\n        - StaticText \"Aquafina 500ml\"\n        - StaticText \"Trống\"\n        - generic\n          - StaticText \"78%\"\n        - StaticText \"Chờ duyệt\"\n      - button \"Kệ 1 (mát) H1·C2 · 07:30 Sting 330ml Sắp hết 94% Đã xác nhận\" [ref=e589]\n        - generic\n          - strong\n            - StaticText \"Kệ 1 (mát)\"\n          - LineBreak \"\\n\"\n          - StaticText \"H1·C2 · 07:30\"\n        - StaticText \"Sting 330ml\"\n        - StaticText \"Sắp hết\"\n        - generic\n          - StaticText \"94%\"\n        - StaticText \"Đã xác nhận\"\n    - complementary \"Chi tiết cảnh báo\"\n      - strong\n        - StaticText \"Kệ 3 (mát) · H2·C2\"\n      - StaticText \"Trống\"\n      - StaticText \"Ảnh chụp lúc \"\n      - StaticText \"09:12\"\n      - StaticText \" · 12/03\"\n      - StaticText \"Planogram \"\n      - StaticText \"v3\"\n      - StaticText \"H1·C1\"\n      - StaticText \"Đạt\"\n      - StaticText \"H1·C2\"\n      - StaticText \"Đạt\"\n      - StaticText \"H1·C3\"\n      - StaticText \"Đạt\"\n      - StaticText \"H1·C4\"\n      - StaticText \"Đạt\"\n      - StaticText \"H2·C1\"\n      - StaticText \"Đạt\"\n      - strong\n        - StaticText \"H2·C2\"\n      - StaticText \"Trống\"\n      - StaticText \"H2·C3\"\n      - StaticText \"Đạt\"\n      - StaticText \"H2·C4\"\n      - StaticText \"Đạt\"\n      - StaticText \"H3·C1\"\n      - StaticText \"Đạt\"\n      - StaticText \"H3·C2\"\n      - StaticText \"Đạt\"\n      - StaticText \"H3·C3\"\n      - StaticText \"Đạt\"\n      - StaticText \"H3·C4\"\n      - StaticText \"Đạt\"\n      - StaticText \"SKU dự kiến\"\n      - StaticText \"Sting 330ml\"\n      - StaticText \"Số lượng hiện tại / chuẩn\"\n      - StaticText \"0/4\"\n      - StaticText \"Ghi chú AI\"\n      - StaticText \"Ô trống hoàn toàn, cần châm thêm từ kho sau.\"\n      - StaticText \"Độ tin cậy AI\"\n      - StaticText \"72\"\n      - StaticText \"%\"\n      - button \"Xác nhận\" [ref=e590]\n      - button \"Bỏ qua\" [ref=e591]\n      - button \"Giao việc\" [ref=e592]\n  - region \"Notifications alt+T\" [ref=e564]\n  - contentinfo\n    - button \"Open TanStack Router Devtools\" [ref=e593]\n      - generic\n        - image\n        - image\n      - StaticText \"-\"\n      - StaticText \"TanStack Router\"\n  - button \"Open Tanstack query devtools\" [ref=e594]\n    - image"
+  },
+  "error": null
+}
