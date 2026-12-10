@@ -6,6 +6,7 @@ import { useAlertsQuery, useShelfCellsQuery } from "../api/use-staff-queries"
 import type { StaffAlertsSearch } from "@/lib/route-search"
 import { BackroomSheet } from "./backroom-sheet"
 import { ShelfGrid } from "./shelf-grid"
+import { staffButton } from "./staff-button"
 
 export type StaffAlertsPageProps = StaffAlertsSearch
 
@@ -162,14 +163,14 @@ export function StaffAlertsPage({
                 },
               })
             }}
-            className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+            className={staffButton()}
           >
             Châm ngay
           </button>
           <button
             type="button"
             onClick={() => setBackroomSku(selectedAlert.sku)}
-            className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+            className={staffButton({ variant: "secondary" })}
           >
             Báo hết kho
           </button>
@@ -221,7 +222,7 @@ export function StaffAlertsPage({
             }}
             placeholder="Tìm theo kệ hoặc SKU..."
             aria-label="Tìm theo kệ hoặc SKU"
-            className="h-8 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#94989B] focus:border-primary"
+            className="h-8 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#94989B] focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
           />
         </div>
       ) : null}
@@ -238,7 +239,7 @@ export function StaffAlertsPage({
             })
           }}
           className={cn(
-            "-mb-px cursor-pointer border-b-2 bg-transparent py-2 text-[13.2px] font-medium whitespace-nowrap transition-colors",
+            "-mb-px cursor-pointer border-b-2 bg-transparent py-2 text-[13.2px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             view === "pending"
               ? "border-primary text-white"
               : "border-transparent text-[#94989B] hover:text-foreground",
@@ -257,7 +258,7 @@ export function StaffAlertsPage({
             })
           }}
           className={cn(
-            "-mb-px cursor-pointer border-b-2 bg-transparent py-2 text-[13.2px] font-medium whitespace-nowrap transition-colors",
+            "-mb-px cursor-pointer border-b-2 bg-transparent py-2 text-[13.2px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             view === "done"
               ? "border-primary text-white"
               : "border-transparent text-[#94989B] hover:text-foreground",
@@ -286,7 +287,7 @@ export function StaffAlertsPage({
                 })
               }}
               className={cn(
-                "cursor-pointer rounded-full border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors",
+                "inline-flex h-8 cursor-pointer items-center rounded-full border px-2.5 text-[11.5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 active
                   ? "border-primary bg-primary/16 text-white"
                   : "border-border bg-card text-foreground hover:border-[#94989B]",

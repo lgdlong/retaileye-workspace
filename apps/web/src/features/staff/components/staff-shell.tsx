@@ -22,6 +22,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
 import { useAlertsQuery, useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
+import { staffButton } from "./staff-button"
 
 interface StaffSearchState {
   shelf?: string
@@ -274,7 +275,7 @@ export function StaffShell() {
                 <button
                   type="button"
                   onClick={() => setGuardDismissed(true)}
-                  className="inline-flex w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+                  className={staffButton({ className: "w-full" })}
                 >
                   {STAFF_UI.desktopGuard.continueLabel}
                 </button>
@@ -307,7 +308,7 @@ export function StaffShell() {
           <button
             type="button"
             onClick={() => setBellOpen(false)}
-            className="inline-flex w-full items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+            className={staffButton({ variant: "secondary", className: "w-full" })}
           >
             Đóng
           </button>
@@ -330,15 +331,11 @@ export function StaffShell() {
                 setAvatarOpen(false)
                 toast(STAFF_UI.toasts.logoutDemo)
               }}
-              className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+              className={staffButton({ variant: "secondary" })}
             >
               Đăng xuất
             </button>
-            <button
-              type="button"
-              onClick={() => setAvatarOpen(false)}
-              className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
-            >
+            <button type="button" onClick={() => setAvatarOpen(false)} className={staffButton()}>
               Đóng
             </button>
           </div>

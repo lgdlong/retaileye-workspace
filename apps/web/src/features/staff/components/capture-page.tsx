@@ -16,6 +16,7 @@ import { useCaptureShelfMutation } from "../api/use-staff-mutations"
 import { useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
 import { useCamera } from "../hooks/use-camera"
 import { CameraPreview } from "./camera-preview"
+import { staffButton } from "./staff-button"
 
 export interface StaffCapturePageProps {
   shelf?: string
@@ -251,7 +252,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
               setShelfPicked(true)
               setStep("camera")
             }}
-            className="h-10 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none focus:border-primary"
+            className="h-10 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
           >
             <option value="">Chọn kệ trong danh sách…</option>
             {shelves.map((s) => (
@@ -264,7 +265,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
           <button
             type="button"
             onClick={openManualSheet}
-            className="inline-flex h-10 w-full items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className={staffButton({ variant: "secondary", className: "w-full" })}
           >
             Nhập mã kệ
           </button>
@@ -276,7 +277,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
               setStep("camera")
               toast(STAFF_UI.toasts.qrRecognized(selectedShelf.id))
             }}
-            className="inline-flex h-10 w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className={staffButton({ className: "w-full" })}
           >
             Giả lập quét được
           </button>
@@ -326,7 +327,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
             <button
               type="button"
               onClick={() => setPickOtherOpen(true)}
-              className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+              className={staffButton({ variant: "secondary", size: "sm" })}
             >
               Chọn kệ khác
             </button>
@@ -343,7 +344,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
             <button
               type="button"
               onClick={() => setStep("qr")}
-              className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+              className={staffButton({ variant: "secondary", size: "sm" })}
             >
               Quét lại QR
             </button>
@@ -364,7 +365,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
             placeholder="Ví dụ: Kệ 3"
-            className="h-8 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none focus:border-primary"
+            className="h-8 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
           />
 
           <div className="flex gap-1.5 overflow-x-auto pb-0.5">
@@ -381,17 +382,13 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleConfirmManual}
-              className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
-            >
+            <button type="button" onClick={handleConfirmManual} className={staffButton()}>
               Xác nhận
             </button>
             <button
               type="button"
               onClick={() => setManualOpen(false)}
-              className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+              className={staffButton({ variant: "secondary" })}
             >
               Hủy
             </button>
@@ -418,7 +415,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
                   setSelectedShelf(s)
                   setPickOtherOpen(false)
                 }}
-                className="inline-flex w-full items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+                className={staffButton({ variant: "secondary", className: "w-full" })}
               >
                 {s.label}
               </button>
@@ -428,7 +425,7 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
           <button
             type="button"
             onClick={() => setPickOtherOpen(false)}
-            className="inline-flex w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+            className={staffButton({ className: "w-full" })}
           >
             Đóng
           </button>

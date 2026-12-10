@@ -13,6 +13,7 @@ import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
 import { useShelfCellsQuery } from "../api/use-staff-queries"
 import { BackroomSheet } from "./backroom-sheet"
 import { ShelfGrid } from "./shelf-grid"
+import { staffButton } from "./staff-button"
 
 export interface StaffAnalysisPageProps {
   shelf?: string
@@ -62,7 +63,7 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
           return (
             <span
               key={statusKey}
-              className="inline-flex items-center gap-[5px] rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground"
+              className="inline-flex items-center gap-[5px] text-[11px] font-medium text-foreground"
             >
               <span
                 className="h-2 w-2 rounded-full"
@@ -96,7 +97,7 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
                   search: { mode: "qr", free: true },
                 })
               }}
-              className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+              className={staffButton({ size: "sm" })}
             >
               Chụp kệ tiếp
             </button>
@@ -115,7 +116,7 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
                   search: { shelf: shelfId, mode: "camera" },
                 })
               }}
-              className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+              className={staffButton({ size: "sm" })}
             >
               Chụp lại kệ
             </button>
@@ -154,14 +155,14 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
                           search: { shelf: shelfId, queue: item.pos, back: "s3" },
                         })
                       }}
-                      className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+                      className={staffButton({ variant: "secondary", size: "sm" })}
                     >
                       Châm
                     </button>
                     <button
                       type="button"
                       onClick={() => setBackroomSku(item.sku)}
-                      className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+                      className={staffButton({ variant: "secondary", size: "sm" })}
                     >
                       Hết kho
                     </button>
@@ -181,7 +182,7 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
                   search: { shelf: shelfId, queue, back: "s3" },
                 })
               }}
-              className="inline-flex w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+              className={staffButton({ className: "w-full" })}
             >
               Châm tất cả
             </button>
@@ -246,7 +247,7 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
                         search: { shelf: shelfId, queue: pos, back: "s3" },
                       })
                     }}
-                    className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+                    className={staffButton()}
                   >
                     Châm ô này
                   </button>
@@ -254,7 +255,7 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
                 <button
                   type="button"
                   onClick={() => setSelectedCell(null)}
-                  className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+                  className={staffButton({ variant: "secondary" })}
                 >
                   Đóng
                 </button>

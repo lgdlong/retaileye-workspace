@@ -35,6 +35,12 @@ export const staffTasksSearchSchema = z.object({
   filter: z.enum(["all", "empty", "wrong", "pending_approval"]).optional().catch(undefined),
   q: z.string().optional().catch(undefined),
   alert: z.string().optional().catch(undefined),
+  // Bộ nút "Mô phỏng:" chỉ hiện khi mở ?demo=1, tránh rò scaffolding vào buổi demo.
+  // Router JSON-parse value trong query: `?demo=1` có thể đến dưới dạng number 1.
+  demo: z
+    .union([z.literal(1), z.literal("1"), z.literal(true)])
+    .optional()
+    .catch(undefined),
 })
 
 export type StaffCaptureSearch = z.infer<typeof staffCaptureSearchSchema>

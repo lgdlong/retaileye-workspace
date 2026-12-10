@@ -10,6 +10,7 @@ import { useCamera } from "../hooks/use-camera"
 import type { StaffTasksSearch } from "@/lib/route-search"
 import { BackroomSheet } from "./backroom-sheet"
 import { CameraPreview } from "./camera-preview"
+import { staffButton } from "./staff-button"
 
 export type StaffTasksPageProps = StaffTasksSearch
 
@@ -42,7 +43,7 @@ function S5GuideSvg({ pos }: { pos: string }) {
   )
 }
 
-export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTasksPageProps) {
+export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: StaffTasksPageProps) {
   const navigate = useNavigate()
   const { data: openTasksData } = useOpenTasksQuery()
 
@@ -199,34 +200,36 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
       <button
         type="button"
         onClick={() => setAfterCameraOpen(true)}
-        className="inline-flex h-10 w-full items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className={staffButton({ className: "w-full" })}
       >
         Chụp after-photo
       </button>
 
-      <div className="flex flex-wrap justify-center gap-2">
-        <button
-          type="button"
-          onClick={() => triggerAnalyze("pass")}
-          className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
-        >
-          Mô phỏng: Đạt
-        </button>
-        <button
-          type="button"
-          onClick={() => triggerAnalyze("fail")}
-          className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
-        >
-          Mô phỏng: Chưa đạt
-        </button>
-        <button
-          type="button"
-          onClick={() => triggerAnalyze("unread")}
-          className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
-        >
-          Mô phỏng: Không đọc được
-        </button>
-      </div>
+      {demo !== undefined ? (
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => triggerAnalyze("pass")}
+            className={staffButton({ variant: "secondary", size: "sm" })}
+          >
+            Mô phỏng: Đạt
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerAnalyze("fail")}
+            className={staffButton({ variant: "secondary", size: "sm" })}
+          >
+            Mô phỏng: Chưa đạt
+          </button>
+          <button
+            type="button"
+            onClick={() => triggerAnalyze("unread")}
+            className={staffButton({ variant: "secondary", size: "sm" })}
+          >
+            Mô phỏng: Không đọc được
+          </button>
+        </div>
+      ) : null}
 
       {resultMode === "pass" ? (
         hasNextInQueue ? (
@@ -252,7 +255,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
                     toast(`Đã chuyển sang ô ${nextPos} · ${nextCell?.sku ?? ""}`)
                   }
                 }}
-                className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+                className={staffButton({ size: "sm" })}
               >
                 Ô tiếp theo ({currentIndex + 2}/{queueList.length})
               </button>
@@ -278,7 +281,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
                     void navigate({ to: "/staff/alerts", search: {} })
                   }
                 }}
-                className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
+                className={staffButton({ size: "sm" })}
               >
                 Về kệ
               </button>
@@ -303,7 +306,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
                 setResultMode(null)
                 setAfterCameraOpen(true)
               }}
-              className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+              className={staffButton({ variant: "secondary", size: "sm" })}
             >
               Chụp lại
             </button>
@@ -325,7 +328,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
                 setResultMode(null)
                 setAfterCameraOpen(true)
               }}
-              className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-2.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+              className={staffButton({ variant: "secondary", size: "sm" })}
             >
               Chụp lại
             </button>
@@ -336,7 +339,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0 }: StaffTask
       <button
         type="button"
         onClick={() => setBackroomOpen(true)}
-        className="inline-flex h-10 w-full items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className={staffButton({ variant: "secondary", className: "w-full" })}
       >
         Báo hết kho sau
       </button>

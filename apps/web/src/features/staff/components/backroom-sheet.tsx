@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/bottom-sheet"
 import { STAFF_UI } from "@/mock-data/staff/ui"
 import { useSubmitBackroomMutation } from "../api/use-staff-mutations"
+import { staffButton } from "./staff-button"
 
 export interface BackroomSheetProps {
   open: boolean
@@ -80,21 +81,17 @@ export function BackroomSheet({ open, onOpenChange, sku }: BackroomSheetProps) {
           onChange={(e) => setNote(e.target.value)}
           placeholder="Ghi chú thêm (tùy chọn)..."
           rows={3}
-          className="w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-2 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#94989B] focus:border-primary"
+          className="w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-2 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#94989B] focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
         />
 
         <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={handleSend}
-            className="inline-flex items-center justify-center rounded-[3.2px] bg-primary-fill px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-white transition-colors hover:bg-primary-fill-hover"
-          >
+          <button type="button" onClick={handleSend} className={staffButton()}>
             Gửi
           </button>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="inline-flex items-center justify-center rounded-[3.2px] border border-border bg-secondary px-4 py-2 text-[13.2px] font-medium whitespace-nowrap text-foreground transition-colors hover:border-[#94989B] hover:text-white"
+            className={staffButton({ variant: "secondary" })}
           >
             Hủy
           </button>
