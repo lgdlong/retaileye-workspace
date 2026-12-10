@@ -28,10 +28,11 @@ export function QualityPage() {
   const { data } = useChainQualityQuery()
   const markMismatch = useMarkMismatchMutation()
 
-  const threshold = data?.targets.dismissal ?? 15
-  const stores = data?.stores ?? []
-  const summary = data?.crossCheckSummary ?? { total: 12, mismatch: 3, match: 9 }
-  const photos = data?.crossCheckPhotos ?? []
+  const threshold = data.targets.dismissal
+  const stores = data.stores
+  const summary = data.crossCheckSummary
+  const photos = data.crossCheckPhotos
+  const ui = data.ui
 
   const overThresholdStores = stores.filter((st) => st.dismissal > threshold)
   const overHeaderLabel =
@@ -195,7 +196,7 @@ export function QualityPage() {
 
         <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-            <h2 className="m-0 text-[13.2px] font-medium text-white">Điểm tin cậy 3 cửa hàng</h2>
+            <h2 className="m-0 text-[13.2px] font-medium text-white">{ui.trustHeading}</h2>
             <span className="text-[11px] text-[#94989B]">Thang 0–100</span>
           </div>
           <div className="flex flex-col gap-4 p-5">

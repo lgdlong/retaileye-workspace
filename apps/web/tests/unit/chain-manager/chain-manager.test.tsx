@@ -90,7 +90,7 @@ describe("chain-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderChainRoute("/chain/spot-audit")
 
-    expect(await screen.findByText("2 lượt")).toBeInTheDocument()
+    expect(await screen.findByText("9 lượt")).toBeInTheDocument()
 
     // Uncheck the 2 default selected stores (Q1 & Thủ Đức)
     const checkboxes = screen.getAllByRole("checkbox")
@@ -102,7 +102,7 @@ describe("chain-manager pages (deterministic)", () => {
 
     await user.click(screen.getByRole("button", { name: "Gửi kiểm tra đột xuất" }))
     expect(await screen.findByText("Vui lòng chọn ít nhất 1 cửa hàng.")).toBeInTheDocument()
-    expect(screen.getByText("2 lượt")).toBeInTheDocument()
+    expect(screen.getByText("9 lượt")).toBeInTheDocument()
 
     // Select 2 stores and submit
     const [firstCb, , thirdCb] = checkboxes
@@ -113,7 +113,7 @@ describe("chain-manager pages (deterministic)", () => {
     await user.click(screen.getByRole("button", { name: "Gửi kiểm tra đột xuất" }))
 
     await waitFor(() => {
-      expect(screen.getByText("4 lượt")).toBeInTheDocument()
+      expect(screen.getByText("11 lượt")).toBeInTheDocument()
       expect(screen.getAllByText("Mới gửi")).toHaveLength(2)
     })
   })
@@ -123,8 +123,8 @@ describe("chain-manager pages (deterministic)", () => {
     renderChainRoute("/chain/quality")
 
     const markBtns = await screen.findAllByRole("button", { name: "Đánh dấu lệch" })
-    expect(markBtns).toHaveLength(3)
-    expect(screen.getByText("9 ảnh khớp")).toBeInTheDocument()
+    expect(markBtns).toHaveLength(6)
+    expect(screen.getByText("6 ảnh khớp")).toBeInTheDocument()
     expect(screen.getByText("3 ảnh lệch")).toBeInTheDocument()
 
     const firstMarkBtn = markBtns[0]
@@ -132,7 +132,7 @@ describe("chain-manager pages (deterministic)", () => {
     await user.click(firstMarkBtn!)
 
     await waitFor(() => {
-      expect(screen.getByText("8 ảnh khớp")).toBeInTheDocument()
+      expect(screen.getByText("5 ảnh khớp")).toBeInTheDocument()
       expect(screen.getByText("4 ảnh lệch")).toBeInTheDocument()
       const rows = screen.getAllByRole("row")
       const updatedRow = rows.find((r) => within(r).queryByText("Kệ 3 (mát) · H2·C2"))

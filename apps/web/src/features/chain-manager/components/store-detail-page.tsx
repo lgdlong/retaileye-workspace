@@ -62,14 +62,15 @@ export function StoreDetailPage() {
     select: (s) => s.location.search as ChainSearchParams,
   })
 
-  const [selectedShelfName, setSelectedShelfName] = useState("Kệ 3 (mát)")
-  const [selectedSlotCode, setSelectedSlotCode] = useState("H2·C2")
+  const ui = data.ui
+  const [selectedShelfName, setSelectedShelfName] = useState(ui.defaultShelfName)
+  const [selectedSlotCode, setSelectedSlotCode] = useState(ui.defaultSlotCode)
 
-  const stores = data?.stores ?? []
-  const targets = data?.targets ?? { osa: 90, coverage: 85, dismissal: 15, missedPerWeek: 1 }
+  const stores = data.stores
+  const targets = data.targets
 
   const activeStoreId =
-    search.store ?? (search.scope && search.scope !== "all" ? search.scope : "ck-q1")
+    search.store ?? (search.scope && search.scope !== "all" ? search.scope : ui.defaultStoreId)
   const store = stores.find((s) => s.id === activeStoreId) ?? stores[0]
 
   if (!store) return null
@@ -111,7 +112,7 @@ export function StoreDetailPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="text-[11px] text-[#94989B]">
             <Link to="/chain/compare" className="text-info hover:underline">
-              Chuỗi Circle K
+              Chuỗi {ui.brand}
             </Link>{" "}
             › {store.name} › {shelf.name}
           </span>
@@ -304,7 +305,9 @@ export function StoreDetailPage() {
 
           <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-background p-3">
             <div className="flex justify-between text-[11px] text-[#94989B]">
-              <span>Ảnh chụp {selectedSlot.time} · 12/03</span>
+              <span>
+                Ảnh chụp {selectedSlot.time} · {ui.todayLabel}
+              </span>
               <span>{store.name}</span>
             </div>
             <div className="grid grid-cols-4 gap-1.5">

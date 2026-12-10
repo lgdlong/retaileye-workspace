@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useChainShellQuery } from "../api/use-chain-queries"
 import type { ChainSearchParams } from "../lib/search"
 
 const CHAIN_ROUTE_TITLES: ReadonlyArray<readonly [string, string]> = [
@@ -42,6 +43,9 @@ export function ChainShell() {
     }),
   })
 
+  const { data } = useChainShellQuery()
+  const ui = data.ui
+
   const scope: ChainScope = search.scope ?? "all"
   const query = search.q ?? ""
 
@@ -62,18 +66,18 @@ export function ChainShell() {
             to: "/chain/spot-audit",
             label: "Kiểm tra đột xuất",
             icon: ClockCounterClockwise,
-            badge: { text: 2, variant: "info" },
+            badge: { text: ui.pendingAuditCount, variant: "info" },
           },
           {
             to: "/chain/quality",
             label: "Kiểm soát chất lượng",
             icon: ShieldCheck,
-            badge: { text: 1, variant: "warning" },
+            badge: { text: ui.overThresholdCount, variant: "warning" },
           },
         ],
       },
     ],
-    [],
+    [ui.pendingAuditCount, ui.overThresholdCount],
   )
 
   const handleScopeChange = (nextScope: string) => {
@@ -104,7 +108,7 @@ export function ChainShell() {
     <DashboardShell
       brandSubtitle="Chain Manager"
       groups={navGroups}
-      footerText="Circle K · 3 cửa hàng · 12/03"
+      footerText={ui.footerLabel}
       topbarTitle={resolveChainTitle(pathname)}
       leadingControl={
         <Select value={scope} onValueChange={handleScopeChange}>
@@ -116,10 +120,11 @@ export function ChainShell() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Circle K (3 cửa hàng)</SelectItem>
-            <SelectItem value="ck-q1">Circle K Q1</SelectItem>
-            <SelectItem value="ck-q3">Circle K Q3</SelectItem>
-            <SelectItem value="ck-td">Circle K Thủ Đức</SelectItem>
+            {ui.scopeOptions.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       }
@@ -131,15 +136,13 @@ export function ChainShell() {
       }}
       bell={{
         title: "Thông báo kiểm soát",
-        badgeCount: 3,
+        badgeCount: ui.pendingAuditCount,
         onClick: () => {
-          toast(
-            "Circle K Thủ Đức có tỷ lệ bác bỏ 22% (vượt ngưỡng 15%) và 2 đợt kiểm tra đột xuất đang theo dõi.",
-          )
+          toast(ui.alertMessage)
         },
       }}
-      userTitle="Quản lý chuỗi — Circle K"
-      userInitial="C"
+      userTitle={ui.userTitle}
+      userInitial={ui.userInitial}
     />
   )
 }

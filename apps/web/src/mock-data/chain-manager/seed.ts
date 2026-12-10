@@ -277,6 +277,34 @@ export const INITIAL_TOP_SKUS: TopSku[] = [
     storesAffected: "1/3 cửa hàng",
     shelves: "Kệ 2 (khô)",
   },
+  {
+    skuCode: "89385030111",
+    name: "Trà Xanh Không Độ 500ml",
+    count: 8,
+    storesAffected: "3/3 cửa hàng",
+    shelves: "Kệ 1 (mát), Kệ 2 (khô)",
+  },
+  {
+    skuCode: "89385030118",
+    name: "Cà Phê Sữa Birdy 180ml",
+    count: 5,
+    storesAffected: "2/3 cửa hàng",
+    shelves: "Kệ 2 (khô)",
+  },
+  {
+    skuCode: "89385030125",
+    name: "Coca Cola 330ml",
+    count: 4,
+    storesAffected: "2/3 cửa hàng",
+    shelves: "Kệ 1 (mát), Kệ 3 (mát)",
+  },
+  {
+    skuCode: "89385030132",
+    name: "Snack Khoai Tây 90g",
+    count: 2,
+    storesAffected: "1/3 cửa hàng",
+    shelves: "Kệ 2 (khô)",
+  },
 ]
 
 export const INITIAL_RECURRING_ZONES: RecurringZone[] = [
@@ -291,6 +319,30 @@ export const INITIAL_RECURRING_ZONES: RecurringZone[] = [
     sku: "Number 1",
     total: 3,
     breakdown: "Circle K Q3 (2), Circle K Q1 (1)",
+  },
+  {
+    zone: "Kệ 1 (mát) · H2·C2",
+    sku: "Revive",
+    total: 4,
+    breakdown: "Circle K Thủ Đức (3), Circle K Q3 (1)",
+  },
+  {
+    zone: "Kệ 2 (khô) · H2·C4",
+    sku: "Aquafina 500ml",
+    total: 4,
+    breakdown: "Circle K Q1 (3), Circle K Q3 (1)",
+  },
+  {
+    zone: "Kệ 3 (mát) · H1·C1",
+    sku: "Sting 330ml",
+    total: 2,
+    breakdown: "Circle K Thủ Đức (2)",
+  },
+  {
+    zone: "Kệ 2 (khô) · H1·C3",
+    sku: "Number 1",
+    total: 2,
+    breakdown: "Circle K Q1 (1), Circle K Thủ Đức (1)",
   },
 ]
 
@@ -328,6 +380,69 @@ export const INITIAL_SPOT_AUDIT_HISTORY: SpotAudit[] = [
     status: "Đang chờ",
     badge: "badge-info",
   },
+  {
+    id: "sa-3",
+    store: "Circle K Q1",
+    shelf: "Kệ 2 (khô)",
+    timeSlot: "08:00–10:00",
+    deadline: "12/03 10:00",
+    status: "Đã chụp",
+    badge: "badge-success",
+  },
+  {
+    id: "sa-4",
+    store: "Circle K Q3",
+    shelf: "Kệ 3 (mát)",
+    timeSlot: "17:00–19:00",
+    deadline: "12/03 19:00",
+    status: "Đã chụp",
+    badge: "badge-success",
+  },
+  {
+    id: "sa-5",
+    store: "Circle K Thủ Đức",
+    shelf: "Kệ 2 (khô)",
+    timeSlot: "11:30–13:00",
+    deadline: "12/03 13:00",
+    status: "Đang chờ",
+    badge: "badge-warning",
+  },
+  {
+    id: "sa-6",
+    store: "Circle K Q1",
+    shelf: "Kệ 3 (mát)",
+    timeSlot: "14:00–16:00",
+    deadline: "12/03 16:00",
+    status: "Đã chụp",
+    badge: "badge-success",
+  },
+  {
+    id: "sa-7",
+    store: "Circle K Thủ Đức",
+    shelf: "Kệ 1 (mát)",
+    timeSlot: "09:00–11:00",
+    deadline: "12/03 11:00",
+    status: "Đã chụp",
+    badge: "badge-success",
+  },
+  {
+    id: "sa-8",
+    store: "Circle K Q3",
+    shelf: "Kệ 2 (khô)",
+    timeSlot: "18:00–20:00",
+    deadline: "12/03 20:00",
+    status: "Đang chờ",
+    badge: "badge-info",
+  },
+  {
+    id: "sa-9",
+    store: "Circle K Q1",
+    shelf: "Kệ 1 (mát)",
+    timeSlot: "10:00–12:00",
+    deadline: "12/03 12:00",
+    status: "Đã chụp",
+    badge: "badge-success",
+  },
 ]
 
 export const INITIAL_RANDOM_CONFIG: RandomConfig = {
@@ -339,9 +454,9 @@ export const INITIAL_RANDOM_CONFIG: RandomConfig = {
 }
 
 export const INITIAL_CROSS_CHECK_SUMMARY: CrossCheckSummary = {
-  total: 12,
+  total: 9,
   mismatch: 3,
-  match: 9,
+  match: 6,
 }
 
 export const INITIAL_CROSS_CHECK_PHOTOS: CrossCheckPhoto[] = [
@@ -389,5 +504,41 @@ export const INITIAL_CROSS_CHECK_PHOTOS: CrossCheckPhoto[] = [
     aiState: "Đủ",
     verdict: "Lệch",
     thumbPattern: ["ok", "ok", "ok", "warn", "ok", "err"],
+  },
+  {
+    id: "cc-6",
+    store: "Circle K Q1",
+    slot: "Kệ 2 (khô) · H2·C4",
+    sku: "Aquafina 500ml",
+    aiState: "Đủ",
+    verdict: "Khớp",
+    thumbPattern: ["ok", "err", "ok", "ok", "ok", "err"],
+  },
+  {
+    id: "cc-7",
+    store: "Circle K Q3",
+    slot: "Kệ 2 (khô) · H3·C3",
+    sku: "Aquafina 500ml",
+    aiState: "Sắp hết",
+    verdict: "Khớp",
+    thumbPattern: ["ok", "ok", "warn", "ok", "err", "ok"],
+  },
+  {
+    id: "cc-8",
+    store: "Circle K Thủ Đức",
+    slot: "Kệ 3 (mát) · H3·C3",
+    sku: "Revive",
+    aiState: "Đủ",
+    verdict: "Khớp",
+    thumbPattern: ["err", "ok", "ok", "ok", "warn", "ok"],
+  },
+  {
+    id: "cc-9",
+    store: "Circle K Q1",
+    slot: "Kệ 1 (mát) · H1·C2",
+    sku: "Sting 330ml",
+    aiState: "Trống",
+    verdict: "Lệch",
+    thumbPattern: ["ok", "ok", "err", "ok", "ok", "err"],
   },
 ]

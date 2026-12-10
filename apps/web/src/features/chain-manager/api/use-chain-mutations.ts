@@ -24,6 +24,7 @@ export function useSendSpotAuditMutation() {
     }) => chainManagerStore.sendSpotAudit(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: chainManagerKeys.spotAudit() })
+      void queryClient.invalidateQueries({ queryKey: chainManagerKeys.shell() })
     },
   })
 }

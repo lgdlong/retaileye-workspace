@@ -5,8 +5,6 @@ import { useChainShortageQuery } from "../api/use-chain-queries"
 import type { ChainSearchParams } from "../lib/search"
 import { ChainBadge } from "./chain-badge"
 
-const MAX_SHORTAGE_COUNT = 9
-
 const HEAT_LEVEL_CLASSES: Record<HeatCell["level"], string> = {
   0: "border-border-subtle bg-secondary text-[#94989B]",
   1: "border-info/35 bg-info/14 text-foreground",
@@ -20,9 +18,10 @@ export function ShortagePage() {
     select: (s) => s.location.search as ChainSearchParams,
   })
 
-  const topSkus = data?.topSkus ?? []
-  const recurringZones = data?.recurringZones ?? []
-  const topZoneHeat = data?.topZoneHeat ?? []
+  const topSkus = data.topSkus
+  const recurringZones = data.recurringZones
+  const topZoneHeat = data.topZoneHeat
+  const ui = data.ui
 
   const q = (search.q ?? "").trim().toLowerCase()
   const filteredSkus = topSkus.filter((item) => {
@@ -34,16 +33,18 @@ export function ShortagePage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <ChainBadge label="7 ngày qua (06/03 – 12/03)" variant="info" />
-          <span className="text-[11px] text-[#94989B]">Tổng hợp từ 3 cửa hàng Circle K</span>
+          <ChainBadge label={ui.rangeLabel} variant="info" />
+          <span className="text-[11px] text-[#94989B]">{ui.sourceLabel}</span>
         </div>
       </div>
 
       <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-          <h2 className="m-0 text-[13.2px] font-medium text-white">Top SKU thiếu (7 ngày)</h2>
+          <h2 className="m-0 text-[13.2px] font-medium text-white">
+            Top SKU thiếu ({ui.windowDays} ngày)
+          </h2>
           <span className="text-[11px] text-[#94989B]">
-            4 SKU trọng điểm · tỷ lệ theo số lần thiếu
+            {topSkus.length} SKU trọng điểm · tỷ lệ theo số lần thiếu
           </span>
         </div>
         <div className="overflow-x-auto">
@@ -76,7 +77,7 @@ export function ShortagePage() {
                 </tr>
               ) : (
                 filteredSkus.map((item) => {
-                  const pct = Math.round((item.count / MAX_SHORTAGE_COUNT) * 100)
+                  const pct = Math.round((item.count / ui.maxCount) * 100)
                   return (
                     <tr
                       key={item.skuCode}
@@ -151,9 +152,9 @@ export function ShortagePage() {
         <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
             <h2 className="m-0 text-[13.2px] font-medium text-white">
-              Bản đồ nhiệt 3x4 · Kệ 3 (mát)
+              Bản đồ nhiệt 3x4 · {ui.heatShelfLabel}
             </h2>
-            <ChainBadge label="Đỉnh: H2·C2 (5 lần)" variant="danger" />
+            <ChainBadge label={ui.heatPeakLabel} variant="danger" />
           </div>
           <div className="p-5">
             <div className="grid grid-cols-4 gap-2">

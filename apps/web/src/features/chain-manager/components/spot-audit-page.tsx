@@ -29,15 +29,6 @@ import { useChainSpotAuditQuery } from "../api/use-chain-queries"
 import type { ChainSearchParams } from "../lib/search"
 import { ChainBadge, type ChainBadgeVariant } from "./chain-badge"
 
-const SHELF_OPTIONS = ["Kệ 1 (mát)", "Kệ 2 (khô)", "Kệ 3 (mát)", "Tất cả kệ"] as const
-
-const TIME_SLOT_OPTIONS = [
-  "09:30–11:30",
-  "11:30–13:00 (Cao điểm)",
-  "14:00–16:00",
-  "17:00–19:00 (Cao điểm)",
-] as const
-
 function statusBadgeVariant(badge: string): ChainBadgeVariant {
   if (badge === "badge-info") return "info"
   if (badge === "badge-success") return "success"
@@ -59,21 +50,17 @@ export function SpotAuditPage() {
   })
   const activeTab: "send" | "config" = searchTab === "config" ? "config" : "send"
 
-  const stores = data?.stores ?? []
-  const history = data?.history ?? []
-  const randomConfig = data?.randomConfig ?? {
-    openHour: "06:00",
-    closeHour: "22:00",
-    peakWindows: ["11:30-13:00", "17:00-19:00"],
-    photosPerWeek: 6,
-    minDuration: 60,
-  }
+  const stores = data.stores
+  const history = data.history
+  const randomConfig = data.randomConfig
+  const ui = data.ui
+  const defaults = ui.defaults
 
   // Send tab state
-  const [selectedStores, setSelectedStores] = useState<string[]>(["ck-q1", "ck-td"])
-  const [shelf, setShelf] = useState<string>("Kệ 3 (mát)")
-  const [timeSlot, setTimeSlot] = useState<string>("14:00–16:00")
-  const [deadline, setDeadline] = useState<string>("2026-03-12T16:00")
+  const [selectedStores, setSelectedStores] = useState<string[]>(defaults.storeIds)
+  const [shelf, setShelf] = useState<string>(defaults.shelf)
+  const [timeSlot, setTimeSlot] = useState<string>(defaults.timeSlot)
+  const [deadline, setDeadline] = useState<string>(defaults.deadline)
   const [note, setNote] = useState<string>("")
 
   // Config tab state
@@ -84,7 +71,7 @@ export function SpotAuditPage() {
 
   // Add peak window modal
   const [addPeakOpen, setAddPeakOpen] = useState(false)
-  const [newPeakValue, setNewPeakValue] = useState("20:00-21:00")
+  const [newPeakValue, setNewPeakValue] = useState(defaults.peakWindow)
 
   useEffect(() => {
     setOpenHour(randomConfig.openHour)
@@ -121,7 +108,7 @@ export function SpotAuditPage() {
       toast.error("Vui lòng chọn ít nhất 1 cửa hàng.")
       return
     }
-    const deadlineIso = deadline || "2026-03-12T16:00"
+    const deadlineIso = deadline || defaults.deadline
     sendSpotAudit.mutate(
       {
         storeIds: selectedStores,
@@ -141,10 +128,10 @@ export function SpotAuditPage() {
     e.preventDefault()
     saveRandomConfig.mutate(
       {
-        openHour: openHour.trim() || "06:00",
-        closeHour: closeHour.trim() || "22:00",
-        photosPerWeek: Number.parseInt(photosPerWeek, 10) || 6,
-        minDuration: Number.parseInt(minDuration, 10) || 60,
+        openHour: openHour.trim() || randomConfig.openHour,
+        closeHour: closeHour.trim() || randomConfig.closeHour,
+        photosPerWeek: Number.parseInt(photosPerWeek, 10) || randomConfig.photosPerWeek,
+        minDuration: Number.parseInt(minDuration, 10) || randomConfig.minDuration,
       },
       {
         onSuccess: () => {
@@ -254,7 +241,7 @@ export function SpotAuditPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {SHELF_OPTIONS.map((opt) => (
+                        {ui.shelfOptions.map((opt) => (
                           <SelectItem key={opt} value={opt}>
                             {opt}
                           </SelectItem>
@@ -275,7 +262,7 @@ export function SpotAuditPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {TIME_SLOT_OPTIONS.map((opt) => (
+                        {ui.timeSlotOptions.map((opt) => (
                           <SelectItem key={opt} value={opt}>
                             {opt}
                           </SelectItem>
@@ -310,7 +297,7 @@ export function SpotAuditPage() {
                     rows={2}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Ví dụ: Kiểm tra châm hàng Sting 330ml đầu giờ chiều..."
+                    placeholder={ui.notePlaceholder}
                     className="w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1.5 text-[13.2px] text-[#BFC1C6] placeholder:text-[#94989B]/60 focus:border-primary focus:outline-none"
                   />
                 </div>
@@ -326,9 +313,7 @@ export function SpotAuditPage() {
 
           <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
             <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-              <h2 className="m-0 text-[13.2px] font-medium text-white">
-                Lịch sử kiểm tra đột xuất hôm nay (12/03)
-              </h2>
+              <h2 className="m-0 text-[13.2px] font-medium text-white">{ui.historyTitle}</h2>
               <ChainBadge label={`${history.length} lượt`} variant="info" />
             </div>
             <div className="overflow-x-auto">
@@ -375,7 +360,7 @@ export function SpotAuditPage() {
             <h2 className="m-0 text-[13.2px] font-medium text-white">
               Cấu hình chụp ngẫu nhiên toàn chuỗi
             </h2>
-            <span className="text-[11px] text-[#94989B]">Áp dụng cho cả 3 cửa hàng Circle K</span>
+            <span className="text-[11px] text-[#94989B]">{ui.configScopeLabel}</span>
           </div>
           <div className="p-5">
             <form
@@ -437,7 +422,7 @@ export function SpotAuditPage() {
                     size="sm"
                     className="whitespace-nowrap"
                     onClick={() => {
-                      setNewPeakValue("20:00-21:00")
+                      setNewPeakValue(defaults.peakWindow)
                       setAddPeakOpen(true)
                     }}
                   >
@@ -502,7 +487,7 @@ export function SpotAuditPage() {
           <form id="addPeakForm" onSubmit={handleAddPeakSubmit}>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="newPeakInput" className="text-[12px] font-medium text-foreground">
-                Khung giờ (VD: 20:00-21:00)
+                {ui.peakWindowHint}
               </Label>
               <Input
                 id="newPeakInput"

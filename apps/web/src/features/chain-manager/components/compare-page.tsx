@@ -34,9 +34,10 @@ export function ComparePage() {
     select: (s) => s.location.search as ChainSearchParams,
   })
 
-  const targets = data?.targets ?? { osa: 90, coverage: 85, dismissal: 15, missedPerWeek: 1 }
-  const stores = data?.stores ?? []
-  const osa4Weeks = data?.osa4Weeks ?? []
+  const targets = data.targets
+  const stores = data.stores
+  const osa4Weeks = data.osa4Weeks
+  const ui = data.ui
 
   const [osaInput, setOsaInput] = useState(String(targets.osa))
   const [covInput, setCovInput] = useState(String(targets.coverage))
@@ -104,13 +105,13 @@ export function ComparePage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <ChainBadge label="Hôm nay: 12/03" variant="info" />
+          <ChainBadge label={ui.todayLabel} variant="info" />
           <span className="text-[11px] text-[#94989B]">
             Chỉ tiêu: OSA ≥ {targets.osa}% · Độ phủ ≥ {targets.coverage}% · Ca bỏ sót ≤{" "}
             {targets.missedPerWeek}/tuần · Tỷ lệ bỏ qua ≤ {targets.dismissal}%
           </span>
         </div>
-        <span className="text-[11px] text-[#94989B]">Dữ liệu chuỗi Circle K · 3 cửa hàng</span>
+        <span className="text-[11px] text-[#94989B]">{ui.dataScopeLabel}</span>
       </div>
 
       <div className="grid grid-cols-4 gap-4">
@@ -118,7 +119,9 @@ export function ComparePage() {
           <span className="text-[11px] font-medium tracking-[0.03em] text-[#94989B] uppercase">
             OSA trung bình chuỗi
           </span>
-          <span className="text-[26.4px] leading-[1.2] font-medium text-white">90,9%</span>
+          <span className="text-[26.4px] leading-[1.2] font-medium text-white">
+            {ui.avgOsaLabel}
+          </span>
           <span className="text-[11px] font-medium text-success">
             Đạt chỉ tiêu (≥ {targets.osa}%)
           </span>
@@ -128,7 +131,9 @@ export function ComparePage() {
           <span className="text-[11px] font-medium tracking-[0.03em] text-[#94989B] uppercase">
             Độ phủ trung bình
           </span>
-          <span className="text-[26.4px] leading-[1.2] font-medium text-white">85,0%</span>
+          <span className="text-[26.4px] leading-[1.2] font-medium text-white">
+            {ui.avgCoverageLabel}
+          </span>
           <span className="text-[11px] font-medium text-info">Đo tách riêng khỏi OSA</span>
         </div>
 
@@ -136,18 +141,20 @@ export function ComparePage() {
           <span className="text-[11px] font-medium tracking-[0.03em] text-[#94989B] uppercase">
             Ca bỏ sót / tuần
           </span>
-          <span className="text-[26.4px] leading-[1.2] font-medium text-white">1</span>
-          <span className="text-[11px] font-medium text-[#94989B]">
-            1 ca/cửa hàng/tuần (Tổng 3)
+          <span className="text-[26.4px] leading-[1.2] font-medium text-white">
+            {targets.missedPerWeek}
           </span>
+          <span className="text-[11px] font-medium text-[#94989B]">{ui.missedNote}</span>
         </div>
 
         <div className="flex flex-col gap-1.5 rounded-[4px] border border-transparent bg-card px-5 py-[18px] shadow-[0_0_14px_0_rgba(41,48,66,0.05)] transition-colors hover:border-border">
           <span className="text-[11px] font-medium tracking-[0.03em] text-[#94989B] uppercase">
             Tỷ lệ bác bỏ TB
           </span>
-          <span className="text-[26.4px] leading-[1.2] font-medium text-white">11,7%</span>
-          <span className="text-[11px] font-medium text-warning">Thủ Đức cao (22%)</span>
+          <span className="text-[26.4px] leading-[1.2] font-medium text-white">
+            {ui.avgDismissalLabel}
+          </span>
+          <span className="text-[11px] font-medium text-warning">{ui.avgDismissalNote}</span>
         </div>
       </div>
 
@@ -155,17 +162,15 @@ export function ComparePage() {
         <Info className="shrink-0 text-info" aria-hidden="true" />
         <span>
           <strong>Lưu ý Độ phủ tách khỏi OSA:</strong> Cột <em>OSA</em> chỉ tính trên các ô đã
-          chụp/đọc được, còn cột <em>Độ phủ</em> đo tỷ lệ ô được chụp trên tổng số ô. Ví dụ Circle K
-          Thủ Đức đạt OSA 90,8% nhưng Độ phủ mới 78,6% — cần kiểm tra độ phủ chụp trước khi kết luận
-          đủ hàng.
+          chụp/đọc được, còn cột <em>Độ phủ</em> đo tỷ lệ ô được chụp trên tổng số ô. Ví dụ{" "}
+          {ui.coverageExample?.storeName} đạt OSA {ui.coverageExample?.osaLabel} nhưng Độ phủ mới{" "}
+          {ui.coverageExample?.coverageLabel} — cần kiểm tra độ phủ chụp trước khi kết luận đủ hàng.
         </span>
       </div>
 
       <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-          <h2 className="m-0 text-[13.2px] font-medium text-white">
-            So sánh 3 cửa hàng (bấm vào dòng để xem chi tiết cửa hàng)
-          </h2>
+          <h2 className="m-0 text-[13.2px] font-medium text-white">{ui.compareHeading}</h2>
           <span className="text-[11px] text-[#94989B]">Bấm điểm Trust để xem 3 thành phần</span>
         </div>
         <div className="overflow-x-auto">

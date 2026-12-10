@@ -21,7 +21,15 @@ import {
   INITIAL_TARGETS,
   INITIAL_TOP_SKUS,
   INITIAL_TOP_ZONE_HEAT,
-} from "../fixtures/chain-manager.fixtures"
+} from "@/mock-data/chain-manager/seed"
+import {
+  compareUi,
+  qualityUi,
+  shellUi,
+  shortageUi,
+  spotAuditUi,
+  storeDetailUi,
+} from "@/mock-data/chain-manager/ui"
 
 interface ChainManagerState {
   targets: ChainTargets
@@ -76,6 +84,7 @@ export const chainManagerStore = {
       targets: { ...state.targets },
       stores: state.stores,
       osa4Weeks: state.osa4Weeks,
+      ui: compareUi(state.stores, state.targets),
     }
   },
 
@@ -84,6 +93,7 @@ export const chainManagerStore = {
       topSkus: state.topSkus,
       recurringZones: state.recurringZones,
       topZoneHeat: state.topZoneHeat,
+      ui: shortageUi(state.topSkus, state.recurringZones, state.topZoneHeat),
     }
   },
 
@@ -103,6 +113,21 @@ export const chainManagerStore = {
         ...state.randomConfig,
         peakWindows: [...state.randomConfig.peakWindows],
       },
+      ui: spotAuditUi(),
+    }
+  },
+
+  getStoreDetailData() {
+    return {
+      stores: state.stores,
+      targets: { ...state.targets },
+      ui: storeDetailUi(state.stores),
+    }
+  },
+
+  getShellData() {
+    return {
+      ui: shellUi(state.stores, state.targets, state.spotAuditHistory),
     }
   },
 
@@ -112,6 +137,7 @@ export const chainManagerStore = {
       stores: state.stores,
       crossCheckSummary: { ...state.crossCheckSummary },
       crossCheckPhotos: state.crossCheckPhotos,
+      ui: qualityUi(state.stores),
     }
   },
 
@@ -184,10 +210,10 @@ export const chainManagerStore = {
   }): RandomConfig {
     state.randomConfig = {
       ...state.randomConfig,
-      openHour: input.openHour.trim() || "06:00",
-      closeHour: input.closeHour.trim() || "22:00",
-      photosPerWeek: input.photosPerWeek || 6,
-      minDuration: input.minDuration || 60,
+      openHour: input.openHour.trim() || INITIAL_RANDOM_CONFIG.openHour,
+      closeHour: input.closeHour.trim() || INITIAL_RANDOM_CONFIG.closeHour,
+      photosPerWeek: input.photosPerWeek || INITIAL_RANDOM_CONFIG.photosPerWeek,
+      minDuration: input.minDuration || INITIAL_RANDOM_CONFIG.minDuration,
     }
     return {
       ...state.randomConfig,
