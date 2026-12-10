@@ -105,6 +105,13 @@ describe("staff S3/S4/S5 integration", () => {
     expect(staffStore.cellsFor("Kệ 4")).toEqual(ke4Before)
   })
 
+  it("hides the demo result buttons unless ?demo is set", async () => {
+    renderStaffRoute("/staff/tasks?shelf=K%E1%BB%87%203&queue=H2%C2%B7C2&back=s3")
+
+    expect(await screen.findByText("Sting 330ml")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Mô phỏng/ })).not.toBeInTheDocument()
+  })
+
   it("filters S4 by 'Sai SKU' to 1 row and reduces pending count when alert is resolved", async () => {
     const user = userEvent.setup()
     renderStaffRoute("/staff/alerts")
