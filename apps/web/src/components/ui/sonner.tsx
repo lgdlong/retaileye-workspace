@@ -13,6 +13,8 @@ function Toaster({ ...props }: ToasterProps) {
   return (
     <Sonner
       theme="dark"
+      position="top-right"
+      closeButton
       style={sonnerTheme}
       toastOptions={{
         classNames: {

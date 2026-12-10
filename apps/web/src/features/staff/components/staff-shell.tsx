@@ -342,7 +342,7 @@ export function StaffShell() {
         </BottomSheetContent>
       </BottomSheet>
 
-      <Toaster position="top-center" mobileOffset={{ top: 72, bottom: 16, left: 16, right: 16 }} />
+      <Toaster mobileOffset={{ top: 72, right: 16 }} />
     </IconContext.Provider>
   )
 }

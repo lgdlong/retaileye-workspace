@@ -104,3 +104,31 @@
     top: 50%;
   }
 }
+
+/* Sonner đặt nút đóng ở góc ngoài toast (top-left, translate -35%): đưa vào trong, sát phải, giữa theo chiều dọc. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  padding-right: 52px;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  top: 50%;
+  right: 8px;
+  left: auto;
+  height: 32px;
+  width: 32px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #bfc1c6;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button]:hover {
+  background: var(--color-secondary);
+  color: #ffffff;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] svg {
+  height: 18px;
+  width: 18px;
+}
