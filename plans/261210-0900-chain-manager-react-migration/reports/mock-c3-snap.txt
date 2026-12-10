@@ -1,0 +1,199 @@
+﻿- complementary "Điều hướng chính"
+  - StaticText "RetailEye"
+  - StaticText "Chain Manager"
+  - navigation
+    - StaticText "CHUỖI"
+    - link "So sánh chuỗi" [ref=e183]
+      - StaticText "So sánh chuỗi"
+    - link "Phân tích thiếu hàng" [ref=e184]
+      - StaticText "Phân tích thiếu hàng"
+    - link "Chi tiết cửa hàng" [ref=e185]
+      - StaticText "Chi tiết cửa hàng"
+    - StaticText "KIỂM SOÁT"
+    - link "Kiểm tra đột xuất 2" [ref=e186]
+      - StaticText "Kiểm tra đột xuất"
+      - StaticText "2"
+    - link "Kiểm soát chất lượng 1" [ref=e187]
+      - StaticText "Kiểm soát chất lượng"
+      - StaticText "1"
+  - StaticText "Circle K · 3 cửa hàng · 12/03"
+- banner
+  - heading "Chi tiết cửa hàng" [level=1, ref=e164]
+  - combobox "Chọn chuỗi cửa hàng" [expanded=false, ref=e165]: Circle K (3 cửa hàng)
+    - MenuListPopup
+      - option "Circle K (3 cửa hàng)" [selected, ref=e192]
+      - option "Circle K Q1" [ref=e193]
+      - option "Circle K Q3" [ref=e194]
+      - option "Circle K Thủ Đức" [ref=e195]
+  - textbox "Tìm kiếm toàn cục" [ref=e188]
+  - button "Thông báo" [ref=e166]
+    - StaticText "3"
+  - StaticText "C"
+- main
+  - link "Chuỗi Circle K" [ref=e167]
+  - StaticText " › Circle K Q1 › Kệ 3 (mát)"
+  - LabelText
+    - StaticText "Cửa hàng:"
+  - combobox "Cửa hàng:" [expanded=false, ref=e168]: Circle K Q1
+    - MenuListPopup
+      - option "Circle K Q1" [selected, ref=e196]
+      - option "Circle K Q3" [ref=e197]
+      - option "Circle K Thủ Đức" [ref=e198]
+  - StaticText "OSA CỬA HÀNG"
+  - StaticText "92,4%"
+  - StaticText "Đạt chỉ tiêu"
+  - StaticText "ĐỘ PHỦ CỬA HÀNG"
+  - StaticText "92,1%"
+  - StaticText "Đạt độ phủ"
+  - StaticText "ĐIỂM TIN CẬY"
+  - StaticText "92/100"
+  - StaticText "Bác bỏ 4% · Bỏ sót 1 ca"
+  - heading "Danh sách kệ · Circle K Q1 (chọn 1 kệ để xem lưới 3x4)" [level=2, ref=e169]
+  - StaticText "Chế độ chỉ đọc (Chain Manager)"
+  - table
+    - rowgroup
+      - row
+        - columnheader "Tên kệ" [ref=e199]
+        - columnheader "Nhóm hàng" [ref=e200]
+        - columnheader "OSA" [ref=e201]
+        - columnheader "Độ phủ" [ref=e202]
+        - columnheader "Ô lỗi" [ref=e203]
+        - columnheader "Ảnh gần nhất" [ref=e204]
+    - button "Kệ 1 (mát) Đồ uống lạnh 94,2% 94,0% 1 12/03 09:10" [ref=e189]
+      - strong
+        - StaticText "Kệ 1 (mát)"
+      - StaticText "Đồ uống lạnh"
+      - StaticText "94,2%"
+      - StaticText "94,0%"
+      - StaticText "1"
+      - StaticText "12/03 09:10"
+    - button "Kệ 2 (khô) Nước giải khát 88,0% 90,0% 2 12/03 08:55" [ref=e190]
+      - strong
+        - StaticText "Kệ 2 (khô)"
+      - StaticText "Nước giải khát"
+      - StaticText "88,0%"
+      - StaticText "90,0%"
+      - StaticText "2"
+      - StaticText "12/03 08:55"
+    - button "Kệ 3 (mát) Nước tăng lực 95,0% 92,3% 2 12/03 09:12" [ref=e191]
+      - strong
+        - StaticText "Kệ 3 (mát)"
+      - StaticText "Nước tăng lực"
+      - StaticText "95,0%"
+      - StaticText "92,3%"
+      - StaticText "2"
+      - StaticText "12/03 09:12"
+  - heading "Lưới ô 3x4 · Kệ 3 (mát)" [level=2, ref=e170]
+  - StaticText "Bấm vào ô để xem ảnh & SKU kỳ vọng"
+  - button "H1·C1 Đủ hàng Sting 330ml Số lượng: 4/4" [ref=e171]
+    - StaticText "H1·C1"
+    - StaticText "Đủ hàng"
+    - StaticText "Sting 330ml"
+    - StaticText "Số lượng: 4/4"
+  - button "H1·C2 Đủ hàng Sting 330ml Số lượng: 4/4" [ref=e172]
+    - StaticText "H1·C2"
+    - StaticText "Đủ hàng"
+    - StaticText "Sting 330ml"
+    - StaticText "Số lượng: 4/4"
+  - button "H1·C3 Đủ hàng Number 1 Số lượng: 4/4" [ref=e173]
+    - StaticText "H1·C3"
+    - StaticText "Đủ hàng"
+    - StaticText "Number 1"
+    - StaticText "Số lượng: 4/4"
+  - button "H1·C4 Đủ hàng Revive Số lượng: 4/4" [ref=e174]
+    - StaticText "H1·C4"
+    - StaticText "Đủ hàng"
+    - StaticText "Revive"
+    - StaticText "Số lượng: 4/4"
+  - button "H2·C1 Sắp hết Sting 330ml Số lượng: 1/4" [ref=e175]
+    - StaticText "H2·C1"
+    - StaticText "Sắp hết"
+    - StaticText "Sting 330ml"
+    - StaticText "Số lượng: 1/4"
+  - button "H2·C2 Trống Sting 330ml Số lượng: 0/4" [ref=e176]
+    - StaticText "H2·C2"
+    - StaticText "Trống"
+    - StaticText "Sting 330ml"
+    - StaticText "Số lượng: 0/4"
+  - button "H2·C3 Đủ hàng Revive Số lượng: 4/4" [ref=e177]
+    - StaticText "H2·C3"
+    - StaticText "Đủ hàng"
+    - StaticText "Revive"
+    - StaticText "Số lượng: 4/4"
+  - button "H2·C4 Đủ hàng Aquafina 500ml Số lượng: 6/6" [ref=e178]
+    - StaticText "H2·C4"
+    - StaticText "Đủ hàng"
+    - StaticText "Aquafina 500ml"
+    - StaticText "Số lượng: 6/6"
+  - button "H3·C1 Đủ hàng Aquafina 500ml Số lượng: 5/6" [ref=e179]
+    - StaticText "H3·C1"
+    - StaticText "Đủ hàng"
+    - StaticText "Aquafina 500ml"
+    - StaticText "Số lượng: 5/6"
+  - button "H3·C2 Đủ hàng Number 1 Số lượng: 4/4" [ref=e180]
+    - StaticText "H3·C2"
+    - StaticText "Đủ hàng"
+    - StaticText "Number 1"
+    - StaticText "Số lượng: 4/4"
+  - button "H3·C3 Đủ hàng Revive Số lượng: 3/4" [ref=e181]
+    - StaticText "H3·C3"
+    - StaticText "Đủ hàng"
+    - StaticText "Revive"
+    - StaticText "Số lượng: 3/4"
+  - button "H3·C4 Đủ hàng Aquafina 500ml Số lượng: 6/6" [ref=e182]
+    - StaticText "H3·C4"
+    - StaticText "Đủ hàng"
+    - StaticText "Aquafina 500ml"
+    - StaticText "Số lượng: 6/6"
+  - complementary "Chi tiết ô kệ"
+    - strong
+      - StaticText "Kệ 3 (mát) · H2·C2"
+    - StaticText "Trống"
+    - StaticText "Ảnh chụp 09:12 · 12/03"
+    - StaticText "Circle K Q1"
+    - strong
+      - StaticText "H1·C1"
+    - StaticText "Sting"
+    - strong
+      - StaticText "H1·C2"
+    - StaticText "Sting"
+    - strong
+      - StaticText "H1·C3"
+    - StaticText "Number"
+    - strong
+      - StaticText "H1·C4"
+    - StaticText "Revive"
+    - strong
+      - StaticText "H2·C1"
+    - StaticText "Sting"
+    - strong
+      - StaticText "H2·C2"
+    - StaticText "Sting"
+    - strong
+      - StaticText "H2·C3"
+    - StaticText "Revive"
+    - strong
+      - StaticText "H2·C4"
+    - StaticText "Aquafina"
+    - strong
+      - StaticText "H3·C1"
+    - StaticText "Aquafina"
+    - strong
+      - StaticText "H3·C2"
+    - StaticText "Number"
+    - strong
+      - StaticText "H3·C3"
+    - StaticText "Revive"
+    - strong
+      - StaticText "H3·C4"
+    - StaticText "Aquafina"
+    - StaticText "Cửa hàng"
+    - StaticText "Circle K Q1"
+    - StaticText "Vị trí ô"
+    - StaticText "H2·C2"
+    - StaticText "SKU kỳ vọng"
+    - StaticText "Sting 330ml"
+    - StaticText "Số lượng hiện tại / chuẩn"
+    - StaticText "0/4"
+    - StaticText "Trạng thái"
+    - StaticText "Trống"

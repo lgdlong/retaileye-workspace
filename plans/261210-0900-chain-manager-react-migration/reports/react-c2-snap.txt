@@ -1,0 +1,136 @@
+﻿- generic [ref=e357] clickable [onclick]
+  - complementary "Điều hướng chính"
+    - StaticText "RetailEye"
+    - StaticText "Chain Manager"
+    - navigation
+      - StaticText "CHUỖI"
+      - link "So sánh chuỗi" [ref=e365]
+        - StaticText "So sánh chuỗi"
+      - link "Phân tích thiếu hàng" [ref=e366]
+        - StaticText "Phân tích thiếu hàng"
+      - link "Chi tiết cửa hàng" [ref=e367]
+        - StaticText "Chi tiết cửa hàng"
+      - StaticText "KIỂM SOÁT"
+      - link "Kiểm tra đột xuất 2" [ref=e368]
+        - StaticText "Kiểm tra đột xuất"
+        - StaticText "2"
+      - link "Kiểm soát chất lượng 1" [ref=e369]
+        - StaticText "Kiểm soát chất lượng"
+        - StaticText "1"
+    - StaticText "Circle K · 3 cửa hàng · 12/03"
+  - banner
+    - heading "Phân tích thiếu hàng" [level=1, ref=e359]
+    - combobox "Chọn chuỗi cửa hàng" [expanded=false, ref=e360]: Circle K (3 cửa hàng)
+      - generic [ref=e370] clickable [onclick]
+        - StaticText "Circle K (3 cửa hàng)"
+    - textbox "Tìm kiếm toàn cục" [ref=e371]
+    - button "Thông báo" [ref=e361]
+      - StaticText "3"
+    - StaticText "C"
+  - main
+    - StaticText "7 ngày qua (06/03 – 12/03)"
+    - StaticText "Tổng hợp từ 3 cửa hàng Circle K"
+    - heading "Top SKU thiếu (7 ngày)" [level=2, ref=e362]
+    - StaticText "4 SKU trọng điểm · tỷ lệ theo số lần thiếu"
+    - table
+      - rowgroup
+        - row
+          - columnheader "Mã SKU" [ref=e400]
+          - columnheader "Tên sản phẩm" [ref=e401]
+          - columnheader "Số lần thiếu" [ref=e402]
+          - columnheader "Phạm vi" [ref=e403]
+          - columnheader "Kệ hay thiếu" [ref=e404]
+      - row
+        - cell "89385290170" [ref=e372]
+        - cell "Sting 330ml" [ref=e373]
+        - cell "9 lần" [ref=e374]
+          - StaticText "9"
+          - StaticText " lần"
+        - cell "3/3 cửa hàng" [ref=e375]
+        - cell "Kệ 3 (mát), Kệ 1 (mát)" [ref=e376]
+      - row
+        - cell "89385438173" [ref=e377]
+        - cell "Number 1" [ref=e378]
+        - cell "6 lần" [ref=e379]
+          - StaticText "6"
+          - StaticText " lần"
+        - cell "2/3 cửa hàng" [ref=e380]
+        - cell "Kệ 1 (mát), Kệ 2 (khô)" [ref=e381]
+      - row
+        - cell "89352971029" [ref=e382]
+        - cell "Revive" [ref=e383]
+        - cell "4 lần" [ref=e384]
+          - StaticText "4"
+          - StaticText " lần"
+        - cell "2/3 cửa hàng" [ref=e385]
+        - cell "Kệ 3 (mát), Kệ 2 (khô)" [ref=e386]
+      - row
+        - cell "89345880121" [ref=e387]
+        - cell "Aquafina 500ml" [ref=e388]
+        - cell "3 lần" [ref=e389]
+          - StaticText "3"
+          - StaticText " lần"
+        - cell "1/3 cửa hàng" [ref=e390]
+        - cell "Kệ 2 (khô)" [ref=e391]
+    - heading "Vùng kệ tái diễn" [level=2, ref=e363]
+    - StaticText "Cần xử lý nguồn hàng / planogram"
+    - table
+      - rowgroup
+        - row
+          - columnheader "Vùng kệ" [ref=e405]
+          - columnheader "SKU chính" [ref=e406]
+          - columnheader "Số lần" [ref=e407]
+          - columnheader "Phân bố theo cửa hàng" [ref=e408]
+      - row
+        - cell "Kệ 3 (mát) · H2·C2" [ref=e392]
+        - cell "Sting 330ml" [ref=e393]
+        - cell "5 lần" [ref=e394]
+        - cell "Circle K Q1 (3), Circle K Thủ Đức (2)" [ref=e395]
+      - row
+        - cell "Kệ 1 (mát) · H1·C3" [ref=e396]
+        - cell "Number 1" [ref=e397]
+        - cell "3 lần" [ref=e398]
+        - cell "Circle K Q3 (2), Circle K Q1 (1)" [ref=e399]
+    - heading "Bản đồ nhiệt 3x4 · Kệ 3 (mát)" [level=2, ref=e364]
+    - StaticText "Đỉnh: H2·C2 (5 lần)"
+    - StaticText "H1·C1"
+    - strong
+      - StaticText "1 lần"
+    - StaticText "H1·C2"
+    - strong
+      - StaticText "0 lần"
+    - StaticText "H1·C3"
+    - strong
+      - StaticText "0 lần"
+    - StaticText "H1·C4"
+    - strong
+      - StaticText "0 lần"
+    - StaticText "H2·C1"
+    - strong
+      - StaticText "2 lần"
+    - StaticText "H2·C2"
+    - strong
+      - StaticText "5 lần"
+    - StaticText "H2·C3"
+    - strong
+      - StaticText "1 lần"
+    - StaticText "H2·C4"
+    - strong
+      - StaticText "0 lần"
+    - StaticText "H3·C1"
+    - strong
+      - StaticText "0 lần"
+    - StaticText "H3·C2"
+    - strong
+      - StaticText "0 lần"
+    - StaticText "H3·C3"
+    - strong
+      - StaticText "1 lần"
+    - StaticText "H3·C4"
+    - strong
+      - StaticText "0 lần"
+    - StaticText "0 lần"
+    - StaticText "1 lần"
+    - StaticText "2 lần"
+    - StaticText "≥ 5 lần"
+  - region "Notifications alt+T" [ref=e358]

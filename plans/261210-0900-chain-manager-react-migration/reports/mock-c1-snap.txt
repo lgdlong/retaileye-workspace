@@ -1,0 +1,140 @@
+﻿- complementary "Điều hướng chính"
+  - StaticText "RetailEye"
+  - StaticText "Chain Manager"
+  - navigation
+    - StaticText "CHUỖI"
+    - link "So sánh chuỗi" [ref=e85]
+      - StaticText "So sánh chuỗi"
+    - link "Phân tích thiếu hàng" [ref=e86]
+      - StaticText "Phân tích thiếu hàng"
+    - link "Chi tiết cửa hàng" [ref=e87]
+      - StaticText "Chi tiết cửa hàng"
+    - StaticText "KIỂM SOÁT"
+    - link "Kiểm tra đột xuất 2" [ref=e88]
+      - StaticText "Kiểm tra đột xuất"
+      - StaticText "2"
+    - link "Kiểm soát chất lượng 1" [ref=e89]
+      - StaticText "Kiểm soát chất lượng"
+      - StaticText "1"
+  - StaticText "Circle K · 3 cửa hàng · 12/03"
+- banner
+  - heading "So sánh chuỗi" [level=1, ref=e79]
+  - combobox "Chọn chuỗi cửa hàng" [expanded=false, ref=e80]: Circle K (3 cửa hàng)
+    - MenuListPopup
+      - option "Circle K (3 cửa hàng)" [selected, ref=e98]
+      - option "Circle K Q1" [ref=e99]
+      - option "Circle K Q3" [ref=e100]
+      - option "Circle K Thủ Đức" [ref=e101]
+  - textbox "Tìm kiếm toàn cục" [ref=e90]
+  - button "Thông báo" [ref=e81]
+    - StaticText "3"
+  - StaticText "C"
+- main
+  - StaticText "Hôm nay: 12/03"
+  - StaticText "Chỉ tiêu: OSA ≥ 90% · Độ phủ ≥ 85% · Ca bỏ sót ≤ 1/tuần · Tỷ lệ bỏ qua ≤ 15%"
+  - StaticText "Dữ liệu chuỗi Circle K · 3 cửa hàng"
+  - StaticText "OSA TRUNG BÌNH CHUỖI"
+  - StaticText "90,9%"
+  - StaticText "Đạt chỉ tiêu (≥ 90%)"
+  - StaticText "ĐỘ PHỦ TRUNG BÌNH"
+  - StaticText "85,0%"
+  - StaticText "Đo tách riêng khỏi OSA"
+  - StaticText "CA BỎ SÓT / TUẦN"
+  - StaticText "1"
+  - StaticText "1 ca/cửa hàng/tuần (Tổng 3)"
+  - StaticText "TỶ LỆ BÁC BỎ TB"
+  - StaticText "11,7%"
+  - StaticText "Thủ Đức cao (22%)"
+  - strong
+    - StaticText "Lưu ý Độ phủ tách khỏi OSA:"
+  - StaticText " Cột "
+  - emphasis
+    - StaticText "OSA"
+  - StaticText " chỉ tính trên các ô đã chụp/đọc được, còn cột "
+  - emphasis
+    - StaticText "Độ phủ"
+  - StaticText " đo tỷ lệ ô được chụp trên tổng số ô. Ví dụ Circle K Thủ Đức đạt OSA 90,8% nhưng Độ phủ mới 78,6% — cần kiểm tra độ phủ chụp trước khi kết luận đủ hàng."
+  - heading "So sánh 3 cửa hàng (bấm vào dòng để xem chi tiết cửa hàng)" [level=2, ref=e82]
+  - StaticText "Bấm điểm Trust để xem 3 thành phần"
+  - table
+    - rowgroup
+      - row
+        - columnheader "Cửa hàng" [ref=e102]
+        - columnheader "OSA" [ref=e103]
+        - columnheader "Độ phủ" [ref=e104]
+        - columnheader "Ca bỏ sót/tuần" [ref=e105]
+        - columnheader "Tỷ lệ bỏ qua" [ref=e106]
+        - columnheader "Điểm tin cậy" [ref=e107]
+    - button "Circle K Q1 92,4% Đạt 92,1% Đạt 1 (Đạt) 4% Đạt 92/100" [ref=e91]
+      - strong
+        - StaticText "Circle K Q1"
+      - StaticText "92,4%"
+      - StaticText "Đạt"
+      - StaticText "92,1%"
+      - StaticText "Đạt"
+      - generic
+        - StaticText "1 (Đạt)"
+      - StaticText "4%"
+      - StaticText "Đạt"
+      - button "92/100" [ref=e108]
+    - button "Circle K Q3 89,6% Dưới chỉ tiêu 84,3% Dưới chỉ tiêu 1 (Đạt) 9% Đạt 84/100" [ref=e92]
+      - strong
+        - StaticText "Circle K Q3"
+      - StaticText "89,6%"
+      - StaticText "Dưới chỉ tiêu"
+      - StaticText "84,3%"
+      - StaticText "Dưới chỉ tiêu"
+      - generic
+        - StaticText "1 (Đạt)"
+      - StaticText "9%"
+      - StaticText "Đạt"
+      - button "84/100" [ref=e109]
+    - button "Circle K Thủ Đức 90,8% Đạt 78,6% Dưới chỉ tiêu 1 (Đạt) 22% Vượt ngưỡng 61/100" [ref=e93]
+      - strong
+        - StaticText "Circle K Thủ Đức"
+      - StaticText "90,8%"
+      - StaticText "Đạt"
+      - StaticText "78,6%"
+      - StaticText "Dưới chỉ tiêu"
+      - generic
+        - StaticText "1 (Đạt)"
+      - StaticText "22%"
+      - StaticText "Vượt ngưỡng"
+      - button "61/100" [ref=e110]
+  - heading "Xu hướng OSA chuỗi 4 tuần gần nhất" [level=2, ref=e83]
+  - StaticText "Chỉ tiêu 90%"
+  - generic
+    - StaticText "Chỉ tiêu 90%"
+    - generic
+      - StaticText "88,2%"
+      - StaticText "Tuần 1 (19/02)"
+    - generic
+      - StaticText "89,4%"
+      - StaticText "Tuần 2 (26/02)"
+    - generic
+      - StaticText "90,1%"
+      - StaticText "Tuần 3 (05/03)"
+    - generic
+      - StaticText "90,9%"
+      - StaticText "Tuần 4 (12/03)"
+  - heading "Thiết lập chỉ tiêu chuỗi (CM-04)" [level=2, ref=e84]
+  - StaticText "Áp dụng cho toàn chuỗi"
+  - form
+    - LabelText
+      - StaticText "OSA tối thiểu (%)"
+    - spinbutton "OSA tối thiểu (%)" [required, ref=e94]: 90
+      - StaticText "90"
+    - LabelText
+      - StaticText "Độ phủ tối thiểu (%)"
+    - spinbutton "Độ phủ tối thiểu (%)" [required, ref=e95]: 85
+      - StaticText "85"
+    - LabelText
+      - StaticText "Tỷ lệ bỏ qua tối đa (%)"
+    - spinbutton "Tỷ lệ bỏ qua tối đa (%)" [required, ref=e96]: 15
+      - StaticText "15"
+    - button "Lưu chỉ tiêu" [ref=e97]
+  - paragraph
+    - StaticText "Thay đổi chỉ tiêu sẽ cập nhật ngay trạng thái "
+    - strong
+      - StaticText "Đạt / Dưới chỉ tiêu"
+    - StaticText " trên bảng so sánh và đường ngưỡng ở biểu đồ OSA."
