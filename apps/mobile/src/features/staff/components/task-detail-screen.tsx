@@ -88,10 +88,7 @@ export function TaskDetailScreen() {
       ) : null}
 
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(insets.bottom, 16) + 82 },
-        ]}
+        contentContainerStyle={[styles.content, { paddingBottom: 98 }]}
         showsVerticalScrollIndicator={false}
       >
         {cellsQuery.data ? <ShelfGrid cells={cellsQuery.data} highlightPos={alert.pos} /> : null}
