@@ -369,57 +369,64 @@ export function AnalysisScreen() {
         ) : null}
 
         <View style={styles.refillSection}>
-          <View style={styles.refillHeader}>
-            <Text style={styles.refillTitle}>
-              {run && run.pickRows.length > 0
-                ? `Hàng cần lấy · ${run.pickRows.length} loại · ${totalUnits} chai`
-                : "Hàng cần lấy"}
-            </Text>
-            {run && run.pickRows.length > 3 ? (
-              <Pressable
-                onPress={openRefillRun}
-                accessibilityRole="button"
-                accessibilityLabel="Xem tất cả hàng cần lấy"
-                hitSlop={8}
-              >
-                <Text style={styles.refillLink}>Xem tất cả ({run.pickRows.length})</Text>
-              </Pressable>
-            ) : null}
-          </View>
-
           {phase === "capturing" ? (
             <>
-              <Text style={styles.refillSub}>Tạm tính từ {progress}</Text>
-              <Text style={styles.refillWarn}>
-                Chụp hết {run?.shelfCount ?? 0} kệ để gộp đủ hàng — đi kho 1 lần
+              <Text style={styles.refillTitle}>Hàng cần lấy</Text>
+              <Text style={styles.refillSub}>
+                Chụp hết {run?.shelfCount ?? 0} kệ để xem danh sách — đi kho 1 lần
               </Text>
+              {remainingShelves.length > 0 ? (
+                <Text style={styles.refillWarn}>
+                  Còn {remainingShelves.length} kệ: {remainingShelves.join(", ")}
+                </Text>
+              ) : null}
             </>
-          ) : null}
-
-          {run && run.pickRows.length > 0 ? (
-            run.pickRows.slice(0, 3).map((row) => {
-              const locations = groupLocationsByShelf(row.locations)
-              return (
-                <Pressable
-                  key={row.sku}
-                  style={styles.refillRow}
-                  onPress={openRefillRun}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Xem lượt châm của ca, ${row.sku} cần ${row.totalNeeded} chai`}
-                >
-                  <View style={[styles.refillDot, { backgroundColor: row.skuColor }]} />
-                  <Text style={styles.refillText} numberOfLines={2}>
-                    {row.sku} — {row.totalNeeded} chai
-                    {locations.length > 1
-                      ? ` — ${locations.map((l) => `${l.shelf} · ${l.needed}`).join(", ")}`
-                      : ""}
-                  </Text>
-                  <Text style={styles.refillChevron}>›</Text>
-                </Pressable>
-              )
-            })
           ) : (
-            <Text style={styles.refillEmpty}>Không có hàng cần lấy</Text>
+            <>
+              <View style={styles.refillHeader}>
+                <Text style={styles.refillTitle}>
+                  {run && run.pickRows.length > 0
+                    ? `Hàng cần lấy · ${run.pickRows.length} loại · ${totalUnits} chai`
+                    : "Hàng cần lấy"}
+                </Text>
+                {run && run.pickRows.length > 3 ? (
+                  <Pressable
+                    onPress={openRefillRun}
+                    accessibilityRole="button"
+                    accessibilityLabel="Xem tất cả hàng cần lấy"
+                    hitSlop={8}
+                  >
+                    <Text style={styles.refillLink}>Xem tất cả ({run.pickRows.length})</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+
+              {run && run.pickRows.length > 0 ? (
+                run.pickRows.slice(0, 3).map((row) => {
+                  const locations = groupLocationsByShelf(row.locations)
+                  return (
+                    <Pressable
+                      key={row.sku}
+                      style={styles.refillRow}
+                      onPress={openRefillRun}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Xem lượt châm của ca, ${row.sku} cần ${row.totalNeeded} chai`}
+                    >
+                      <View style={[styles.refillDot, { backgroundColor: row.skuColor }]} />
+                      <Text style={styles.refillText} numberOfLines={2}>
+                        {row.sku} — {row.totalNeeded} chai
+                        {locations.length > 1
+                          ? ` — ${locations.map((l) => `${l.shelf} · ${l.needed}`).join(", ")}`
+                          : ""}
+                      </Text>
+                      <Text style={styles.refillChevron}>›</Text>
+                    </Pressable>
+                  )
+                })
+              ) : (
+                <Text style={styles.refillEmpty}>Không có hàng cần lấy</Text>
+              )}
+            </>
           )}
         </View>
       </ScrollView>
@@ -431,39 +438,18 @@ export function AnalysisScreen() {
             const totalShelves = activeTask.shelves?.length ?? 0
             const allShelvesCaptured = totalShelves > 0 && capturedCount >= totalShelves
 
-            if (pendingAfterCells.length > 0) {
+            if (pendingAfterCells.length > 0 && allShelvesCaptured) {
               return (
-                <View style={styles.bottomRow}>
-                  {!allShelvesCaptured ? (
-                    <Pressable
-                      style={styles.secondaryCta}
-                      onPress={() => {
-                        leaveTo(() =>
-                          router.push({
-                            pathname: "/(app)/capture",
-                            params: { taskId: activeTask.id },
-                          }),
-                        )
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Chụp kệ tiếp theo ${capturedCount}/${totalShelves}`}
-                    >
-                      <Text style={styles.secondaryCtaText} numberOfLines={1}>
-                        Kệ tiếp ({capturedCount}/{totalShelves})
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                  <Pressable
-                    style={[styles.primaryCta, !allShelvesCaptured && styles.primaryCtaFlex]}
-                    onPress={() => openAfterCamera(pendingAfterCells)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Chụp After ${pendingAfterCells.length} ô`}
-                  >
-                    <Text style={styles.primaryCtaText} numberOfLines={1}>
-                      Chụp After ({pendingAfterCells.length} ô)
-                    </Text>
-                  </Pressable>
-                </View>
+                <Pressable
+                  style={styles.primaryCta}
+                  onPress={() => openAfterCamera(pendingAfterCells)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Chụp After ${pendingAfterCells.length} ô`}
+                >
+                  <Text style={styles.primaryCtaText} numberOfLines={1}>
+                    Chụp After ({pendingAfterCells.length} ô)
+                  </Text>
+                </Pressable>
               )
             }
 

@@ -282,65 +282,70 @@ export function StaffAnalysisPage({
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-[14px] font-medium text-white">
-            {run.pickRows.length > 0
-              ? `Hàng cần lấy · ${run.pickRows.length} loại · ${totalUnits} chai`
-              : "Hàng cần lấy"}
-          </h2>
-          {run.pickRows.length > 3 ? (
-            <button
-              type="button"
-              onClick={openRefillRun}
-              className="text-[13px] font-medium text-primary-fill"
-            >
-              Xem tất cả ({run.pickRows.length})
-            </button>
+      {phase === "capturing" ? (
+        <div className="flex flex-col gap-1 rounded-[4px] border border-border bg-card px-3.5 py-3">
+          <h2 className="m-0 text-[14px] font-medium text-white">Hàng cần lấy</h2>
+          <div className="text-[12px] text-[#94989B]">
+            Chụp hết {run.shelfCount} kệ để xem danh sách — đi kho 1 lần
+          </div>
+          {remainingShelves.length > 0 ? (
+            <div className="text-[12px] text-[#CC8B37]">
+              Còn {remainingShelves.length} kệ: {remainingShelves.join(", ")}
+            </div>
           ) : null}
         </div>
-
-        {phase === "capturing" ? (
-          <>
-            <div className="text-[12px] text-[#94989B]">Tạm tính từ {progress}</div>
-            <div className="text-[12px] text-[#CC8B37]">
-              Chụp hết {run.shelfCount} kệ để gộp đủ hàng — đi kho 1 lần
-            </div>
-          </>
-        ) : null}
-
-        {run.pickRows.length > 0 ? (
-          run.pickRows.slice(0, 3).map((row) => {
-            const locations = groupLocationsByShelf(row.locations)
-            return (
+      ) : (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-[14px] font-medium text-white">
+              {run.pickRows.length > 0
+                ? `Hàng cần lấy · ${run.pickRows.length} loại · ${totalUnits} chai`
+                : "Hàng cần lấy"}
+            </h2>
+            {run.pickRows.length > 3 ? (
               <button
-                key={row.sku}
                 type="button"
                 onClick={openRefillRun}
-                aria-label={`Xem lượt châm của ca, ${row.sku} cần ${row.totalNeeded} chai`}
-                className="flex min-h-12 items-center gap-2 rounded-[4px] border border-border bg-card px-3 py-2 text-left"
+                className="text-[13px] font-medium text-primary-fill"
               >
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: row.skuColor }}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1 text-[13.5px] font-normal text-white">
-                  {row.sku} — {row.totalNeeded} chai
-                  {locations.length > 1
-                    ? ` — ${locations.map((l) => `${l.shelf} · ${l.needed}`).join(", ")}`
-                    : ""}
-                </span>
-                <span className="shrink-0 text-[#7F838E]" aria-hidden="true">
-                  ›
-                </span>
+                Xem tất cả ({run.pickRows.length})
               </button>
-            )
-          })
-        ) : (
-          <div className="text-[12px] text-[#94989B]">Không có hàng cần lấy</div>
-        )}
-      </div>
+            ) : null}
+          </div>
+
+          {run.pickRows.length > 0 ? (
+            run.pickRows.slice(0, 3).map((row) => {
+              const locations = groupLocationsByShelf(row.locations)
+              return (
+                <button
+                  key={row.sku}
+                  type="button"
+                  onClick={openRefillRun}
+                  aria-label={`Xem lượt châm của ca, ${row.sku} cần ${row.totalNeeded} chai`}
+                  className="flex min-h-12 items-center gap-2 rounded-[4px] border border-border bg-card px-3 py-2 text-left"
+                >
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: row.skuColor }}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1 text-[13.5px] font-normal text-white">
+                    {row.sku} — {row.totalNeeded} chai
+                    {locations.length > 1
+                      ? ` — ${locations.map((l) => `${l.shelf} · ${l.needed}`).join(", ")}`
+                      : ""}
+                  </span>
+                  <span className="shrink-0 text-[#7F838E]" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              )
+            })
+          ) : (
+            <div className="text-[12px] text-[#94989B]">Không có hàng cần lấy</div>
+          )}
+        </div>
+      )}
 
       <div className="sticky bottom-0 flex gap-2 bg-gradient-to-t from-background from-75% to-transparent pt-2">
         {activeTask && activeTask.status !== "Hoàn tất" ? (
@@ -349,7 +354,7 @@ export function StaffAnalysisPage({
             const totalShelves = activeTask.shelves?.length ?? 0
             const allShelvesCaptured = totalShelves > 0 && capturedCount >= totalShelves
 
-            if (unaddressedItems.length > 0) {
+            if (unaddressedItems.length > 0 && allShelvesCaptured) {
               const queue = unaddressedItems.map((c) => ({
                 shelf: shelfId,
                 pos: c.pos,
@@ -358,22 +363,6 @@ export function StaffAnalysisPage({
               }))
               return (
                 <>
-                  {!allShelvesCaptured ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        leaveTo(() =>
-                          navigate({
-                            to: "/staff/capture",
-                            search: { taskId: activeTask.id },
-                          }),
-                        )
-                      }}
-                      className={staffButton({ variant: "secondary", className: "flex-1" })}
-                    >
-                      Kệ tiếp ({capturedCount}/{totalShelves})
-                    </button>
-                  ) : null}
                   <button
                     type="button"
                     onClick={() => {

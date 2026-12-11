@@ -22,6 +22,7 @@ import {
   staffAnalysisSearchSchema,
   staffTasksSearchSchema,
 } from "@/lib/route-search"
+import { resetSpotAuditStore, spotAuditStore } from "@/mock-data/spot-audit"
 
 function renderStaffRoute(initialPath: string) {
   const client = new QueryClient({
@@ -74,6 +75,31 @@ function renderStaffRoute(initialPath: string) {
 describe("staff S3/S4/S5 integration", () => {
   beforeEach(() => {
     resetStaffStore()
+    resetSpotAuditStore()
+  })
+
+  it("blocks the refill list and Chụp After until every shelf of the task is captured", async () => {
+    const task = spotAuditStore.sendSpotAudit({
+      storeName: "Circle K Q1",
+      shelves: ["Kệ 1", "Kệ 3"],
+      timeSlot: "08:00–10:00",
+      deadline: "2027-01-01T10:00:00",
+    })
+    staffStore.acceptSpotAudit(task.id)
+    staffStore.markShelfCaptured("Kệ 1")
+    staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 1")
+
+    const first = renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
+    expect(await screen.findByText(/Chụp hết 3 kệ/)).toBeInTheDocument()
+    expect(screen.queryByText(/Hàng cần lấy ·/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Chụp After/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Chụp kệ tiếp theo \(1\/2\)/ })).toBeInTheDocument()
+    first.unmount()
+
+    staffStore.markShelfCaptured("Kệ 3")
+    staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 3")
+    renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
+    expect(await screen.findByRole("button", { name: /Chụp After/ })).toBeInTheDocument()
   })
 
   it("shows the shift refill list instead of the issue band for Kệ 4 on S3", async () => {
