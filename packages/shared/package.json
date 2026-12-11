@@ -10,9 +10,9 @@
     "./utils": "./src/utils/format.ts"
   },
   "scripts": {
-    "check": "tsc --noEmit",
+    "check": "bun check --no-script",
     "test": "bun test",
-    "build": "tsc --noEmit"
+    "build": "bun check --no-script"
   },
   "devDependencies": {
     "@retaileye/tsconfig": "workspace:*"
