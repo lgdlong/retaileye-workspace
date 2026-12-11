@@ -1,13 +1,14 @@
 import {
   deriveShiftPhase,
   formatShiftProgress,
+  groupLocationsByShelf,
   isPickedComplete,
   nextUncapturedShelf,
   type SlotStatus,
   type StaffShelfCell,
 } from "@retaileye/shared"
 import { useBlocker, useNavigate } from "@tanstack/react-router"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import {
   BottomSheet,
@@ -88,12 +89,19 @@ export function StaffAnalysisPage({
   const remainingShelves = run.shelfIds.filter((id) => !captured[id])
   const pickedComplete = isPickedComplete(run.pickRows, picked)
   const firstFillShelf = run.shelfRows[0]?.shelf ?? null
+  const totalUnits = run.pickRows.reduce((sum, row) => sum + row.totalNeeded, 0)
+  const viewedCaptured = Boolean(captured[shelfId])
 
   const selectedMeta = selectedCell ? STAFF_STATUS_META[selectedCell.status] : null
 
   const hasOpenTask = Boolean(activeTask && activeTask.status !== "Hoàn tất")
   const shouldBlockLeave = useCallback(
-    () => phase === "capturing" && remainingShelves.length > 0 && !hasOpenTask,
+    ({ current, next }: { current: { pathname: string }; next: { pathname: string } }) =>
+      !allowLeaveRef.current &&
+      next.pathname !== current.pathname &&
+      phase === "capturing" &&
+      remainingShelves.length > 0 &&
+      !hasOpenTask,
     [phase, remainingShelves.length, hasOpenTask],
   )
 
@@ -109,6 +117,24 @@ export function StaffAnalysisPage({
     void Promise.resolve(nav()).finally(() => {
       allowLeaveRef.current = false
     })
+  }
+
+  useEffect(() => {
+    setSelectedCell(null)
+    setBackroomTarget(null)
+    setAiWrongOpen(false)
+    setAiWrongReason("")
+  }, [shelfId])
+
+  function selectShelf(id: string) {
+    if (id === shelfId) return
+    leaveTo(() =>
+      navigate({
+        to: "/staff/analysis",
+        replace: true,
+        search: (prev) => ({ ...prev, shelf: id }),
+      }),
+    )
   }
 
   function openCapture(target: string) {
@@ -139,62 +165,85 @@ export function StaffAnalysisPage({
 
   return (
     <section aria-label="Kết quả phân tích" className="flex flex-col gap-3 pb-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-[13px] font-medium text-white">
-          {shelfId} · {storeInfo.planogram}
-          {progress ? ` · ${progress}` : ""}
-        </span>
-      </div>
-
       {run.shelfIds.length > 0 ? (
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
-          {run.shelfIds.map((id) => {
-            const isCaptured = Boolean(captured[id])
-            const isCurrent = id === shelfId
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => openCapture(id)}
-                className={cn(
-                  "min-h-11 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-primary-fill",
-                  isCurrent
-                    ? "border-primary-fill bg-primary-fill text-white"
-                    : isCaptured
-                      ? "border-[#4BBF73] text-[#A9ACB3]"
-                      : "border-border text-[#7F838E]",
-                )}
-              >
-                {isCaptured ? "✓ " : ""}
-                {id}
-              </button>
-            )
-          })}
+        <div className="flex items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Kệ trong ca"
+            className="-mx-1 flex flex-1 gap-1.5 overflow-x-auto px-1 pb-0.5"
+          >
+            {run.shelfIds.map((id) => {
+              const isCaptured = Boolean(captured[id])
+              const isCurrent = id === shelfId
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  aria-label={`${id}, ${isCaptured ? "đã chụp" : "chưa chụp"}`}
+                  onClick={() => selectShelf(id)}
+                  className={cn(
+                    "min-h-11 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-primary-fill",
+                    isCurrent
+                      ? "border-primary-fill bg-primary-fill text-white"
+                      : isCaptured
+                        ? "border-[#4BBF73] text-[#A9ACB3]"
+                        : "border-border text-[#94989B]",
+                  )}
+                >
+                  {isCaptured ? "✓ " : ""}
+                  {id}
+                </button>
+              )
+            })}
+          </div>
+          {progress ? (
+            <span className="shrink-0 text-[12px] text-[#94989B]">{progress}</span>
+          ) : null}
         </div>
       ) : null}
 
-      <ShelfGrid cells={cells} interactive onCellClick={(cell) => setSelectedCell(cell)} />
+      {viewedCaptured ? (
+        <>
+          <ShelfGrid cells={cells} interactive onCellClick={(cell) => setSelectedCell(cell)} />
 
-      <div className="flex flex-wrap gap-1.5">
-        {LEGEND_ORDER.map((statusKey) => {
-          const meta = STAFF_STATUS_META[statusKey]
-          return (
-            <span
-              key={statusKey}
-              className="inline-flex items-center gap-[5px] text-[11px] font-medium text-foreground"
+          <div className="flex flex-wrap gap-2.5">
+            {LEGEND_ORDER.filter((statusKey) => statusKey === "ok" || counts[statusKey] > 0).map(
+              (statusKey) => {
+                const meta = STAFF_STATUS_META[statusKey]
+                return (
+                  <span
+                    key={statusKey}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#A9ACB3]"
+                  >
+                    <meta.icon size={12} color={meta.color} strokeWidth={2.5} aria-hidden="true" />
+                    {meta.label} {counts[statusKey]}
+                  </span>
+                )
+              },
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-card px-3.5 py-3">
+          <div className="text-[14px] font-medium text-white">{shelfId} chưa chụp</div>
+          <div className="text-[12px] text-[#94989B]">
+            Chụp kệ này để AI đọc các ô và gộp vào lượt châm của ca.
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={() => openCapture(shelfId)}
+              className={staffButton({ size: "sm" })}
             >
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: meta.color }}
-                aria-hidden="true"
-              />
-              {meta.label} {counts[statusKey]}
-            </span>
-          )
-        })}
-      </div>
+              Chụp kệ này
+            </button>
+          </div>
+        </div>
+      )}
 
-      {issueItems.length === 0 && unreadCount === 0 ? (
+      {viewedCaptured && issueItems.length === 0 && unreadCount === 0 ? (
         <div className="flex flex-col gap-2 rounded-[4px] border border-[#4BBF73]/35 bg-[#4BBF73]/12 px-3.5 py-3">
           <div className="flex items-center gap-2 text-[14px] font-medium text-white">
             <span className="text-[#4BBF73]">✓</span>
@@ -217,7 +266,7 @@ export function StaffAnalysisPage({
             </div>
           ) : null}
         </div>
-      ) : issueItems.length === 0 ? (
+      ) : viewedCaptured && issueItems.length === 0 ? (
         <div className="flex flex-col gap-2 rounded-[4px] border border-warning/35 bg-warning/12 px-3.5 py-3">
           <div className="text-[14px] font-medium text-white">Còn {unreadCount} ô chưa đọc</div>
           <div className="text-[12px] text-[#94989B]">Chụp lại kệ để AI đọc các ô còn lại</div>
@@ -236,7 +285,9 @@ export function StaffAnalysisPage({
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <h2 className="m-0 text-[14px] font-medium text-white">
-            {run.pickRows.length > 0 ? `Hàng cần lấy · ${run.pickRows.length} món` : "Hàng cần lấy"}
+            {run.pickRows.length > 0
+              ? `Hàng cần lấy · ${run.pickRows.length} loại · ${totalUnits} chai`
+              : "Hàng cần lấy"}
           </h2>
           {run.pickRows.length > 3 ? (
             <button
@@ -259,26 +310,35 @@ export function StaffAnalysisPage({
         ) : null}
 
         {run.pickRows.length > 0 ? (
-          run.pickRows.slice(0, 3).map((row) => (
-            <button
-              key={row.sku}
-              type="button"
-              onClick={openRefillRun}
-              className="flex min-h-12 items-center gap-2 rounded-[4px] border border-border bg-card px-3 py-2 text-left"
-            >
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: row.skuColor }}
-                aria-hidden="true"
-              />
-              <span className="min-w-0 text-[13.5px] font-normal text-white">
-                {row.sku} — {row.totalNeeded} món —{" "}
-                {row.locations.map((l) => `${l.shelf} (${l.neededCount})`).join(", ")}
-              </span>
-            </button>
-          ))
+          run.pickRows.slice(0, 3).map((row) => {
+            const locations = groupLocationsByShelf(row.locations)
+            return (
+              <button
+                key={row.sku}
+                type="button"
+                onClick={openRefillRun}
+                aria-label={`Xem lượt châm của ca, ${row.sku} cần ${row.totalNeeded} chai`}
+                className="flex min-h-12 items-center gap-2 rounded-[4px] border border-border bg-card px-3 py-2 text-left"
+              >
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: row.skuColor }}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1 text-[13.5px] font-normal text-white">
+                  {row.sku} — {row.totalNeeded} chai
+                  {locations.length > 1
+                    ? ` — ${locations.map((l) => `${l.shelf} · ${l.needed}`).join(", ")}`
+                    : ""}
+                </span>
+                <span className="shrink-0 text-[#7F838E]" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            )
+          })
         ) : (
-          <div className="text-[12px] text-[#7F838E]">Không có hàng cần lấy</div>
+          <div className="text-[12px] text-[#94989B]">Không có hàng cần lấy</div>
         )}
       </div>
 
@@ -383,7 +443,7 @@ export function StaffAnalysisPage({
             onClick={() => openCapture(nextShelf)}
             className={staffButton({ className: "w-full" })}
           >
-            Chụp {nextShelf} ({progress})
+            Chụp {nextShelf}
           </button>
         ) : phase === "picking" ? (
           pickedComplete && firstFillShelf ? (
@@ -400,7 +460,7 @@ export function StaffAnalysisPage({
               onClick={openRefillRun}
               className={staffButton({ className: "w-full" })}
             >
-              Đi lấy hàng ({run.pickRows.length} món)
+              Đi lấy hàng · {totalUnits} chai
             </button>
           )
         ) : null}

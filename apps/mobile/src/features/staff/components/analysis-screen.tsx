@@ -1,6 +1,7 @@
 import {
   deriveShiftPhase,
   formatShiftProgress,
+  groupLocationsByShelf,
   isPickedComplete,
   nextUncapturedShelf,
   type SlotStatus,
@@ -14,7 +15,7 @@ import {
   useRouter,
 } from "expo-router"
 import { ArrowLeft, Camera, CheckCircle2 } from "lucide-react-native"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { staffStore } from "../api/staff-store"
@@ -91,6 +92,10 @@ export function AnalysisScreen() {
   const pendingAfterCells = issueCells.filter((c) => !staffStore.isBackroomReported(shelfId, c.pos))
   const pickedComplete = run ? isPickedComplete(run.pickRows, picked) : false
   const firstFillShelf = run?.shelfRows[0]?.shelf ?? null
+  const totalUnits = (run?.pickRows ?? []).reduce((sum, row) => sum + row.totalNeeded, 0)
+  const viewedCaptured = Boolean(captured[shelfId])
+  // Ngày cập nhật planogram không phục vụ quyết định nào trên màn này.
+  const planogramLabel = (storeQuery.data?.planogram ?? "v3").replace(/\s*\([^)]*\)\s*$/, "")
 
   useFocusEffect(
     useCallback(() => {
@@ -142,6 +147,17 @@ export function AnalysisScreen() {
         params: { queue: JSON.stringify(queue) },
       })
     })
+  }
+
+  useEffect(() => {
+    setSelectedCell(null)
+    setBackroomTarget(null)
+    setToastMessage(null)
+  }, [shelfId])
+
+  function selectShelf(id: string) {
+    if (id === shelfId) return
+    router.setParams({ captureId: id })
   }
 
   function openCapture(target: string) {
@@ -204,19 +220,20 @@ export function AnalysisScreen() {
           <ArrowLeft size={22} color="#FFFFFF" strokeWidth={2} />
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>
-          {shelfId} · {storeQuery.data?.planogram ?? "v3"}
-          {progress ? ` · ${progress}` : ""}
+          {shelfId} · {planogramLabel}
         </Text>
-        <Pressable
-          style={styles.reshootBtn}
-          onPress={() => openCapture(shelfId)}
-          accessibilityRole="button"
-          accessibilityLabel="Chụp lại kệ"
-          hitSlop={8}
-        >
-          <Camera size={18} color="#3F80EA" strokeWidth={2} />
-          <Text style={styles.reshootText}>Chụp lại</Text>
-        </Pressable>
+        {viewedCaptured ? (
+          <Pressable
+            style={styles.reshootBtn}
+            onPress={() => openCapture(shelfId)}
+            accessibilityRole="button"
+            accessibilityLabel="Chụp lại kệ"
+            hitSlop={8}
+          >
+            <Camera size={18} color="#3F80EA" strokeWidth={2} />
+            <Text style={styles.reshootText}>Chụp lại</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {toastMessage ? (
@@ -233,63 +250,90 @@ export function AnalysisScreen() {
         showsVerticalScrollIndicator={false}
       >
         {run && run.shelfIds.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.stripRow}
-          >
-            {run.shelfIds.map((id) => {
-              const isCaptured = Boolean(captured[id])
-              const isCurrent = id === shelfId
-              return (
-                <Pressable
-                  key={id}
-                  style={[
-                    styles.chip,
-                    isCaptured && styles.chipCaptured,
-                    isCurrent && styles.chipCurrent,
-                  ]}
-                  onPress={() => openCapture(id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Chụp ${id}`}
-                  hitSlop={8}
-                >
-                  <Text
+          <View style={styles.stripWrap}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.stripScroll}
+              contentContainerStyle={styles.stripRow}
+              accessibilityRole="tablist"
+              accessibilityLabel="Kệ trong ca"
+            >
+              {run.shelfIds.map((id) => {
+                const isCaptured = Boolean(captured[id])
+                const isCurrent = id === shelfId
+                return (
+                  <Pressable
+                    key={id}
                     style={[
-                      styles.chipText,
-                      isCaptured && styles.chipCapturedText,
-                      isCurrent && styles.chipCurrentText,
+                      styles.chip,
+                      isCaptured && styles.chipCaptured,
+                      isCurrent && styles.chipCurrent,
                     ]}
+                    onPress={() => selectShelf(id)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: isCurrent }}
+                    accessibilityLabel={`${id}, ${isCaptured ? "đã chụp" : "chưa chụp"}`}
+                    hitSlop={8}
                   >
-                    {isCaptured ? "✓ " : ""}
-                    {id}
-                  </Text>
-                </Pressable>
-              )
-            })}
-          </ScrollView>
+                    <Text
+                      style={[
+                        styles.chipText,
+                        isCaptured && styles.chipCapturedText,
+                        isCurrent && styles.chipCurrentText,
+                      ]}
+                    >
+                      {isCaptured ? "✓ " : ""}
+                      {id}
+                    </Text>
+                  </Pressable>
+                )
+              })}
+            </ScrollView>
+            {progress ? <Text style={styles.stripProgress}>{progress}</Text> : null}
+          </View>
         ) : null}
 
-        {cellsQuery.isLoading ? (
+        {!viewedCaptured ? (
+          <View style={styles.warnCard}>
+            <Text style={styles.cleanTitle}>{shelfId} chưa chụp</Text>
+            <Text style={styles.cleanSub}>
+              Chụp kệ này để AI đọc các ô và gộp vào lượt châm của ca.
+            </Text>
+            <Pressable
+              style={styles.nextShelfBtn}
+              onPress={() => openCapture(shelfId)}
+              accessibilityRole="button"
+              accessibilityLabel={`Chụp ${shelfId}`}
+            >
+              <Text style={styles.nextShelfText}>Chụp kệ này</Text>
+            </Pressable>
+          </View>
+        ) : cellsQuery.isLoading ? (
           <View style={styles.skeletonGrid} />
         ) : (
           <>
             <ShelfGrid cells={cells} onCellPress={(cell) => setSelectedCell(cell)} />
 
             <View style={styles.legendRow}>
-              {(["ok", "empty", "low", "wrong", "unchecked"] as const).map((status) => {
-                const visual = SLOT_STATUS_VISUAL[status]
-                return (
-                  <Text key={status} style={[styles.legendItem, { color: visual.color }]}>
-                    {visual.label} {countByStatus(status)}
-                  </Text>
-                )
-              })}
+              {(["ok", "empty", "low", "wrong", "unchecked"] as const)
+                .filter((status) => status === "ok" || countByStatus(status) > 0)
+                .map((status) => {
+                  const visual = SLOT_STATUS_VISUAL[status]
+                  return (
+                    <View key={status} style={styles.legendItem}>
+                      <visual.Icon size={12} color={visual.color} strokeWidth={2.5} />
+                      <Text style={styles.legendText}>
+                        {visual.label} {countByStatus(status)}
+                      </Text>
+                    </View>
+                  )
+                })}
             </View>
           </>
         )}
 
-        {!cellsQuery.isLoading && issueCells.length === 0 && unreadCount === 0 ? (
+        {viewedCaptured && !cellsQuery.isLoading && issueCells.length === 0 && unreadCount === 0 ? (
           <View style={styles.cleanCard}>
             <CheckCircle2 size={28} color="#4BBF73" strokeWidth={2} />
             <Text style={styles.cleanTitle}>{shelfId} đạt chuẩn</Text>
@@ -309,7 +353,7 @@ export function AnalysisScreen() {
               </Pressable>
             ) : null}
           </View>
-        ) : !cellsQuery.isLoading && issueCells.length === 0 ? (
+        ) : viewedCaptured && !cellsQuery.isLoading && issueCells.length === 0 ? (
           <View style={styles.warnCard}>
             <Text style={styles.cleanTitle}>Còn {unreadCount} ô chưa đọc</Text>
             <Text style={styles.cleanSub}>Chụp lại kệ để AI đọc các ô còn lại</Text>
@@ -328,7 +372,7 @@ export function AnalysisScreen() {
           <View style={styles.refillHeader}>
             <Text style={styles.refillTitle}>
               {run && run.pickRows.length > 0
-                ? `Hàng cần lấy · ${run.pickRows.length} món`
+                ? `Hàng cần lấy · ${run.pickRows.length} loại · ${totalUnits} chai`
                 : "Hàng cần lấy"}
             </Text>
             {run && run.pickRows.length > 3 ? (
@@ -353,21 +397,27 @@ export function AnalysisScreen() {
           ) : null}
 
           {run && run.pickRows.length > 0 ? (
-            run.pickRows.slice(0, 3).map((row) => (
-              <Pressable
-                key={row.sku}
-                style={styles.refillRow}
-                onPress={openRefillRun}
-                accessibilityRole="button"
-                accessibilityLabel={`${row.sku}, cần ${row.totalNeeded} món`}
-              >
-                <View style={[styles.refillDot, { backgroundColor: row.skuColor }]} />
-                <Text style={styles.refillText} numberOfLines={2}>
-                  {row.sku} — {row.totalNeeded} món —{" "}
-                  {row.locations.map((l) => `${l.shelf} (${l.neededCount})`).join(", ")}
-                </Text>
-              </Pressable>
-            ))
+            run.pickRows.slice(0, 3).map((row) => {
+              const locations = groupLocationsByShelf(row.locations)
+              return (
+                <Pressable
+                  key={row.sku}
+                  style={styles.refillRow}
+                  onPress={openRefillRun}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Xem lượt châm của ca, ${row.sku} cần ${row.totalNeeded} chai`}
+                >
+                  <View style={[styles.refillDot, { backgroundColor: row.skuColor }]} />
+                  <Text style={styles.refillText} numberOfLines={2}>
+                    {row.sku} — {row.totalNeeded} chai
+                    {locations.length > 1
+                      ? ` — ${locations.map((l) => `${l.shelf} · ${l.needed}`).join(", ")}`
+                      : ""}
+                  </Text>
+                  <Text style={styles.refillChevron}>›</Text>
+                </Pressable>
+              )
+            })
           ) : (
             <Text style={styles.refillEmpty}>Không có hàng cần lấy</Text>
           )}
@@ -469,10 +519,10 @@ export function AnalysisScreen() {
             style={styles.primaryCta}
             onPress={() => openCapture(nextShelf)}
             accessibilityRole="button"
-            accessibilityLabel={`Chụp ${nextShelf} ${progress}`}
+            accessibilityLabel={`Chụp ${nextShelf}`}
           >
             <Text style={styles.primaryCtaText} numberOfLines={1}>
-              Chụp {nextShelf} ({progress})
+              Chụp {nextShelf}
             </Text>
           </Pressable>
         </View>
@@ -494,9 +544,7 @@ export function AnalysisScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Đi lấy hàng ${run?.pickRows.length ?? 0} món`}
             >
-              <Text style={styles.primaryCtaText}>
-                Đi lấy hàng ({run?.pickRows.length ?? 0} món)
-              </Text>
+              <Text style={styles.primaryCtaText}>Đi lấy hàng · {totalUnits} chai</Text>
             </Pressable>
           )}
         </View>
@@ -595,9 +643,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 14,
   },
+  stripWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  stripScroll: {
+    flex: 1,
+  },
   stripRow: {
     gap: 8,
     paddingVertical: 2,
+  },
+  stripProgress: {
+    color: "#94989B",
+    fontSize: 12,
   },
   chip: {
     minHeight: 44,
@@ -616,7 +676,7 @@ const styles = StyleSheet.create({
     borderColor: "#3F80EA",
   },
   chipText: {
-    color: "#7F838E",
+    color: "#94989B",
     fontSize: 13,
     fontWeight: "500",
   },
@@ -634,19 +694,29 @@ const styles = StyleSheet.create({
   },
   legendRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 10,
     backgroundColor: "#293042",
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "#545968",
     paddingVertical: 8,
     paddingHorizontal: 10,
-    gap: 6,
   },
   legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    flexShrink: 0,
+  },
+  legendText: {
+    color: "#A9ACB3",
     fontSize: 12,
     fontWeight: "500",
-    flexShrink: 0,
+  },
+  refillChevron: {
+    color: "#7F838E",
+    fontSize: 18,
   },
   cleanCard: {
     backgroundColor: "rgba(75, 191, 115, 0.14)",

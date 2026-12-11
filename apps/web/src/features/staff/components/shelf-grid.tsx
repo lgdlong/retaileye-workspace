@@ -1,4 +1,5 @@
 import type { StaffShelfCell } from "@retaileye/shared"
+import { Minus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
 
@@ -41,7 +42,7 @@ function CellVisual({ cell, isHighlight }: { cell: StaffShelfCell; isHighlight: 
       <div className="flex items-center justify-between gap-1">
         <span className="text-[10px] leading-none font-medium text-white">{cell.pos}</span>
         {cell.status === "unchecked" ? (
-          <span className="text-[10px] leading-none font-medium text-[#94989B]">—</span>
+          <Minus size={10} className="text-[#94989B]" aria-hidden="true" />
         ) : null}
       </div>
 

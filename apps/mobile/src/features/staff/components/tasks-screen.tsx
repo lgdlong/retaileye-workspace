@@ -170,7 +170,7 @@ export function TasksScreen() {
                 accessibilityLabel={`${alert.shelf} ${alert.pos} ${alert.sku}`}
               >
                 <View style={[styles.thumb, { borderColor: visual.color }]}>
-                  <Text style={[styles.thumbSymbol, { color: visual.color }]}>{visual.symbol}</Text>
+                  <visual.Icon size={16} color={visual.color} strokeWidth={2.5} />
                 </View>
 
                 <View style={styles.rowBody}>
@@ -331,9 +331,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  thumbSymbol: {
-    fontSize: 18,
-    fontWeight: "500",
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   rowBody: {
     flex: 1,

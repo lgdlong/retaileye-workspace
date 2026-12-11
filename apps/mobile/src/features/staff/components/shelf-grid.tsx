@@ -45,22 +45,14 @@ export function ShelfGrid({ cells, highlightPos, onCellPress }: ShelfGridProps) 
                     <Text style={styles.posText} maxFontSizeMultiplier={1.2}>
                       {cell.pos}
                     </Text>
-                    <Text
-                      style={[styles.symbolText, { color: visual.color }]}
-                      maxFontSizeMultiplier={1.1}
-                    >
-                      {visual.symbol}
-                    </Text>
+                    <visual.Icon size={13} color={visual.color} strokeWidth={2.5} />
                   </View>
 
                   <Text style={styles.skuText} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                     {cell.sku}
                   </Text>
 
-                  <Text
-                    style={[styles.facingText, { color: visual.color }]}
-                    maxFontSizeMultiplier={1.15}
-                  >
+                  <Text style={styles.facingText} maxFontSizeMultiplier={1.15}>
                     {cell.facing}
                   </Text>
                 </Pressable>
@@ -98,16 +90,13 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: "500",
   },
-  symbolText: {
-    fontSize: 13,
-    fontWeight: "500",
-  },
   skuText: {
     color: "#A9ACB3",
     fontSize: 11,
     fontWeight: "400",
   },
   facingText: {
+    color: "#BFC2C8",
     fontSize: 11.5,
     fontWeight: "500",
   },

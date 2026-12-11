@@ -102,9 +102,10 @@ export function TaskDetailScreen() {
           <Text style={styles.skuText}>
             {alert.sku} · số lượng {alert.facing}
           </Text>
-          <Text style={[styles.statusText, { color: visual.color }]}>
-            {visual.symbol} {visual.label}
-          </Text>
+          <View style={styles.statusRow}>
+            <visual.Icon size={13} color={visual.color} strokeWidth={2.5} />
+            <Text style={[styles.statusText, { color: visual.color }]}>{visual.label}</Text>
+          </View>
           {!isDone && needed > 0 ? (
             <Text style={styles.neededText}>
               Cần lấy: {needed} món ({alert.sku})
@@ -120,9 +121,12 @@ export function TaskDetailScreen() {
             return (
               <View key={`${entry.time}-${index}`} style={styles.historyRow}>
                 <Text style={styles.historyTime}>{entry.time}</Text>
-                <Text style={[styles.historyLabel, { color: entryVisual.color }]}>
-                  {entryVisual.symbol} {entry.label}
-                </Text>
+                <View style={styles.statusRow}>
+                  <entryVisual.Icon size={12} color={entryVisual.color} strokeWidth={2.5} />
+                  <Text style={[styles.historyLabel, { color: entryVisual.color }]}>
+                    {entry.label}
+                  </Text>
+                </View>
               </View>
             )
           })}
@@ -245,6 +249,11 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "500",
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   statusText: {
     fontSize: 13.5,

@@ -44,9 +44,10 @@ export function CellDetailSheet({
         </View>
         <View style={styles.row}>
           <Text style={styles.label}>Trạng thái</Text>
-          <Text style={[styles.value, { color: visual.color }]}>
-            {visual.symbol} {visual.label}
-          </Text>
+          <View style={styles.statusRow}>
+            <visual.Icon size={13} color={visual.color} strokeWidth={2.5} />
+            <Text style={[styles.value, { color: visual.color }]}>{visual.label}</Text>
+          </View>
         </View>
         <View style={styles.row}>
           <Text style={styles.label}>Số lượng</Text>
@@ -136,6 +137,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   label: {
     color: "#7F838E",

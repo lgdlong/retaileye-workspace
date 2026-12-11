@@ -225,9 +225,12 @@ export function RefillRunScreen() {
                               Thiếu {needed} món ({cell.facing})
                             </Text>
                           </View>
-                          <Text style={[styles.cellStatus, { color: visual.color }]}>
-                            {visual.symbol} {visual.label}
-                          </Text>
+                          <View style={styles.statusRow}>
+                            <visual.Icon size={12} color={visual.color} strokeWidth={2.5} />
+                            <Text style={[styles.cellStatus, { color: visual.color }]}>
+                              {visual.label}
+                            </Text>
+                          </View>
                         </View>
                       )
                     })}
@@ -500,6 +503,11 @@ const styles = StyleSheet.create({
     color: "#A9ACB3",
     fontSize: 12,
     fontWeight: "400",
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   cellStatus: {
     fontSize: 12,

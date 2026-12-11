@@ -27,6 +27,11 @@ export interface RefillShelfRow {
   totalCells: number
 }
 
+export interface RefillShelfLocation {
+  shelf: string
+  needed: number
+}
+
 export interface RefillRun {
   pickRows: RefillPickRow[]
   shelfRows: RefillShelfRow[]
@@ -41,6 +46,20 @@ export interface BuildRefillRunInput {
   shelfIds: readonly string[]
   capturedShelves: Readonly<Record<string, boolean>>
   isCellResolved?: (shelf: string, pos: string) => boolean
+}
+
+/**
+ * Gộp location theo kệ cho phần hiển thị "Hàng cần lấy".
+ * Không dùng ở `buildRefillRun`/`shelfRows`: màn Lượt châm tick theo từng ô.
+ */
+export function groupLocationsByShelf(
+  locations: readonly RefillPickLocation[],
+): RefillShelfLocation[] {
+  const byShelf = new Map<string, number>()
+  for (const loc of locations) {
+    byShelf.set(loc.shelf, (byShelf.get(loc.shelf) ?? 0) + loc.neededCount)
+  }
+  return Array.from(byShelf, ([shelf, needed]) => ({ shelf, needed }))
 }
 
 export function computeNeededCount(facing: string, status: SlotStatus): number {
