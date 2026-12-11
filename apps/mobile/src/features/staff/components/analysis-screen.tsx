@@ -214,9 +214,9 @@ export function AnalysisScreen() {
                         setAiWrongReason("")
                       }}
                       accessibilityRole="button"
-                      accessibilityLabel={`Báo máy đọc sai ô ${cell.pos}`}
+                      accessibilityLabel={`Báo hệ thống nhận diện sai ô ${cell.pos}`}
                     >
-                      <Text style={styles.outlineText}>Máy đọc sai</Text>
+                      <Text style={styles.outlineText}>hệ thống nhận diện sai</Text>
                     </Pressable>
                   </View>
                   {aiWrongPos === cell.pos ? (
@@ -225,9 +225,9 @@ export function AnalysisScreen() {
                         style={styles.reasonInput}
                         value={aiWrongReason}
                         onChangeText={setAiWrongReason}
-                        placeholder="Nhập lý do máy đọc sai"
+                        placeholder="Nhập lý do hệ thống nhận diện sai"
                         placeholderTextColor="#7F838E"
-                        accessibilityLabel="Lý do máy đọc sai"
+                        accessibilityLabel="Lý do hệ thống nhận diện sai"
                       />
                       <Pressable
                         style={[
@@ -239,10 +239,15 @@ export function AnalysisScreen() {
                           const reason = aiWrongReason.trim()
                           if (!reason) return
                           resolveActionMutation.mutate(
-                            { shelf: shelfId, pos: cell.pos, action: "Máy đọc sai", reason },
+                            {
+                              shelf: shelfId,
+                              pos: cell.pos,
+                              action: "hệ thống nhận diện sai",
+                              reason,
+                            },
                             {
                               onSuccess: () => {
-                                showToast(`Đã ghi nhận ô ${cell.pos}: máy đọc sai`)
+                                showToast(`Đã ghi nhận ô ${cell.pos}: hệ thống nhận diện sai`)
                                 setAiWrongPos(null)
                                 setAiWrongReason("")
                               },
@@ -250,7 +255,7 @@ export function AnalysisScreen() {
                           )
                         }}
                         accessibilityRole="button"
-                        accessibilityLabel={`Xác nhận máy đọc sai ô ${cell.pos}`}
+                        accessibilityLabel={`Xác nhận hệ thống nhận diện sai ô ${cell.pos}`}
                       >
                         <Text style={styles.reasonConfirmText}>Ghi nhận</Text>
                       </Pressable>

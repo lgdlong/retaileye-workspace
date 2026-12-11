@@ -4,7 +4,11 @@ export type AlertQueueTab = "needs_action" | "resolved"
 
 export const LOW_CONFIDENCE_THRESHOLD = 75
 
-const UNCHECKED_STATUSES = new Set<AlertResolutionStatus>(["Bỏ qua", "Lật lại", "Máy đọc sai"])
+const UNCHECKED_STATUSES = new Set<AlertResolutionStatus>([
+  "Bỏ qua",
+  "Lật lại",
+  "hệ thống nhận diện sai",
+])
 
 const NEEDS_ACTION_STATUSES = new Set<AlertResolutionStatus>(["Mở", "Hết kho", "Lật lại"])
 
@@ -33,7 +37,7 @@ export function isAuditAttentionAlert(
   return (
     alert.confidence < LOW_CONFIDENCE_THRESHOLD ||
     alert.reviewStatus === "dismissed" ||
-    alert.resolutionStatus === "Máy đọc sai" ||
+    alert.resolutionStatus === "hệ thống nhận diện sai" ||
     alert.resolutionStatus === "Lật lại"
   )
 }

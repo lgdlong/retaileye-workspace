@@ -357,7 +357,11 @@ export const INITIAL_AUDIT_LOGS: readonly AuditLog[] = AuditLogSchema.array().pa
   { time: "12/03 07:55", actor: "Hoàng Thu E", action: "gửi kiểm tra đột xuất tới Q3" },
   { time: "11/03 18:20", actor: "Phạm Minh D", action: "duyệt 12 cảnh báo" },
   { time: "11/03 16:05", actor: "Admin", action: "tạo kệ KE-Q1-03" },
-  { time: "11/03 09:30", actor: "Trần Thị B", action: "bỏ qua 1 cảnh báo (AI nhận sai)" },
+  {
+    time: "11/03 09:30",
+    actor: "Trần Thị B",
+    action: "bỏ qua 1 cảnh báo (hệ thống nhận diện sai)",
+  },
   { time: "11/03 08:10", actor: "Đặng Quốc Huy", action: "giao việc châm Kệ 2 (khô)" },
   { time: "10/03 21:40", actor: "Ngô Bảo Châu", action: "đổi ngưỡng Coverage 80%→85%" },
   { time: "10/03 17:25", actor: "Admin", action: "import 12 SKU từ CSV" },

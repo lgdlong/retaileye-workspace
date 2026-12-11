@@ -56,7 +56,7 @@ export function useResolveCellWithActionMutation() {
         input.reason,
       )
       const alert =
-        input.action === "Đã châm" || input.action === "Máy đọc sai"
+        input.action === "Đã châm" || input.action === "hệ thống nhận diện sai"
           ? staffStore.resolveAlertFor(input.shelf, input.pos)
           : null
       return { cell, alert }

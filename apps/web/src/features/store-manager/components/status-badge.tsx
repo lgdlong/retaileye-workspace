@@ -29,7 +29,7 @@ export function resolveStatusVariant(label: string): StatusBadgeVariant {
   ) {
     return "warning"
   }
-  if (label === "Sai SKU" || label === "Đã ghi nhận" || label === "Máy đọc sai") {
+  if (label === "Sai SKU" || label === "Đã ghi nhận" || label === "hệ thống nhận diện sai") {
     return "info"
   }
   if (

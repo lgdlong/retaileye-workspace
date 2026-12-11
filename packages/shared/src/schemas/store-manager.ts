@@ -39,7 +39,7 @@ export const AlertReviewStatusSchema = z.enum([
 export const AlertResolutionStatusSchema = z.enum([
   "Mở",
   "Đã châm",
-  "Máy đọc sai",
+  "hệ thống nhận diện sai",
   "Hết kho",
   "Bỏ qua",
   "Lật lại",

@@ -167,7 +167,7 @@ export const INITIAL_STORES: ChainStore[] = [
     missed: 1,
     dismissal: 9,
     dismissCount: "9 / 100",
-    dismissReason: "AI nhận sai (5)",
+    dismissReason: "hệ thống nhận diện sai (5)",
     trust: 84,
     shelves: [
       {
@@ -207,7 +207,7 @@ export const INITIAL_STORES: ChainStore[] = [
     missed: 1,
     dismissal: 22,
     dismissCount: "22 / 100",
-    dismissReason: "AI nhận sai (14)",
+    dismissReason: "hệ thống nhận diện sai (14)",
     trust: 61,
     shelves: [
       {

@@ -168,7 +168,7 @@ export const staffService: StaffService = {
       input.action,
       input.reason,
     )
-    if (input.action === "Đã châm" || input.action === "Máy đọc sai") {
+    if (input.action === "Đã châm" || input.action === "hệ thống nhận diện sai") {
       staffStore.resolveAlertFor(input.shelf, input.pos)
     }
     return cell

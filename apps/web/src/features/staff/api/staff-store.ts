@@ -164,7 +164,7 @@ export const staffStore = {
     })
 
     state.resolvedKeys[`${shelf}::${pos}`] = true
-    if (action === "Đã châm" || action === "Máy đọc sai") {
+    if (action === "Đã châm" || action === "hệ thống nhận diện sai") {
       const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
       target.status = "ok"
       target.facing = `${full}/${full}`

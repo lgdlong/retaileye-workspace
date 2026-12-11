@@ -225,7 +225,7 @@ export function StaffAnalysisPage({
                       }}
                       className={staffButton({ variant: "secondary", size: "sm" })}
                     >
-                      Máy đọc sai
+                      hệ thống nhận diện sai
                     </button>
                   </div>
                 </div>
@@ -369,7 +369,7 @@ export function StaffAnalysisPage({
       >
         <BottomSheetContent>
           <BottomSheetHeader>
-            <BottomSheetTitle>Máy đọc sai — ô {aiWrongPos}</BottomSheetTitle>
+            <BottomSheetTitle>hệ thống nhận diện sai — ô {aiWrongPos}</BottomSheetTitle>
             <BottomSheetDescription>
               Hàng vẫn đúng trên kệ? Ghi lý do để lưu kết quả xử lý.
             </BottomSheetDescription>
@@ -378,7 +378,7 @@ export function StaffAnalysisPage({
             value={aiWrongReason}
             onChange={(event) => setAiWrongReason(event.target.value)}
             placeholder="Ví dụ: hàng còn đủ trên kệ"
-            aria-label="Lý do máy đọc sai"
+            aria-label="Lý do hệ thống nhận diện sai"
             className="w-full rounded-[4px] border border-border bg-background px-3 py-2 text-[13.2px] font-normal text-white placeholder:text-[#7F838E]"
           />
           <div className="flex gap-2">
@@ -392,12 +392,12 @@ export function StaffAnalysisPage({
                   {
                     shelf: shelfId,
                     pos,
-                    action: "Máy đọc sai",
+                    action: "hệ thống nhận diện sai",
                     reason: aiWrongReason.trim(),
                   },
                   {
                     onSuccess: () => {
-                      toast.success(`Đã ghi nhận ô ${pos}: máy đọc sai`)
+                      toast.success(`Đã ghi nhận ô ${pos}: hệ thống nhận diện sai`)
                       setAiWrongPos(null)
                       setAiWrongReason("")
                     },

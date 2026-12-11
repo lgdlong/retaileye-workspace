@@ -8,10 +8,10 @@ import {
 } from "./alerts"
 
 describe("alerts utils", () => {
-  it("treats Bỏ qua, Lật lại, Máy đọc sai, and dismissed as not checked", () => {
+  it("treats Bỏ qua, Lật lại, hệ thống nhận diện sai, and dismissed as not checked", () => {
     expect(countsAsChecked({ resolutionStatus: "Bỏ qua" })).toBe(false)
     expect(countsAsChecked({ resolutionStatus: "Lật lại" })).toBe(false)
-    expect(countsAsChecked({ resolutionStatus: "Máy đọc sai" })).toBe(false)
+    expect(countsAsChecked({ resolutionStatus: "hệ thống nhận diện sai" })).toBe(false)
     expect(countsAsChecked({ resolutionStatus: "Mở", reviewStatus: "dismissed" })).toBe(false)
     expect(countsAsChecked({ resolutionStatus: "Đã châm" })).toBe(true)
     expect(countsAsChecked({ resolutionStatus: "Hết kho" })).toBe(true)
@@ -26,7 +26,7 @@ describe("alerts utils", () => {
       "needs_action",
     )
     expect(deriveQueueTab({ resolutionStatus: "Đã châm" })).toBe("resolved")
-    expect(deriveQueueTab({ resolutionStatus: "Máy đọc sai" })).toBe("resolved")
+    expect(deriveQueueTab({ resolutionStatus: "hệ thống nhận diện sai" })).toBe("resolved")
     expect(deriveQueueTab({ resolutionStatus: "Bỏ qua" })).toBe("resolved")
   })
 
@@ -37,7 +37,9 @@ describe("alerts utils", () => {
     expect(
       isAuditAttentionAlert({ confidence: 92, resolutionStatus: "Mở", reviewStatus: "dismissed" }),
     ).toBe(true)
-    expect(isAuditAttentionAlert({ confidence: 92, resolutionStatus: "Máy đọc sai" })).toBe(true)
+    expect(
+      isAuditAttentionAlert({ confidence: 92, resolutionStatus: "hệ thống nhận diện sai" }),
+    ).toBe(true)
     expect(isAuditAttentionAlert({ confidence: 92, resolutionStatus: "Lật lại" })).toBe(true)
     expect(isAuditAttentionAlert({ confidence: 92, resolutionStatus: "Đã châm" })).toBe(false)
   })
