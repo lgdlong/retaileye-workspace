@@ -98,6 +98,7 @@ describe("staff S3/S4/S5 integration", () => {
 
     staffStore.markShelfCaptured("Kệ 3")
     staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 3")
+    // After phụ thuộc kệ của nhiệm vụ (completeTask yêu cầu đúng chừng đó), không phải toàn ca.
     renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
     expect(await screen.findByRole("button", { name: /Chụp After/ })).toBeInTheDocument()
   })

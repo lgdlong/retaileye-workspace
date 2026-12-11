@@ -103,6 +103,8 @@ export const spotAuditStore = {
     refreshExpiries()
     const target = historyState.find((item) => item.id === taskId)
     if (!target) return null
+    const taskShelves = target.shelves.length > 0 ? target.shelves : [target.shelf]
+    if (!taskShelves.includes(shelfId)) return target
     if (target.capturedShelves.includes(shelfId)) return target
     const updated: SpotAudit = {
       ...target,

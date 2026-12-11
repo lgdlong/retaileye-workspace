@@ -369,8 +369,8 @@ export const staffStore = {
     const current = state.spotAudits[idx]
     const targetShelves =
       current.shelves && current.shelves.length > 0 ? current.shelves : [current.shelf]
-    const matched =
-      targetShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `)) ?? shelfId
+    const matched = targetShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `))
+    if (!matched) return current
     const prevCaptured = current.capturedShelves ?? []
     const nextCaptured = prevCaptured.includes(matched) ? prevCaptured : [...prevCaptured, matched]
     const updated: SpotAudit = { ...current, capturedShelves: nextCaptured }

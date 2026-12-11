@@ -161,12 +161,14 @@ export function AnalysisScreen() {
   }
 
   function openCapture(target: string) {
+    const inTask = Boolean(activeTask?.shelves?.includes(target))
     leaveTo(() => {
       router.push({
         pathname: "/(app)/capture",
         params: {
           shelfId: target,
           ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+          ...(inTask && taskId ? { taskId } : {}),
         },
       })
     })

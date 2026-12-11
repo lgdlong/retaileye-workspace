@@ -138,7 +138,13 @@ export function StaffAnalysisPage({
   }
 
   function openCapture(target: string) {
-    leaveTo(() => navigate({ to: "/staff/capture", search: { shelf: target, mode: "qr" } }))
+    const inTask = Boolean(activeTask?.shelves?.includes(target))
+    leaveTo(() =>
+      navigate({
+        to: "/staff/capture",
+        search: { shelf: target, mode: "qr", ...(inTask && taskId ? { taskId } : {}) },
+      }),
+    )
   }
 
   function openRefillRun() {
