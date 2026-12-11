@@ -1,8 +1,10 @@
+import { computeNeededCount } from "@retaileye/shared"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { ArrowLeft } from "lucide-react-native"
 import { useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { staffStore } from "../api/staff-store"
 import { useStaffAlerts, useStaffShelfCells } from "../api/use-staff-queries"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
 import { SLOT_STATUS_VISUAL } from "../lib/status-meta"
@@ -47,20 +49,20 @@ export function TaskDetailScreen() {
   }
 
   const visual = SLOT_STATUS_VISUAL[alert.status]
+  const isDone = alert.status === "ok"
+  const needed = computeNeededCount(alert.facing, alert.status)
 
-  function openRestock() {
+  function openRefillList() {
     if (!alert) return
-    const queue = [
-      {
-        shelf: alert.shelf,
-        pos: alert.pos,
-        sku: alert.sku,
-        facing: alert.facing,
-      },
-    ]
+    staffStore.addToRefillRun(alert.shelf, alert.pos)
+    router.push("/(app)/refill-run")
+  }
+
+  function openBeforeCapture() {
+    if (!alert) return
     router.push({
-      pathname: "/(app)/restock",
-      params: { queue: JSON.stringify(queue) },
+      pathname: "/(app)/capture",
+      params: { shelfId: alert.shelf },
     })
   }
 
@@ -88,7 +90,7 @@ export function TaskDetailScreen() {
       ) : null}
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: 98 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: isDone ? 28 : 132 }]}
         showsVerticalScrollIndicator={false}
       >
         {cellsQuery.data ? <ShelfGrid cells={cellsQuery.data} highlightPos={alert.pos} /> : null}
@@ -100,6 +102,11 @@ export function TaskDetailScreen() {
           <Text style={[styles.statusText, { color: visual.color }]}>
             {visual.symbol} {visual.label}
           </Text>
+          {!isDone && needed > 0 ? (
+            <Text style={styles.neededText}>
+              Cần lấy: {needed} món ({alert.sku})
+            </Text>
+          ) : null}
           <Text style={styles.durationText}>{alert.duration}</Text>
         </View>
 
@@ -119,31 +126,46 @@ export function TaskDetailScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.bottomBar, { paddingBottom: 12 }]}>
-        <Pressable
-          style={styles.outlineBtn}
-          onPress={() =>
-            setBackroomTarget({
-              shelf: alert.shelf,
-              pos: alert.pos,
-              sku: alert.sku,
-            })
-          }
-          accessibilityRole="button"
-          accessibilityLabel="Báo hết kho"
-        >
-          <Text style={styles.outlineText}>Báo hết kho</Text>
-        </Pressable>
+      {!isDone ? (
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Pressable
+            style={styles.primaryBtn}
+            onPress={openRefillList}
+            accessibilityRole="button"
+            accessibilityLabel="Chuẩn bị hàng"
+          >
+            <Text style={styles.primaryText}>
+              {needed > 0 ? `Chuẩn bị hàng (${needed} món)` : "Chuẩn bị hàng"}
+            </Text>
+          </Pressable>
 
-        <Pressable
-          style={styles.primaryBtn}
-          onPress={openRestock}
-          accessibilityRole="button"
-          accessibilityLabel="Châm ngay"
-        >
-          <Text style={styles.primaryText}>Châm ngay</Text>
-        </Pressable>
-      </View>
+          <View style={styles.secondaryRow}>
+            <Pressable
+              style={styles.outlineBtn}
+              onPress={openBeforeCapture}
+              accessibilityRole="button"
+              accessibilityLabel="Chụp Before"
+            >
+              <Text style={styles.outlineText}>Chụp Before</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.outlineBtn}
+              onPress={() =>
+                setBackroomTarget({
+                  shelf: alert.shelf,
+                  pos: alert.pos,
+                  sku: alert.sku,
+                })
+              }
+              accessibilityRole="button"
+              accessibilityLabel="Báo hết kho"
+            >
+              <Text style={styles.outlineText}>Báo hết kho</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
 
       <BackroomSheet
         target={backroomTarget}
@@ -225,6 +247,11 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "500",
   },
+  neededText: {
+    color: "#FFFFFF",
+    fontSize: 13.5,
+    fontWeight: "500",
+  },
   durationText: {
     color: "#A9ACB3",
     fontSize: 13,
@@ -252,17 +279,20 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    flexDirection: "row",
-    gap: 10,
+    gap: 8,
     backgroundColor: "#202634",
     borderTopWidth: 1,
     borderTopColor: "#545968",
     paddingHorizontal: 16,
     paddingTop: 10,
   },
+  secondaryRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
   outlineBtn: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 44,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "#545968",
@@ -271,11 +301,10 @@ const styles = StyleSheet.create({
   },
   outlineText: {
     color: "#FFFFFF",
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: "500",
   },
   primaryBtn: {
-    flex: 1.2,
     minHeight: 48,
     borderRadius: 10,
     backgroundColor: "#3F80EA",

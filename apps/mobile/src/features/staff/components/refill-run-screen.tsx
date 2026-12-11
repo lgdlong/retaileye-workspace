@@ -1,4 +1,4 @@
-import { formatFacingLabel } from "@retaileye/shared"
+import { computeNeededCount } from "@retaileye/shared"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { ArrowLeft } from "lucide-react-native"
 import { useState } from "react"
@@ -120,12 +120,12 @@ export function RefillRunScreen() {
                 </View>
                 <Text style={styles.countText}>{row.locations.length} vị trí</Text>
               </View>
-              <Text style={styles.facingText}>Mặt kệ: {row.facingLabel}</Text>
+              <Text style={styles.facingText}>Cần lấy: {row.totalNeeded} món</Text>
               <View style={styles.chipWrap}>
                 {row.locations.map((loc) => (
                   <View key={`${loc.shelf}-${loc.pos}`} style={styles.locChip}>
                     <Text style={styles.locChipText}>
-                      {loc.shelf} · {loc.pos} ({loc.facingLabel})
+                      {loc.shelf} · {loc.pos} (thiếu {loc.neededCount}, hiện {loc.facing})
                     </Text>
                   </View>
                 ))}
@@ -144,13 +144,16 @@ export function RefillRunScreen() {
               <View style={styles.cellList}>
                 {row.cells.map((cell) => {
                   const visual = SLOT_STATUS_VISUAL[cell.status]
+                  const needed = computeNeededCount(cell.facing, cell.status)
                   return (
                     <View key={`${row.shelf}-${cell.pos}`} style={styles.cellRow}>
                       <View style={styles.cellInfo}>
                         <Text style={styles.cellTitle} numberOfLines={1}>
                           {cell.pos} · {cell.sku}
                         </Text>
-                        <Text style={styles.cellSub}>{formatFacingLabel(cell.facing)}</Text>
+                        <Text style={styles.cellSub}>
+                          Thiếu {needed} món ({cell.facing})
+                        </Text>
                       </View>
                       <Text style={[styles.cellStatus, { color: visual.color }]}>
                         {visual.symbol} {visual.label}

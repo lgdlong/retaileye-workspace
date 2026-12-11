@@ -18,9 +18,12 @@ export default function StaffTabsLayout() {
           backgroundColor: "#293042",
           borderTopColor: "#545968",
           borderTopWidth: 1,
-          height: 58 + insets.bottom,
+          height: 62 + insets.bottom,
           paddingBottom: Math.max(insets.bottom, 6),
-          paddingTop: 6,
+          paddingTop: 4,
+        },
+        tabBarItemStyle: {
+          paddingVertical: 0,
         },
         tabBarLabelStyle: {
           fontSize: 11.5,

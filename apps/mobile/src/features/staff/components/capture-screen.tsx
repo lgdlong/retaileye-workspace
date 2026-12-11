@@ -18,7 +18,12 @@ import {
   useMarkSpotAuditShelfMutation,
   useUploadShelfCaptureMutation,
 } from "../api/use-staff-mutations"
-import { useStaffShelves, useStaffShifts, useStaffSpotAudits } from "../api/use-staff-queries"
+import {
+  useStaffCapturedShelves,
+  useStaffShelves,
+  useStaffShifts,
+  useStaffSpotAudits,
+} from "../api/use-staff-queries"
 import { useActiveCamera } from "../hooks/use-active-camera"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
 import { deleteRetryPhoto, persistRetryPhoto, preparePhotoForCV } from "../lib/image-pipeline"
@@ -50,6 +55,7 @@ export function CaptureScreen() {
   const cameraRef = useRef<CameraView>(null)
 
   const shelvesQuery = useStaffShelves()
+  const capturedShelvesQuery = useStaffCapturedShelves()
   const spotAuditsQuery = useStaffSpotAudits()
   const uploadMutation = useUploadShelfCaptureMutation()
   const markTaskShelfMutation = useMarkSpotAuditShelfMutation()
@@ -60,6 +66,7 @@ export function CaptureScreen() {
 
   const [prevParamShelfId, setPrevParamShelfId] = useState<string | undefined>(params.shelfId)
   const [selectedShelfId, setSelectedShelfId] = useState<string>(params.shelfId ?? "")
+  const [userOverrodeShelf, setUserOverrodeShelf] = useState(false)
   const [qrMatched, setQrMatched] = useState(false)
   const [qrBlockedMessage, setQrBlockedMessage] = useState<string | null>(null)
   const [torch, setTorch] = useState(false)
@@ -79,6 +86,7 @@ export function CaptureScreen() {
 
   if (params.shelfId !== prevParamShelfId) {
     setPrevParamShelfId(params.shelfId)
+    setUserOverrodeShelf(false)
     if (params.shelfId) {
       setSelectedShelfId(params.shelfId)
       setQrMatched(false)
@@ -89,6 +97,7 @@ export function CaptureScreen() {
     setTorch(false)
     setManualOpen(false)
     setChipHint(false)
+    setUserOverrodeShelf(false)
   }, [])
   useFocusCleanup(cleanupOnBlur)
 
@@ -106,6 +115,27 @@ export function CaptureScreen() {
     }
     return allowedShelfIds.length === 0 || allowedShelfIds.includes(s.id)
   })
+  const capturedMap = capturedShelvesQuery.data ?? {}
+  function isShelfCaptured(shelfItem: { id: string; label: string }): boolean {
+    if (activeTask) {
+      return (activeTask.capturedShelves ?? []).some(
+        (cs) => cs === shelfItem.id || cs === shelfItem.label || cs.startsWith(`${shelfItem.id} `),
+      )
+    }
+    return Boolean(capturedMap[shelfItem.id])
+  }
+  const autoShelf =
+    !params.shelfId && shelves.length > 0
+      ? (shelves.find((s) => !isShelfCaptured(s)) ?? shelves[0])
+      : undefined
+  useEffect(() => {
+    if (params.shelfId || !autoShelf) return
+    const selectedStillValid = shelves.some((s) => s.id === selectedShelfId)
+    if (!selectedStillValid || (!userOverrodeShelf && autoShelf.id !== selectedShelfId)) {
+      setSelectedShelfId(autoShelf.id)
+      setQrMatched(false)
+    }
+  }, [params.shelfId, autoShelf, shelves, selectedShelfId, userOverrodeShelf])
   const selectedShelf = shelves.find((s) => s.id === selectedShelfId)
 
   function handleBarcodeScanned(result: BarcodeScanningResult) {
@@ -123,6 +153,7 @@ export function CaptureScreen() {
     setQrBlockedMessage(null)
     if (matched.id !== selectedShelfId) {
       setSelectedShelfId(matched.id)
+      setUserOverrodeShelf(true)
       setQrMatched(true)
       setChipHint(false)
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -361,12 +392,14 @@ export function CaptureScreen() {
         >
           {shelves.map((shelf) => {
             const active = shelf.id === selectedShelfId
+            const done = isShelfCaptured(shelf)
             return (
               <Pressable
                 key={shelf.id}
                 style={[styles.shelfChip, active && styles.shelfChipActive]}
                 onPress={() => {
                   setSelectedShelfId(shelf.id)
+                  setUserOverrodeShelf(true)
                   setQrMatched(false)
                   setChipHint(false)
                 }}
@@ -374,7 +407,7 @@ export function CaptureScreen() {
                 accessibilityLabel={`Chọn ${shelf.id}`}
               >
                 <Text style={[styles.shelfChipText, active && styles.shelfChipTextActive]}>
-                  {shelf.id}
+                  {done ? `✓ ${shelf.id}` : shelf.id}
                 </Text>
               </Pressable>
             )
@@ -423,6 +456,7 @@ export function CaptureScreen() {
               style={styles.manualRow}
               onPress={() => {
                 setSelectedShelfId(shelf.id)
+                setUserOverrodeShelf(true)
                 setQrMatched(false)
                 setChipHint(false)
                 setManualOpen(false)

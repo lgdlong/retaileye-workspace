@@ -6,7 +6,12 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useMobileLogout } from "@/features/auth"
 import { useAcceptSpotAuditMutation } from "../api/use-staff-mutations"
-import { useStaffShifts, useStaffSpotAudits, useStaffStoreInfo } from "../api/use-staff-queries"
+import {
+  useStaffCapturedShelves,
+  useStaffShifts,
+  useStaffSpotAudits,
+  useStaffStoreInfo,
+} from "../api/use-staff-queries"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
 import { shiftShelfIds } from "../lib/shift-shelves"
 import { StaffSheet } from "./staff-sheet"
@@ -31,6 +36,7 @@ export function ShiftsScreen() {
   const [accountSheetOpen, setAccountSheetOpen] = useState(false)
 
   const shiftsQuery = useStaffShifts()
+  const capturedQuery = useStaffCapturedShelves()
   const storeQuery = useStaffStoreInfo()
   const spotAuditsQuery = useStaffSpotAudits()
   const acceptMutation = useAcceptSpotAuditMutation()
@@ -50,7 +56,9 @@ export function ShiftsScreen() {
     segment === "today" ? (shiftsQuery.data?.today ?? []) : (shiftsQuery.data?.week ?? [])
 
   function openCapture(shift?: StaffShift) {
-    const shelfId = shift ? shiftShelfIds(shift.shelves)[0] : undefined
+    const capturedMap = capturedQuery.data ?? {}
+    const ids = shift ? shiftShelfIds(shift.shelves) : []
+    const shelfId = ids.find((id) => !capturedMap[id]) ?? ids[0]
     router.push({
       pathname: "/(app)/capture",
       params: {
@@ -64,15 +72,27 @@ export function ShiftsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.appBar}>
         <Text style={styles.appBarTitle}>Ca kiểm tra</Text>
-        <Pressable
-          style={styles.avatarBtn}
-          onPress={() => setAccountSheetOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Tài khoản nhân viên"
-          hitSlop={8}
-        >
-          <User size={20} color="#FFFFFF" strokeWidth={2} />
-        </Pressable>
+        <View style={styles.appBarActions}>
+          <Pressable
+            style={styles.quickCaptureBtn}
+            onPress={() => openCapture()}
+            accessibilityRole="button"
+            accessibilityLabel="Chụp kệ nhanh"
+            hitSlop={8}
+          >
+            <Camera size={18} color="#FFFFFF" strokeWidth={2} />
+            <Text style={styles.quickCaptureText}>Chụp nhanh</Text>
+          </Pressable>
+          <Pressable
+            style={styles.avatarBtn}
+            onPress={() => setAccountSheetOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Tài khoản nhân viên"
+            hitSlop={8}
+          >
+            <User size={20} color="#FFFFFF" strokeWidth={2} />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.segmentWrap}>
@@ -193,7 +213,11 @@ export function ShiftsScreen() {
                 task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
               const isOpen = task.status === "Mở"
               const isMine = task.assignee === currentStaff
-              const firstShelfId = (task.shelves?.[0] ?? task.shelf).split(" ")[0]
+              const rawFirstShelf = task.shelves?.[0] ?? task.shelf
+              const firstShelfId = rawFirstShelf
+                .replace(/\s*\(.*\)$/, "")
+                .split(",")[0]
+                ?.trim()
               return (
                 <View key={task.id} style={styles.spotCard}>
                   <View style={styles.cardHeader}>
@@ -273,15 +297,6 @@ export function ShiftsScreen() {
         ) : null}
       </ScrollView>
 
-      <Pressable
-        style={styles.fab}
-        onPress={() => openCapture()}
-        accessibilityRole="button"
-        accessibilityLabel="Chụp kệ nhanh"
-      >
-        <Camera size={24} color="#FFFFFF" strokeWidth={2} />
-      </Pressable>
-
       <StaffSheet
         visible={accountSheetOpen}
         title={storeQuery.data?.staff ?? "Nhân viên"}
@@ -325,6 +340,25 @@ const styles = StyleSheet.create({
   appBarTitle: {
     color: "#FFFFFF",
     fontSize: 22,
+    fontWeight: "500",
+  },
+  appBarActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  quickCaptureBtn: {
+    height: 40,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    backgroundColor: "#3F80EA",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  quickCaptureText: {
+    color: "#FFFFFF",
+    fontSize: 13,
     fontWeight: "500",
   },
   avatarBtn: {
@@ -382,7 +416,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 16,
-    paddingBottom: 96,
+    paddingBottom: 28,
     gap: 10,
   },
   skeletonGroup: {
@@ -516,18 +550,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 13,
     fontWeight: "500",
-  },
-  fab: {
-    position: "absolute",
-    right: 18,
-    bottom: 18,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "#3F80EA",
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
   },
   storeMeta: {
     color: "#A9ACB3",
