@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useMobileLogout } from "@/features/auth"
 import { useStaffShifts, useStaffStoreInfo } from "../api/use-staff-queries"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
+import { shiftShelfIds } from "../lib/shift-shelves"
 import { StaffSheet } from "./staff-sheet"
 
 type ShiftSegment = "today" | "week"
@@ -19,11 +20,6 @@ function statusPillColors(status: StaffShift["status"]) {
     return { bg: "rgba(204, 139, 55, 0.18)", text: "#CC8B37" }
   }
   return { bg: "rgba(127, 131, 142, 0.18)", text: "#A9ACB3" }
-}
-
-function firstShelfFromText(shelvesText: string): string | undefined {
-  const match = shelvesText.match(/\d+/)
-  return match ? `Kệ ${match[0]}` : undefined
 }
 
 export function ShiftsScreen() {
@@ -45,7 +41,7 @@ export function ShiftsScreen() {
     segment === "today" ? (shiftsQuery.data?.today ?? []) : (shiftsQuery.data?.week ?? [])
 
   function openCapture(shift?: StaffShift) {
-    const shelfId = shift ? firstShelfFromText(shift.shelves) : undefined
+    const shelfId = shift ? shiftShelfIds(shift.shelves)[0] : undefined
     router.push({
       pathname: "/(app)/capture",
       params: {

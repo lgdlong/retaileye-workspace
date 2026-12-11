@@ -16,7 +16,10 @@ const ACTIONABLE_STATUSES = new Set<SlotStatus>(["empty", "wrong", "low"])
 export function AnalysisScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { captureId } = useLocalSearchParams<{ captureId: string }>()
+  const { captureId, shiftId } = useLocalSearchParams<{
+    captureId: string
+    shiftId?: string
+  }>()
   const shelfId = captureId || "Kệ 3"
 
   const cellsQuery = useStaffShelfCells(shelfId)
@@ -71,7 +74,7 @@ export function AnalysisScreen() {
           onPress={() =>
             router.push({
               pathname: "/(app)/capture",
-              params: { shelfId },
+              params: { shelfId, ...(shiftId ? { shiftId } : {}) },
             })
           }
           accessibilityRole="button"
@@ -122,7 +125,12 @@ export function AnalysisScreen() {
             <Text style={styles.cleanTitle}>Kệ đạt chuẩn</Text>
             <Pressable
               style={styles.nextShelfBtn}
-              onPress={() => router.replace("/(app)/capture")}
+              onPress={() =>
+                router.replace({
+                  pathname: "/(app)/capture",
+                  params: shiftId ? { shiftId } : {},
+                })
+              }
               accessibilityRole="button"
               accessibilityLabel="Chụp kệ tiếp"
             >

@@ -15,10 +15,11 @@ import {
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useUploadShelfCaptureMutation } from "../api/use-staff-mutations"
-import { useStaffShelves } from "../api/use-staff-queries"
+import { useStaffShelves, useStaffShifts } from "../api/use-staff-queries"
 import { useActiveCamera } from "../hooks/use-active-camera"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
 import { deleteRetryPhoto, persistRetryPhoto, preparePhotoForCV } from "../lib/image-pipeline"
+import { shiftShelfIds } from "../lib/shift-shelves"
 import { StaffSheet } from "./staff-sheet"
 
 export function CaptureScreen() {
@@ -58,7 +59,16 @@ export function CaptureScreen() {
   }, [])
   useFocusCleanup(cleanupOnBlur)
 
-  const shelves = shelvesQuery.data ?? []
+  const shiftsQuery = useStaffShifts()
+  const shift = params.shiftId
+    ? [...(shiftsQuery.data?.today ?? []), ...(shiftsQuery.data?.week ?? [])].find(
+        (s) => s.id === params.shiftId,
+      )
+    : undefined
+  const allowedShelfIds = shift ? shiftShelfIds(shift.shelves) : []
+  const shelves = (shelvesQuery.data ?? []).filter(
+    (s) => allowedShelfIds.length === 0 || allowedShelfIds.includes(s.id),
+  )
   const selectedShelf = shelves.find((s) => s.id === selectedShelfId)
 
   function handleBarcodeScanned(result: BarcodeScanningResult) {
@@ -88,7 +98,10 @@ export function CaptureScreen() {
       setQrMatched(false)
       router.replace({
         pathname: "/(app)/analysis/[captureId]",
-        params: { captureId: result.captureId },
+        params: {
+          captureId: result.captureId,
+          ...(params.shiftId ? { shiftId: params.shiftId } : {}),
+        },
       })
     } catch {
       const savedUri = await persistRetryPhoto(uri)
