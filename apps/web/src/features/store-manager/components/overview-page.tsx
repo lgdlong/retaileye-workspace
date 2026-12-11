@@ -1,4 +1,5 @@
 import { ArrowsClockwise } from "@phosphor-icons/react"
+import { countsAsChecked, deriveQueueTab } from "@retaileye/shared"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -26,7 +27,13 @@ export function OverviewPage() {
 
   const { shelves, osa7Days, ui, storeName, refreshToast } = overview
   const alerts = alertsData.alerts
-  const pendingCount = alerts.filter((a) => a.reviewStatus === "pending_review").length
+  const pendingCount = alerts.filter((a) => deriveQueueTab(a) === "needs_action").length
+  const uncheckedAlerts = alerts.filter((a) => !countsAsChecked(a)).length
+  const effectiveOsa =
+    uncheckedAlerts > 0
+      ? Math.max(0, Number((ui.osaToday - uncheckedAlerts * 0.5).toFixed(1)))
+      : ui.osaToday
+  const effectiveOsaLabel = `${effectiveOsa.toFixed(1).replace(".", ",")}%`
 
   const handleDateChange = (value: string) => {
     setDateRange(value)
@@ -94,9 +101,13 @@ export function OverviewPage() {
             OSA hôm nay
           </span>
           <span className="text-[26.4px] leading-[1.2] font-medium text-white">
-            {ui.osaTodayLabel}
+            {effectiveOsaLabel}
           </span>
-          <span className="text-[11px] font-medium text-success">{ui.osaDeltaLabel}</span>
+          <span className="text-[11px] font-medium text-success">
+            {uncheckedAlerts > 0
+              ? `${ui.osaDeltaLabel} · ${uncheckedAlerts} ô chưa kiểm`
+              : ui.osaDeltaLabel}
+          </span>
         </div>
 
         <div

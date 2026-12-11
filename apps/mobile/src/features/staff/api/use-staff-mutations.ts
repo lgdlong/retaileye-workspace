@@ -1,4 +1,4 @@
-import type { StaffBackroomRequest } from "@retaileye/shared"
+import type { AlertResolutionStatus, StaffBackroomRequest } from "@retaileye/shared"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { staffKeys } from "./keys"
 import { type CaptureUploadInput, type RestockVerifyInput, staffService } from "./staff-service"

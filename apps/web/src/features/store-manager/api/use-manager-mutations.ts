@@ -1,5 +1,6 @@
 import type { PlanogramCell, TaskPriority } from "@retaileye/shared"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { ALERT_RESOLUTIONS_QUERY_KEY } from "@/mock-data/alert-resolutions"
 import { storeManagerKeys } from "./keys"
 import { storeManagerStore } from "./store"
 
@@ -9,6 +10,9 @@ export function useConfirmAlertMutation() {
     mutationFn: async (alertId: string) => storeManagerStore.confirmAlert(alertId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: storeManagerKeys.alerts() })
+      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.tasks() })
+      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.overview() })
+      void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
     },
   })
 }
@@ -16,12 +20,24 @@ export function useConfirmAlertMutation() {
 export function useDismissAlertMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (alertId: string) => {
-      storeManagerStore.dismissAlert(alertId)
-      return alertId
-    },
+    mutationFn: async (input: { alertId: string; reason: string }) =>
+      storeManagerStore.dismissAlert(input.alertId, input.reason),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: storeManagerKeys.alerts() })
+      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.overview() })
+      void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
+    },
+  })
+}
+
+export function useOverturnAlertMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { alertId: string; reason: string }) =>
+      storeManagerStore.overturnAlert(input.alertId, input.reason),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.alerts() })
+      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.overview() })
     },
   })
 }

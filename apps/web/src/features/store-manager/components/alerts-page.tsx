@@ -1,7 +1,20 @@
-import type { Alert } from "@retaileye/shared"
+import {
+  type Alert,
+  countsAsChecked,
+  deriveQueueTab,
+  isAuditAttentionAlert,
+} from "@retaileye/shared"
 import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -11,24 +24,30 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import { useConfirmAlertMutation } from "../api/use-manager-mutations"
+import { useConfirmAlertMutation, useOverturnAlertMutation } from "../api/use-manager-mutations"
 import { useManagerAlertsQuery } from "../api/use-manager-queries"
 import { useAssignDialog } from "./assign-task-dialog"
 import { DismissAlertDialog } from "./dismiss-alert-dialog"
 import { StatusBadge } from "./status-badge"
 
-const FILTER_PILLS = ["Tất cả", "Trống", "Sắp hết", "Sai SKU", "Chờ duyệt"] as const
+const FILTER_PILLS = ["Tất cả", "Trống", "Sắp hết", "Sai SKU"] as const
 type FilterPill = (typeof FILTER_PILLS)[number]
+type QueueTab = "needs_action" | "resolved"
 
-function filterAlerts(alerts: readonly Alert[], filter: FilterPill, search: string): Alert[] {
+function filterAlerts(
+  alerts: readonly Alert[],
+  tab: QueueTab,
+  auditOnly: boolean,
+  filter: FilterPill,
+  search: string,
+): Alert[] {
   const q = search.trim().toLowerCase()
   return alerts.filter((a) => {
-    if (filter === "Chờ duyệt" && a.reviewStatus !== "pending_review") return false
-    if ((filter === "Trống" || filter === "Sắp hết" || filter === "Sai SKU") && a.type !== filter) {
-      return false
-    }
+    if (deriveQueueTab(a) !== tab) return false
+    if (tab === "resolved" && auditOnly && !isAuditAttentionAlert(a)) return false
+    if (filter !== "Tất cả" && a.type !== filter) return false
     if (q) {
-      const hay = `${a.shelf} ${a.slot} ${a.sku} ${a.type}`.toLowerCase()
+      const hay = `${a.shelf} ${a.slot} ${a.sku} ${a.type} ${a.resolutionStatus}`.toLowerCase()
       if (!hay.includes(q)) return false
     }
     return true
@@ -40,20 +59,44 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
   const { data: alertsData } = useManagerAlertsQuery()
   const { alerts, defaultAlertId, defaultPlanogramVersion, planogramVersions, today } = alertsData
   const confirmAlert = useConfirmAlertMutation()
+  const overturnAlert = useOverturnAlertMutation()
 
+  const [activeTab, setActiveTab] = useState<QueueTab>("needs_action")
+  const [auditOnly, setAuditOnly] = useState(true)
   const [activeFilter, setActiveFilter] = useState<FilterPill>("Tất cả")
   const [search, setSearch] = useState(searchQuery)
   const [version, setVersion] = useState<string>(defaultPlanogramVersion)
   const [selectedId, setSelectedId] = useState<string>(defaultAlertId)
   const [dismissTarget, setDismissTarget] = useState<Alert | null>(null)
+  const [overturnTarget, setOverturnTarget] = useState<Alert | null>(null)
+  const [overturnReason, setOverturnReason] = useState("")
 
   useEffect(() => {
     setSearch(searchQuery)
   }, [searchQuery])
 
+  const needsActionCount = useMemo(
+    () => alerts.filter((a) => deriveQueueTab(a) === "needs_action").length,
+    [alerts],
+  )
+  const resolvedCount = useMemo(
+    () => alerts.filter((a) => deriveQueueTab(a) === "resolved").length,
+    [alerts],
+  )
+
+  const tabAlerts = useMemo(
+    () =>
+      alerts.filter((a) => {
+        if (deriveQueueTab(a) !== activeTab) return false
+        if (activeTab === "resolved" && auditOnly && !isAuditAttentionAlert(a)) return false
+        return true
+      }),
+    [alerts, activeTab, auditOnly],
+  )
+
   const filtered = useMemo(
-    () => filterAlerts(alerts, activeFilter, search),
-    [alerts, activeFilter, search],
+    () => filterAlerts(alerts, activeTab, auditOnly, activeFilter, search),
+    [alerts, activeTab, auditOnly, activeFilter, search],
   )
 
   const selected = filtered.find((a) => a.id === selectedId) ?? filtered[0] ?? null
@@ -65,44 +108,80 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
     }
   }
 
-  const handleConfirm = (alertId: string) => {
-    confirmAlert.mutate(alertId, {
-      onSuccess: () => {
-        toast.success("Đã xác nhận cảnh báo")
+  const handleOverturnSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!overturnTarget) return
+    const trimmed = overturnReason.trim()
+    if (!trimmed) {
+      toast.error("Vui lòng nhập lý do lật lại kết quả")
+      return
+    }
+    overturnAlert.mutate(
+      { alertId: overturnTarget.id, reason: trimmed },
+      {
+        onSuccess: () => {
+          toast.success("Đã lật lại kết quả xử lý")
+          setOverturnTarget(null)
+          setOverturnReason("")
+        },
       },
-    })
+    )
   }
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {FILTER_PILLS.map((pill) => {
-            const count = alerts.filter((a) => {
-              if (pill === "Tất cả") return true
-              if (pill === "Chờ duyệt") return a.reviewStatus === "pending_review"
-              return a.type === pill
-            }).length
-            const isActive = activeFilter === pill
-            return (
-              <button
-                key={pill}
-                type="button"
-                onClick={() => setActiveFilter(pill)}
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors",
-                  isActive
-                    ? "border-primary bg-primary-fill text-white"
-                    : "border-border bg-transparent text-foreground hover:border-primary hover:text-white",
-                )}
-              >
-                {pill} <span>({count})</span>
-              </button>
-            )
-          })}
+        <div
+          role="tablist"
+          aria-label="Hàng đợi cảnh báo"
+          className="inline-flex gap-1 rounded-[4px] border border-border bg-card p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "needs_action"}
+            onClick={() => setActiveTab("needs_action")}
+            className={cn(
+              "cursor-pointer rounded-[3px] px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+              activeTab === "needs_action"
+                ? "bg-primary-fill text-white"
+                : "text-foreground hover:text-white",
+            )}
+          >
+            Cần xử lý ({needsActionCount})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "resolved"}
+            onClick={() => setActiveTab("resolved")}
+            className={cn(
+              "cursor-pointer rounded-[3px] px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors",
+              activeTab === "resolved"
+                ? "bg-primary-fill text-white"
+                : "text-foreground hover:text-white",
+            )}
+          >
+            Đã xử lý ({resolvedCount})
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {activeTab === "resolved" ? (
+            <button
+              type="button"
+              onClick={() => setAuditOnly((prev) => !prev)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors",
+                auditOnly
+                  ? "border-warning bg-warning/15 text-warning"
+                  : "border-border bg-transparent text-foreground hover:text-white",
+              )}
+            >
+              {auditOnly ? "Đang lọc: Cần xem lại" : "Hiện tất cả đã xử lý"}
+            </button>
+          ) : null}
+
           <Input
             type="text"
             value={search}
@@ -125,6 +204,28 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
             </SelectContent>
           </Select>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {FILTER_PILLS.map((pill) => {
+          const count = tabAlerts.filter((a) => (pill === "Tất cả" ? true : a.type === pill)).length
+          const isActive = activeFilter === pill
+          return (
+            <button
+              key={pill}
+              type="button"
+              onClick={() => setActiveFilter(pill)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors",
+                isActive
+                  ? "border-primary bg-primary-fill text-white"
+                  : "border-border bg-transparent text-foreground hover:border-primary hover:text-white",
+              )}
+            >
+              {pill} <span>({count})</span>
+            </button>
+          )
+        })}
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-4">
@@ -151,7 +252,7 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                     Tin cậy
                   </th>
                   <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
-                    Duyệt
+                    Xử lý
                   </th>
                 </tr>
               </thead>
@@ -188,11 +289,7 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                           {a.confidence}%
                         </td>
                         <td className="border-b border-border-subtle p-3 text-[13.2px] font-normal">
-                          <StatusBadge
-                            label={
-                              a.reviewStatus === "pending_review" ? "Chờ duyệt" : "Đã xác nhận"
-                            }
-                          />
+                          <StatusBadge label={a.resolutionStatus} />
                         </td>
                       </tr>
                     )
@@ -278,6 +375,34 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                   <span className="text-right font-medium text-white">{selected.facing}</span>
                 </div>
                 <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                  <span className="text-[#94989B]">Trạng thái xử lý</span>
+                  <span className="text-right font-medium text-white">
+                    {selected.resolutionStatus}
+                  </span>
+                </div>
+                {selected.resolvedBy ? (
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Người xử lý</span>
+                    <span className="text-right font-normal text-white">
+                      {selected.resolvedBy}
+                      {selected.resolvedAt ? ` · ${selected.resolvedAt}` : ""}
+                    </span>
+                  </div>
+                ) : null}
+                {selected.resolutionReason ? (
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Lý do</span>
+                    <span className="max-w-[240px] text-right font-normal text-white">
+                      {selected.resolutionReason}
+                    </span>
+                  </div>
+                ) : null}
+                {!countsAsChecked(selected) ? (
+                  <div className="rounded-[3.2px] border border-warning/35 bg-warning/10 px-2.5 py-1.5 text-[11.5px] text-warning">
+                    Ô này không tính là đã kiểm trong OSA.
+                  </div>
+                ) : null}
+                <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
                   <span className="text-[#94989B]">Ghi chú AI</span>
                   <span className="max-w-[240px] text-right font-normal text-white">
                     {selected.note}
@@ -305,43 +430,59 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                 </div>
               </div>
 
-              {selected.reviewStatus === "pending_review" ? (
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" onClick={() => handleConfirm(selected.id)}>
+              <div className="flex flex-wrap gap-2">
+                {selected.reviewStatus === "pending_review" ? (
+                  <Button
+                    type="button"
+                    disabled={confirmAlert.isPending}
+                    onClick={() => {
+                      confirmAlert.mutate(selected.id, {
+                        onSuccess: (res) => {
+                          if (!res) return
+                          if (res.autoClosed) {
+                            toast.success("Đã xác nhận & đóng task ngay (đã có after-photo đạt)")
+                          } else if (res.taskCreated) {
+                            toast.success("Đã xác nhận & tạo task châm hàng mới")
+                          } else {
+                            toast.success("Đã xác nhận (gắn vào task đang mở của ô)")
+                          }
+                        },
+                      })
+                    }}
+                  >
                     Xác nhận
                   </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    openAssign(`${selected.shelf} · ${selected.slot} — ${selected.sku}`)
+                  }
+                >
+                  Giao việc
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-destructive/45 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => setDismissTarget(selected)}
+                >
+                  Bỏ qua
+                </Button>
+                {deriveQueueTab(selected) === "resolved" ? (
                   <Button
                     type="button"
                     variant="outline"
-                    className="border-destructive/45 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    onClick={() => setDismissTarget(selected)}
+                    onClick={() => {
+                      setOverturnTarget(selected)
+                      setOverturnReason("")
+                    }}
                   >
-                    Bỏ qua
+                    Lật lại
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      openAssign(`${selected.shelf} · ${selected.slot} — ${selected.sku}`)
-                    }
-                  >
-                    Giao việc
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge label="Cảnh báo đã xác nhận (chỉ đọc)" variant="success" />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      openAssign(`${selected.shelf} · ${selected.slot} — ${selected.sku}`)
-                    }
-                  >
-                    Giao việc
-                  </Button>
-                </div>
-              )}
+                ) : null}
+              </div>
             </>
           ) : (
             <div className="px-5 py-8 text-center text-[#94989B]">
@@ -358,6 +499,52 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
           if (!open) setDismissTarget(null)
         }}
       />
+
+      <Dialog
+        open={overturnTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOverturnTarget(null)
+            setOverturnReason("")
+          }
+        }}
+      >
+        <DialogContent className="max-w-[460px]">
+          <DialogHeader>
+            <DialogTitle>Lật lại kết quả xử lý</DialogTitle>
+            <DialogDescription className="text-[13.2px] text-foreground">
+              {overturnTarget
+                ? `${overturnTarget.shelf} · ${overturnTarget.slot} (${overturnTarget.sku}). Ô bị lật lại sẽ chuyển về Cần xử lý và không tính là đã kiểm.`
+                : "Nhập lý do lật lại kết quả."}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleOverturnSubmit}>
+            <div className="px-5 py-4">
+              <textarea
+                rows={3}
+                value={overturnReason}
+                onChange={(e) => setOverturnReason(e.target.value)}
+                placeholder="Nhập lý do lật lại (bắt buộc)..."
+                aria-label="Lý do lật lại"
+                className="min-h-[80px] w-full resize-y rounded-[3.2px] border border-[#94989B] bg-card px-[11.2px] py-2 text-[13.2px] font-normal text-input-text outline-none focus:border-primary"
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setOverturnTarget(null)
+                  setOverturnReason("")
+                }}
+              >
+                Hủy
+              </Button>
+              <Button type="submit">Xác nhận lật lại</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

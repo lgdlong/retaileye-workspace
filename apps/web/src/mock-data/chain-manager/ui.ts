@@ -71,7 +71,7 @@ export function qualityUi(stores: ChainStore[]) {
 }
 
 export function shellUi(stores: ChainStore[], targets: ChainTargets, history: SpotAudit[]) {
-  const pendingCount = history.filter((h) => h.status !== "Đã chụp").length
+  const pendingCount = history.filter((h) => h.status !== "Hoàn tất").length
   const topDismissal = topBy(stores, (s) => s.dismissal)
   return {
     alertMessage: topDismissal

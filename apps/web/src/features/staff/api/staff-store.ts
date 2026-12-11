@@ -1,14 +1,21 @@
-import type {
-  StaffAlert,
-  StaffBackroomRequest,
-  StaffCapture,
-  StaffNotification,
-  StaffOpenTask,
-  StaffShelf,
-  StaffShelfCell,
-  StaffShiftList,
-  StaffStoreInfo,
+import {
+  type AlertResolutionStatus,
+  type AlertType,
+  buildRefillRun,
+  parseShelfIds,
+  type RefillRun,
+  type StaffAlert,
+  type StaffBackroomRequest,
+  type StaffCapture,
+  type StaffNotification,
+  type StaffOpenTask,
+  type StaffShelf,
+  type StaffShelfCell,
+  type StaffShiftList,
+  type StaffStoreInfo,
 } from "@retaileye/shared"
+import { alertResolutionsStore, resetAlertResolutions } from "@/mock-data/alert-resolutions"
+import { spotAuditStore } from "@/mock-data/spot-audit"
 import {
   STAFF_ALERTS,
   STAFF_BASE_CELLS,
@@ -22,6 +29,7 @@ import {
 interface StaffState {
   cellsByShelf: Record<string, StaffShelfCell[]>
   capturedShelves: Record<string, boolean>
+  resolvedKeys: Record<string, boolean>
   alerts: StaffAlert[]
   backroomRequests: StaffBackroomRequest[]
   captures: StaffCapture[]
@@ -31,6 +39,7 @@ function createInitialState(): StaffState {
   return {
     cellsByShelf: {},
     capturedShelves: {},
+    resolvedKeys: {},
     alerts: STAFF_ALERTS.map((a) => ({
       ...a,
       history: a.history.map((h) => ({ ...h })),
@@ -78,6 +87,13 @@ function ensureShelfCells(shelfId: string): StaffShelfCell[] {
 
 export function resetStaffStore(): void {
   state = createInitialState()
+  resetAlertResolutions()
+}
+
+function mapSlotStatusToAlertType(status: StaffShelfCell["status"]): AlertType {
+  if (status === "low") return "Sắp hết"
+  if (status === "wrong") return "Sai SKU"
+  return "Trống"
 }
 
 export const staffStore = {
@@ -123,15 +139,72 @@ export const staffStore = {
     }
   },
 
-  resolveShelfCell(shelf: string, pos: string): StaffShelfCell | null {
+  resolveCellWithAction(
+    shelf: string,
+    pos: string,
+    action: AlertResolutionStatus,
+    reason?: string,
+  ): StaffShelfCell | null {
     const cells = ensureShelfCells(shelf)
     const target = cells.find((c) => c.pos === pos)
     if (!target) return null
+    const alertType = mapSlotStatusToAlertType(target.status)
+
+    alertResolutionsStore.recordStaffResolution({
+      shelf,
+      pos,
+      sku: target.sku,
+      conf: target.conf,
+      facing: target.facing,
+      type: alertType,
+      action,
+      by: STAFF_STORE.staff,
+      reason: reason ?? null,
+      sourceCaptureId: `cap-${shelf}`,
+    })
+
+    state.resolvedKeys[`${shelf}::${pos}`] = true
+    if (action === "Đã châm" || action === "Máy đọc sai") {
+      const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
+      target.status = "ok"
+      target.facing = `${full}/${full}`
+      target.conf = Math.max(target.conf, 95)
+    }
+    return { ...target }
+  },
+
+  resolveShelfCell(shelf: string, pos: string): StaffShelfCell | null {
+    return this.resolveCellWithAction(shelf, pos, "Đã châm")
+  },
+
+  recordEarlyAfterPhoto(shelf: string, pos: string): StaffShelfCell | null {
+    const cells = ensureShelfCells(shelf)
+    const target = cells.find((c) => c.pos === pos)
+    if (!target) return null
+    const alertType = mapSlotStatusToAlertType(target.status)
+
+    alertResolutionsStore.recordEarlyAfterPhoto({
+      shelf,
+      pos,
+      sku: target.sku,
+      conf: target.conf,
+      facing: target.facing,
+      type: alertType,
+      afterCaptureId: `after-${shelf}-${pos}-${Date.now()}`,
+      passed: true,
+      by: STAFF_STORE.staff,
+    })
+
+    state.resolvedKeys[`${shelf}::${pos}`] = true
     const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
     target.status = "ok"
     target.facing = `${full}/${full}`
     target.conf = Math.max(target.conf, 95)
     return { ...target }
+  },
+
+  addToRefillRun(shelf: string, _pos: string): void {
+    state.capturedShelves[shelf] = true
   },
 
   listAlerts(): StaffAlert[] {

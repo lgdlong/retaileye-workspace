@@ -1,5 +1,7 @@
-import type { StaffBackroomRequest, StaffCapture } from "@retaileye/shared"
+import type { AlertResolutionStatus, StaffBackroomRequest, StaffCapture } from "@retaileye/shared"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { ALERT_RESOLUTIONS_QUERY_KEY } from "@/mock-data/alert-resolutions"
+import { SPOT_AUDIT_QUERY_KEY } from "@/mock-data/spot-audit"
 import { staffKeys } from "./keys"
 import { staffStore } from "./staff-store"
 
@@ -32,6 +34,51 @@ export function useResolveCellMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
+      void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
+    },
+  })
+}
+
+export function useResolveCellWithActionMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: {
+      shelf: string
+      pos: string
+      action: AlertResolutionStatus
+      reason?: string
+    }) => {
+      const cell = staffStore.resolveCellWithAction(
+        input.shelf,
+        input.pos,
+        input.action,
+        input.reason,
+      )
+      const alert =
+        input.action === "Đã châm" || input.action === "Máy đọc sai"
+          ? staffStore.resolveAlertFor(input.shelf, input.pos)
+          : null
+      return { cell, alert }
+    },
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
+      void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
+    },
+  })
+}
+
+export function useRecordEarlyAfterPhotoMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { shelf: string; pos: string }) =>
+      staffStore.recordEarlyAfterPhoto(input.shelf, input.pos),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
+      void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
     },
   })
 }

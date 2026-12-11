@@ -47,12 +47,16 @@ export function DismissAlertDialog({ open, alert, onOpenChange }: DismissAlertDi
       toast.error("Vui lòng nhập ghi chú khi chọn Khác")
       return
     }
-    dismissAlert.mutate(alert.id, {
-      onSuccess: () => {
-        handleOpenChange(false)
-        toast.success("Đã bỏ qua cảnh báo")
+    const fullReason = reason === "Khác" ? trimmed : trimmed ? `${reason}: ${trimmed}` : reason
+    dismissAlert.mutate(
+      { alertId: alert.id, reason: fullReason },
+      {
+        onSuccess: () => {
+          handleOpenChange(false)
+          toast.success("Đã bỏ qua cảnh báo (đã lưu lý do)")
+        },
       },
-    })
+    )
   }
 
   return (

@@ -146,15 +146,61 @@ export const staffStore = {
     }
   },
 
-  resolveShelfCell(shelf: string, pos: string): StaffShelfCell | null {
+  resolveCellWithAction(
+    shelf: string,
+    pos: string,
+    action: AlertResolutionStatus,
+    reason?: string,
+  ): StaffShelfCell | null {
     const cells = ensureShelfCells(shelf)
     const target = cells.find((c) => c.pos === pos)
     if (!target) return null
+    const now = new Date()
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+    const key = `${shelf}::${pos}`
+    state.resolvedKeys[key] = true
+    state.resolutions[key] = {
+      status: action,
+      by: STAFF_STORE.staff,
+      at: hhmm,
+      reason: reason ?? null,
+    }
+    if (action === "Đã châm" || action === "Máy đọc sai") {
+      const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
+      target.status = "ok"
+      target.facing = `${full}/${full}`
+      target.conf = Math.max(target.conf, 95)
+    }
+    return { ...target }
+  },
+
+  resolveShelfCell(shelf: string, pos: string): StaffShelfCell | null {
+    return this.resolveCellWithAction(shelf, pos, "Đã châm")
+  },
+
+  recordEarlyAfterPhoto(shelf: string, pos: string): StaffShelfCell | null {
+    const cells = ensureShelfCells(shelf)
+    const target = cells.find((c) => c.pos === pos)
+    if (!target) return null
+    const now = new Date()
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+    const key = `${shelf}::${pos}`
+    state.resolvedKeys[key] = true
+    state.resolutions[key] = {
+      status: "Mở",
+      by: STAFF_STORE.staff,
+      at: hhmm,
+      reason: "Đã sửa/châm và chụp after-photo sớm (chờ Manager xác nhận)",
+    }
     const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
     target.status = "ok"
     target.facing = `${full}/${full}`
     target.conf = Math.max(target.conf, 95)
     return { ...target }
+  },
+
+  addToRefillRun(shelf: string, _pos: string): void {
+    state.capturedShelves[shelf] = true
   },
 
   listAlerts(): StaffAlert[] {

@@ -1,4 +1,7 @@
 import type {
+  AlertResolutionStatus,
+  RefillRun,
+  SpotAudit,
   StaffAlert,
   StaffBackroomRequest,
   StaffCapture,

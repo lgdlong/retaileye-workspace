@@ -137,6 +137,7 @@ export const chainManagerStore = {
       stores: state.stores,
       crossCheckSummary: { ...state.crossCheckSummary },
       crossCheckPhotos: state.crossCheckPhotos,
+      dismissedAlerts: alertResolutionsStore.listDismissedAlerts(),
       ui: qualityUi(state.stores),
     }
   },

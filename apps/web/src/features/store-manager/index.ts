@@ -3,8 +3,8 @@ export { resetStore, storeManagerStore } from "./api/store"
 export {
   useAddScheduleMutation,
   useAddTaskMutation,
-  useConfirmAlertMutation,
   useDismissAlertMutation,
+  useOverturnAlertMutation,
   usePublishPlanogramMutation,
   useSubmitRestockMutation,
   useUpdatePlanogramCellMutation,
