@@ -30,6 +30,7 @@ interface StaffState {
   cellsByShelf: Record<string, StaffShelfCell[]>
   capturedShelves: Record<string, boolean>
   resolvedKeys: Record<string, boolean>
+  backroomKeys: Record<string, boolean>
   alerts: StaffAlert[]
   backroomRequests: StaffBackroomRequest[]
   captures: StaffCapture[]
@@ -40,6 +41,7 @@ function createInitialState(): StaffState {
     cellsByShelf: {},
     capturedShelves: {},
     resolvedKeys: {},
+    backroomKeys: {},
     alerts: STAFF_ALERTS.map((a) => ({
       ...a,
       history: a.history.map((h) => ({ ...h })),
@@ -75,9 +77,9 @@ function ensureShelfCells(shelfId: string): StaffShelfCell[] {
       } else if (next === "low") {
         cell.facing = `1/${full}`
         cell.conf = 80
-      } else if (!cell.facing.includes("/")) {
+      } else if (next === "ok") {
         cell.facing = `${full}/${full}`
-        cell.conf = 92
+        cell.conf = Math.max(cell.conf, 92)
       }
       return cell
     })
@@ -164,6 +166,9 @@ export const staffStore = {
     })
 
     state.resolvedKeys[`${shelf}::${pos}`] = true
+    if (action === "Hết kho") {
+      state.backroomKeys[`${shelf}::${pos}`] = true
+    }
     if (action === "Đã châm" || action === "hệ thống nhận diện sai") {
       const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
       target.status = "ok"
@@ -207,6 +212,10 @@ export const staffStore = {
     state.capturedShelves[shelf] = true
   },
 
+  isBackroomReported(shelf: string, pos: string): boolean {
+    return Boolean(state.backroomKeys[`${shelf}::${pos}`])
+  },
+
   listAlerts(): StaffAlert[] {
     return state.alerts.map((a) => ({
       ...a,
@@ -221,8 +230,10 @@ export const staffStore = {
     if (!target) return null
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+    const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
     target.tab = "done"
     target.status = "ok"
+    target.facing = `${full}/${full}`
     target.pendingApproval = false
     target.time = hhmm
     target.duration = `Đã châm xong lúc ${hhmm}`

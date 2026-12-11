@@ -60,7 +60,12 @@ export function StaffAnalysisPage({
     counts[c.status]++
   }
 
-  const issueItems = cells.filter((c) => c.status === "empty" || c.status === "wrong")
+  const issueItems = cells.filter(
+    (c) => c.status === "empty" || c.status === "wrong" || c.status === "low",
+  )
+  const unaddressedItems = issueItems.filter(
+    (item) => !staffStore.isBackroomReported(shelfId, item.pos),
+  )
   const unreadCount = counts.unchecked
 
   const selectedMeta = selectedCell ? STAFF_STATUS_META[selectedCell.status] : null
@@ -168,65 +173,80 @@ export function StaffAnalysisPage({
           <div className="flex flex-col gap-2">
             {issueItems.map((item) => {
               const meta = STAFF_STATUS_META[item.status]
+              const lowConf = isLowConfidence(item.conf)
+              const backroomReported = staffStore.isBackroomReported(shelfId, item.pos)
+              const singleQueue = JSON.stringify([
+                { shelf: shelfId, pos: item.pos, sku: item.sku, facing: item.facing },
+              ])
               return (
                 <div
                   key={item.pos}
-                  className="flex items-center justify-between gap-2 rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm"
+                  className="flex flex-col gap-2.5 rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm"
                 >
-                  <div className="min-w-0">
-                    <div className="text-[13.5px] font-medium text-white">
-                      {item.pos} · {item.sku}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium text-white">
+                        {item.pos} · {item.sku}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        {lowConf ? (
+                          <span className="inline-block rounded-[3.2px] bg-[#CC8B37]/20 px-1.5 py-0.5 text-[10.56px] font-medium text-[#CC8B37]">
+                            Hệ thống chưa chắc
+                          </span>
+                        ) : null}
+                        {backroomReported ? (
+                          <span className="inline-block rounded-[3.2px] bg-[#94989B]/20 px-1.5 py-0.5 text-[10.56px] font-medium text-[#94989B]">
+                            Đã báo hết kho
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                     <span
                       className={cn(
-                        "mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
                         meta.badgeClass,
                       )}
                     >
                       {meta.label}
                     </span>
-                    {isLowConfidence(item.conf) ? (
-                      <span className="mt-1 ml-1 inline-block rounded-[3.2px] bg-[#CC8B37]/20 px-1.5 py-0.5 text-[10.56px] font-medium text-[#CC8B37]">
-                        AI chưa chắc
-                      </span>
-                    ) : null}
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                    {isLowConfidence(item.conf) ? (
-                      <button
-                        type="button"
-                        onClick={() => handleEarlyAfterPhoto(item.pos)}
-                        className={staffButton({ variant: "secondary", size: "sm" })}
-                      >
-                        Sửa & chụp After
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleAddToRefillRun(item.pos)}
-                        className={staffButton({ variant: "secondary", size: "sm" })}
-                      >
-                        Châm
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setBackroomTarget({ sku: item.sku, pos: item.pos })}
-                      className={staffButton({ variant: "secondary", size: "sm" })}
-                    >
-                      Hết kho
-                    </button>
+                  <div className="flex flex-col gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
-                        setAiWrongPos(item.pos)
-                        setAiWrongReason("")
+                        void navigate({
+                          to: "/staff/tasks",
+                          search: {
+                            shelf: shelfId,
+                            queue: singleQueue,
+                            back: "s3",
+                          },
+                        })
                       }}
-                      className={staffButton({ variant: "secondary", size: "sm" })}
+                      className={staffButton({ size: "sm", className: "w-full" })}
                     >
-                      hệ thống nhận diện sai
+                      {lowConf ? "Sửa & chụp After" : "Châm & chụp After"}
                     </button>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setBackroomTarget({ sku: item.sku, pos: item.pos })}
+                        className={staffButton({ variant: "secondary", size: "sm" })}
+                      >
+                        Hết kho
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAiWrongPos(item.pos)
+                          setAiWrongReason("")
+                        }}
+                        className={staffButton({ variant: "secondary", size: "sm" })}
+                      >
+                        Hệ thống nhận diện sai
+                      </button>
+                    </div>
                   </div>
                 </div>
               )
@@ -235,42 +255,93 @@ export function StaffAnalysisPage({
 
           <div className="sticky bottom-0 flex gap-2 bg-gradient-to-t from-background from-75% to-transparent pt-2">
             {activeTask && activeTask.status !== "Hoàn tất" ? (
-              (activeTask.capturedShelves?.length ?? 0) >= (activeTask.shelves?.length ?? 0) &&
-              (activeTask.shelves?.length ?? 0) > 0 ? (
-                <button
-                  type="button"
-                  disabled={completeSpotAudit.isPending}
-                  onClick={() => {
-                    completeSpotAudit.mutate(activeTask.id, {
-                      onSuccess: (res) => {
-                        if (!res.ok) {
-                          toast.error(res.reason)
-                          return
-                        }
-                        toast.success("Đã hoàn tất nhiệm vụ đột xuất")
-                        void navigate({ to: "/staff/shifts" })
-                      },
-                    })
-                  }}
-                  className={staffButton({ className: "w-full" })}
-                >
-                  Hoàn tất nhiệm vụ
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigate({
-                      to: "/staff/capture",
-                      search: { taskId: activeTask.id },
-                    })
-                  }}
-                  className={staffButton({ className: "w-full" })}
-                >
-                  Chụp kệ tiếp theo ({activeTask.capturedShelves?.length ?? 0}/
-                  {activeTask.shelves?.length ?? 0})
-                </button>
-              )
+              (() => {
+                const capturedCount = activeTask.capturedShelves?.length ?? 0
+                const totalShelves = activeTask.shelves?.length ?? 0
+                const allShelvesCaptured = totalShelves > 0 && capturedCount >= totalShelves
+
+                if (unaddressedItems.length > 0) {
+                  const queue = unaddressedItems.map((c) => ({
+                    shelf: shelfId,
+                    pos: c.pos,
+                    sku: c.sku,
+                    facing: c.facing,
+                  }))
+                  return (
+                    <>
+                      {!allShelvesCaptured ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigate({
+                              to: "/staff/capture",
+                              search: { taskId: activeTask.id },
+                            })
+                          }}
+                          className={staffButton({ variant: "secondary", className: "flex-1" })}
+                        >
+                          Kệ tiếp ({capturedCount}/{totalShelves})
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigate({
+                            to: "/staff/tasks",
+                            search: {
+                              shelf: shelfId,
+                              queue: JSON.stringify(queue),
+                              back: "s3",
+                            },
+                          })
+                        }}
+                        className={staffButton({ className: "flex-1" })}
+                      >
+                        Chụp After ({unaddressedItems.length} ô)
+                      </button>
+                    </>
+                  )
+                }
+
+                if (allShelvesCaptured) {
+                  return (
+                    <button
+                      type="button"
+                      disabled={completeSpotAudit.isPending}
+                      onClick={() => {
+                        completeSpotAudit.mutate(activeTask.id, {
+                          onSuccess: (res) => {
+                            if (!res.ok) {
+                              toast.error(res.reason)
+                              return
+                            }
+                            toast.success("Đã hoàn tất nhiệm vụ đột xuất")
+                            void navigate({ to: "/staff/shifts" })
+                          },
+                        })
+                      }}
+                      className={staffButton({ className: "w-full" })}
+                    >
+                      Hoàn tất nhiệm vụ
+                    </button>
+                  )
+                }
+
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigate({
+                        to: "/staff/capture",
+                        search: { taskId: activeTask.id },
+                      })
+                    }}
+                    className={staffButton({ className: "w-full" })}
+                  >
+                    Chụp kệ tiếp theo ({capturedCount}/{totalShelves})
+                  </button>
+                )
+              })()
             ) : (
               <button
                 type="button"

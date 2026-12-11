@@ -1,4 +1,3 @@
-import { Camera } from "@phosphor-icons/react"
 import { parseShelfIds, type StaffShift, type StaffShiftStatus } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
@@ -66,7 +65,9 @@ export function StaffShiftsPage() {
 
   function handleShiftClick(shift: StaffShift) {
     if (shift.action === "capture") {
-      const firstShelfId = parseShelfIds(shift.shelves)[0] ?? STAFF_UI.defaultShelfId
+      const shelfIds = parseShelfIds(shift.shelves)
+      const firstShelfId =
+        shelfIds.find((id) => !data.capturedShelves[id]) ?? shelfIds[0] ?? STAFF_UI.defaultShelfId
       void navigate({
         to: "/staff/capture",
         search: { shelf: firstShelfId, mode: "qr", free: false },
@@ -268,21 +269,6 @@ export function StaffShiftsPage() {
           })}
         </div>
       ) : null}
-
-      {/* S1 Floating Action Button */}
-      <button
-        type="button"
-        aria-label="Chụp nhanh"
-        onClick={() => {
-          void navigate({
-            to: "/staff/capture",
-            search: { mode: "qr", free: true },
-          })
-        }}
-        className="fixed right-4 bottom-[calc(72px+max(0px,env(safe-area-inset-bottom)))] z-20 inline-flex h-[52px] w-[52px] items-center justify-center rounded-full bg-primary-fill text-white shadow-[0_6px_18px_rgba(0,0,0,0.4)] transition-colors hover:bg-primary-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        <Camera size={22} weight="thin" />
-      </button>
     </section>
   )
 }

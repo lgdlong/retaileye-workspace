@@ -1,7 +1,9 @@
+import { computeNeededCount } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
+import { staffStore } from "../api/staff-store"
 import { useAlertsQuery, useShelfCellsQuery } from "../api/use-staff-queries"
 import type { StaffAlertsSearch } from "@/lib/route-search"
 import { BackroomSheet } from "./backroom-sheet"
@@ -72,25 +74,7 @@ export function StaffAlertsPage({
   const { data: alertsData } = useAlertsQuery()
   const alerts = alertsData.alerts
 
-  const [searchOpen, setSearchOpen] = useState(Boolean(q))
   const [backroomSku, setBackroomSku] = useState<string | null>(null)
-  const searchInputRef = useRef<HTMLInputElement | null>(null)
-
-  useEffect(() => {
-    function onToggleSearch() {
-      setSearchOpen((prev) => {
-        const next = !prev
-        if (next) {
-          window.setTimeout(() => {
-            searchInputRef.current?.focus()
-          }, 0)
-        }
-        return next
-      })
-    }
-    window.addEventListener("staff:toggle-alert-search", onToggleSearch)
-    return () => window.removeEventListener("staff:toggle-alert-search", onToggleSearch)
-  }, [])
 
   const selectedAlert = alertId ? alerts.find((a) => a.id === alertId) : undefined
   const detailShelfId = selectedAlert?.shelf ?? "Kệ 3"
@@ -100,6 +84,7 @@ export function StaffAlertsPage({
 
   if (selectedAlert) {
     const meta = STAFF_STATUS_META[selectedAlert.status]
+    const needed = computeNeededCount(selectedAlert.facing, selectedAlert.status)
     return (
       <section aria-label="Chi tiết cảnh báo" className="flex flex-col gap-3 pb-4">
         <ShelfGrid cells={shelfData.cells} highlightPos={selectedAlert.pos} />
@@ -119,6 +104,11 @@ export function StaffAlertsPage({
             </span>
           </div>
           <div className="mt-1 text-[12px] text-[#94989B]">{selectedAlert.duration}</div>
+          {selectedAlert.status !== "ok" && needed > 0 ? (
+            <div className="mt-1.5 text-[12.5px] font-medium text-[#CC8B37]">
+              Cần lấy: {needed} món ({selectedAlert.sku})
+            </div>
+          ) : null}
         </div>
 
         <div className="rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm">
@@ -146,35 +136,44 @@ export function StaffAlertsPage({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              void navigate({
-                to: "/staff/tasks",
-                search: {
-                  shelf: selectedAlert.shelf,
-                  queue: selectedAlert.pos,
-                  back: "s4",
-                  view,
-                  filter,
-                  q: q || undefined,
-                  alert: selectedAlert.id,
-                },
-              })
-            }}
-            className={staffButton()}
-          >
-            Châm ngay
-          </button>
-          <button
-            type="button"
-            onClick={() => setBackroomSku(selectedAlert.sku)}
-            className={staffButton({ variant: "secondary" })}
-          >
-            Báo hết kho
-          </button>
-        </div>
+        {selectedAlert.status !== "ok" ? (
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                staffStore.addToRefillRun(selectedAlert.shelf, selectedAlert.pos)
+                void navigate({ to: "/staff/refill-run" })
+              }}
+              className={staffButton({ className: "w-full" })}
+            >
+              {needed > 0 ? `Chuẩn bị hàng (${needed} món)` : "Chuẩn bị hàng"}
+            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigate({
+                    to: "/staff/capture",
+                    search: {
+                      shelf: selectedAlert.shelf,
+                      mode: "camera",
+                    },
+                  })
+                }}
+                className={staffButton({ variant: "secondary" })}
+              >
+                Chụp Before
+              </button>
+              <button
+                type="button"
+                onClick={() => setBackroomSku(selectedAlert.sku)}
+                className={staffButton({ variant: "secondary" })}
+              >
+                Báo hết kho
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         <BackroomSheet
           open={Boolean(backroomSku)}
@@ -202,32 +201,33 @@ export function StaffAlertsPage({
 
   return (
     <section aria-label="Cảnh báo" className="flex flex-col gap-3 pb-4">
-      {searchOpen ? (
-        <div>
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={q}
-            onChange={(e) => {
-              const next = e.target.value
-              void navigate({
-                to: "/staff/alerts",
-                search: {
-                  view,
-                  filter,
-                  q: next || undefined,
-                },
-                replace: true,
-              })
-            }}
-            placeholder="Tìm theo kệ hoặc SKU..."
-            aria-label="Tìm theo kệ hoặc SKU"
-            className="h-8 w-full rounded-[3.2px] border border-[#94989B] bg-card px-2.5 py-1 text-[13.2px] text-[#BFC1C6] outline-none placeholder:text-[#94989B] focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
-          />
-        </div>
-      ) : null}
+      <div>
+        <input
+          type="text"
+          value={q}
+          onChange={(e) => {
+            const next = e.target.value
+            void navigate({
+              to: "/staff/alerts",
+              search: {
+                view,
+                filter,
+                q: next || undefined,
+              },
+              replace: true,
+            })
+          }}
+          placeholder="Tìm SKU hoặc tên kệ..."
+          aria-label="Tìm SKU hoặc tên kệ"
+          className="h-9 w-full rounded-[4px] border border-border bg-card px-3 py-1.5 text-[13.2px] text-white outline-none placeholder:text-[#7F838E] focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+        />
+      </div>
 
-      <div className="flex gap-4 border-b border-border" role="tablist" aria-label="Trạng thái">
+      <div
+        className="grid grid-cols-2 gap-1 rounded-[4px] border border-border bg-card p-1"
+        role="tablist"
+        aria-label="Trạng thái"
+      >
         <button
           type="button"
           role="tab"
@@ -239,10 +239,10 @@ export function StaffAlertsPage({
             })
           }}
           className={cn(
-            "-mb-px cursor-pointer border-b-2 bg-transparent py-2 text-[13.2px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            "cursor-pointer rounded-[3px] py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             view === "pending"
-              ? "border-primary text-white"
-              : "border-transparent text-[#94989B] hover:text-foreground",
+              ? "bg-primary-fill text-white"
+              : "bg-transparent text-[#94989B] hover:text-foreground",
           )}
         >
           Cần xử lý ({pendingCount})
@@ -258,10 +258,10 @@ export function StaffAlertsPage({
             })
           }}
           className={cn(
-            "-mb-px cursor-pointer border-b-2 bg-transparent py-2 text-[13.2px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            "cursor-pointer rounded-[3px] py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             view === "done"
-              ? "border-primary text-white"
-              : "border-transparent text-[#94989B] hover:text-foreground",
+              ? "bg-primary-fill text-white"
+              : "bg-transparent text-[#94989B] hover:text-foreground",
           )}
         >
           Đã xong

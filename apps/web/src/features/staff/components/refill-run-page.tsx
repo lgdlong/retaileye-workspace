@@ -1,4 +1,4 @@
-import { formatFacingLabel } from "@retaileye/shared"
+import { computeNeededCount } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
@@ -112,8 +112,8 @@ export function StaffRefillRunPage({
                   {row.locations.length} vị trí
                 </span>
               </div>
-              <div className="mt-1 text-[12px] font-normal text-[#94989B]">
-                Mặt kệ: {row.facingLabel}
+              <div className="mt-1 text-[12px] font-normal text-white">
+                Cần lấy: {row.totalNeeded} món
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {row.locations.map((loc) => (
@@ -121,7 +121,7 @@ export function StaffRefillRunPage({
                     key={`${loc.shelf}-${loc.pos}`}
                     className="inline-flex items-center rounded-[3.2px] border border-border bg-[#343A4B] px-2 py-0.5 text-[11.5px] font-normal text-foreground"
                   >
-                    {loc.shelf} · {loc.pos} ({loc.facingLabel})
+                    {loc.shelf} · {loc.pos} (thiếu {loc.neededCount}, hiện {loc.facing})
                   </span>
                 ))}
               </div>
@@ -154,7 +154,7 @@ export function StaffRefillRunPage({
                           {cell.pos} · {cell.sku}
                         </div>
                         <div className="text-[11.5px] font-normal text-[#94989B]">
-                          {formatFacingLabel(cell.facing)}
+                          Thiếu {computeNeededCount(cell.facing, cell.status)} món ({cell.facing})
                         </div>
                       </div>
                       <span

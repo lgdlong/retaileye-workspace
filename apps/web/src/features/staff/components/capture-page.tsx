@@ -204,9 +204,25 @@ export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCap
       : shellData.shelves
   const shelves = taskFilteredShelves.length > 0 ? taskFilteredShelves : shellData.shelves
 
-  const [step, setStep] = useState<"qr" | "camera">(mode === "camera" ? "camera" : "qr")
-  const [selectedShelf, setSelectedShelf] = useState<StaffShelf>(() => resolveShelf(shelves, shelf))
-  const [shelfPicked, setShelfPicked] = useState(() => Boolean(shelf))
+  function isShelfCaptured(s: StaffShelf): boolean {
+    if (activeTask) {
+      return (activeTask.capturedShelves ?? []).some(
+        (cs) => cs === s.id || cs === s.label || cs.startsWith(`${s.id} `),
+      )
+    }
+    return Boolean(shellData.capturedShelves[s.id])
+  }
+
+  const autoShelf = shelf
+    ? resolveShelf(shelves, shelf)
+    : (shelves.find((s) => !isShelfCaptured(s)) ?? shelves[0] ?? resolveShelf(shelves, undefined))
+
+  const [step, setStep] = useState<"qr" | "camera">(
+    mode === "camera" || (Boolean(activeTask) && mode !== "qr") ? "camera" : "qr",
+  )
+  const [selectedShelf, setSelectedShelf] = useState<StaffShelf>(() => autoShelf)
+  const [userOverrodeShelf, setUserOverrodeShelf] = useState(false)
+  const [shelfPicked, setShelfPicked] = useState(() => Boolean(shelf || autoShelf.id))
   const [torchOn, setTorchOn] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const [manualInput, setManualInput] = useState(selectedShelf.id)
@@ -224,16 +240,23 @@ export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCap
   const completeSpotAudit = useCompleteSpotAuditMutation()
 
   useEffect(() => {
+    setUserOverrodeShelf(false)
+  }, [taskId, shelf])
+
+  useEffect(() => {
     if (shelf) {
       setSelectedShelf(resolveShelf(shelves, shelf))
       setShelfPicked(true)
+    } else if (!userOverrodeShelf || !shelves.some((s) => s.id === selectedShelf.id)) {
+      setSelectedShelf(autoShelf)
+      setShelfPicked(true)
     }
-    if (mode === "camera") {
+    if (mode === "camera" || (Boolean(activeTask) && mode !== "qr")) {
       setStep("camera")
     } else if (mode === "qr") {
       setStep("qr")
     }
-  }, [shelf, mode, shelves])
+  }, [shelf, mode, shelves, activeTask, autoShelf, userOverrodeShelf, selectedShelf.id])
 
   const { data: cellsData } = useShelfCellsQuery(selectedShelf.id)
   const captureMutation = useCaptureShelfMutation()
@@ -259,6 +282,7 @@ export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCap
     } else {
       setSelectedShelf(resolveShelf(shelves, val))
     }
+    setUserOverrodeShelf(true)
     setShelfPicked(true)
     setManualOpen(false)
     setStep("camera")
@@ -349,10 +373,11 @@ export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCap
           </label>
           <select
             id="s2ShelfSelect"
-            value=""
+            value={selectedShelf.id}
             onChange={(e) => {
               if (!e.target.value) return
               setSelectedShelf(resolveShelf(shelves, e.target.value))
+              setUserOverrodeShelf(true)
               setShelfPicked(true)
               setStep("camera")
             }}
@@ -361,7 +386,7 @@ export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCap
             <option value="">Chọn kệ trong danh sách…</option>
             {shelves.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.label}
+                {isShelfCaptured(s) ? `✓ ${s.label} (đã chụp)` : s.label}
               </option>
             ))}
           </select>
@@ -511,19 +536,26 @@ export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCap
           </BottomSheetHeader>
 
           <div className="flex flex-col gap-2">
-            {shelves.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  setSelectedShelf(s)
-                  setPickOtherOpen(false)
-                }}
-                className={staffButton({ variant: "secondary", className: "w-full" })}
-              >
-                {s.label}
-              </button>
-            ))}
+            {shelves.map((s) => {
+              const done = isShelfCaptured(s)
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedShelf(s)
+                    setUserOverrodeShelf(true)
+                    setPickOtherOpen(false)
+                  }}
+                  className={staffButton({
+                    variant: s.id === selectedShelf.id ? "primary" : "secondary",
+                    className: "w-full",
+                  })}
+                >
+                  {done ? `✓ ${s.label} (đã chụp)` : s.label}
+                </button>
+              )
+            })}
           </div>
 
           <button
