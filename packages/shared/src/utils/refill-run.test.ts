@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import type { StaffShelfCell } from "../types"
-import { buildRefillRun } from "./refill-run"
+import { buildRefillRun, groupLocationsByShelf } from "./refill-run"
 
 function makeCell(overrides: Partial<StaffShelfCell> = {}): StaffShelfCell {
   return {
@@ -87,6 +87,23 @@ describe("buildRefillRun", () => {
       neededCount: 3,
     })
     expect(teaRow?.facingLabel).toBe("0/4 mặt kệ, 1/4 mặt kệ")
+  })
+
+  it("groups display locations by shelf and sums needed counts", () => {
+    const run = buildRefillRun({
+      cellsByShelf: {
+        "Kệ 2": [
+          makeCell({ pos: "A1", status: "low", facing: "1/4" }),
+          makeCell({ pos: "A2", status: "low", facing: "2/4" }),
+        ],
+      },
+      shelfIds: ["Kệ 1", "Kệ 2"],
+      capturedShelves: { "Kệ 2": true },
+    })
+
+    const row = run.pickRows[0]
+    expect(row?.locations).toHaveLength(2)
+    expect(groupLocationsByShelf(row?.locations ?? [])).toEqual([{ shelf: "Kệ 2", needed: 5 }])
   })
 
   it("excludes resolved cells via isCellResolved", () => {

@@ -16,6 +16,7 @@ export const staffCaptureSearchSchema = z.object({
 export const staffAnalysisSearchSchema = z.object({
   shelf: z.string().optional().catch(undefined),
   taskId: z.string().optional().catch(undefined),
+  shiftId: z.string().optional().catch(undefined),
 })
 
 export const staffAlertsSearchSchema = z.object({

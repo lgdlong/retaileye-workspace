@@ -19,6 +19,7 @@ import {
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
+import { staffStore } from "../api/staff-store"
 import { useAlertsQuery, useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
 import { parseStaffTaskQueue } from "../lib/task-queue"
 import { staffButton } from "./staff-button"
@@ -55,6 +56,7 @@ export function StaffShell() {
   const currentShelfId =
     typeof search.shelf === "string" && search.shelf.trim() ? search.shelf : STAFF_UI.defaultShelfId
   const { data: shelfData } = useShelfCellsQuery(currentShelfId)
+  const shelfCaptured = Boolean(staffStore.listCapturedShelves()[currentShelfId])
 
   const [bellOpen, setBellOpen] = useState(false)
   const [avatarOpen, setAvatarOpen] = useState(false)
@@ -91,7 +93,8 @@ export function StaffShell() {
   } else if (isCapture) {
     title = "Quét QR & Chụp"
   } else if (isAnalysis) {
-    title = `${currentShelfId} · ${shellData.storeInfo.planogram}`
+    // Ngày cập nhật planogram không phục vụ quyết định nào trên màn này.
+    title = `${currentShelfId} · ${shellData.storeInfo.planogram.replace(/\s*\([^)]*\)\s*$/, "")}`
   } else if (isRefillRun) {
     title = "Lượt châm của ca"
   } else if (isAlerts) {
@@ -184,7 +187,7 @@ export function StaffShell() {
                 </button>
               ) : null}
 
-              {isAnalysis ? (
+              {isAnalysis && shelfCaptured ? (
                 <button
                   type="button"
                   onClick={() => {

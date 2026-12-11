@@ -39,6 +39,8 @@ interface StaffState {
   backroomRequests: StaffBackroomRequest[]
   captures: StaffCapture[]
   spotAudits: SpotAudit[]
+  // shortcut: tick chỉ sống trong RAM của mock store; thay bằng API khi có backend
+  picked: Record<string, boolean>
 }
 
 function createInitialState(): StaffState {
@@ -53,6 +55,7 @@ function createInitialState(): StaffState {
     })),
     backroomRequests: [],
     captures: [],
+    picked: {},
     spotAudits: STAFF_SPOT_AUDITS.map((t) => ({
       ...t,
       shelves: t.shelves ? [...t.shelves] : [],
@@ -142,6 +145,31 @@ export const staffStore = {
     return { ...state.capturedShelves }
   },
 
+  activeShiftId(shelfId?: string): string | null {
+    const today = STAFF_SHIFTS.today
+    const open = today.filter((s) => s.status !== "Đã xong")
+    if (shelfId) {
+      const match = open.find((s) => parseShelfIds(s.shelves).includes(shelfId))
+      if (match) return match.id
+    }
+    return (open[0] ?? today[0])?.id ?? null
+  },
+
+  setPicked(shiftId: string, sku: string, picked: boolean): void {
+    const key = `${shiftId}::${sku}`
+    if (picked) state.picked[key] = true
+    else delete state.picked[key]
+  },
+
+  listPicked(shiftId: string): Readonly<Record<string, boolean>> {
+    const prefix = `${shiftId}::`
+    const out: Record<string, boolean> = {}
+    for (const key of Object.keys(state.picked)) {
+      if (key.startsWith(prefix)) out[key.slice(prefix.length)] = true
+    }
+    return out
+  },
+
   cellsFor(shelfId: string): StaffShelfCell[] {
     return ensureShelfCells(shelfId).map((c) => ({ ...c }))
   },
@@ -211,10 +239,6 @@ export const staffStore = {
     target.facing = `${full}/${full}`
     target.conf = Math.max(target.conf, 95)
     return { ...target }
-  },
-
-  addToRefillRun(shelf: string, _pos: string): void {
-    state.capturedShelves[shelf] = true
   },
 
   isBackroomReported(shelf: string, pos: string): boolean {
@@ -345,8 +369,8 @@ export const staffStore = {
     const current = state.spotAudits[idx]
     const targetShelves =
       current.shelves && current.shelves.length > 0 ? current.shelves : [current.shelf]
-    const matched =
-      targetShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `)) ?? shelfId
+    const matched = targetShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `))
+    if (!matched) return current
     const prevCaptured = current.capturedShelves ?? []
     const nextCaptured = prevCaptured.includes(matched) ? prevCaptured : [...prevCaptured, matched]
     const updated: SpotAudit = { ...current, capturedShelves: nextCaptured }

@@ -1,31 +1,37 @@
 import type { SlotStatus } from "@retaileye/shared"
+import { ArrowLeftRight, Check, Minus, TriangleAlert, X, type LucideIcon } from "lucide-react"
 
 export const STAFF_STATUS_META: Readonly<
-  Record<SlotStatus, { label: string; color: string; badgeClass: string }>
+  Record<SlotStatus, { label: string; color: string; icon: LucideIcon; badgeClass: string }>
 > = {
   ok: {
     label: "Đủ",
     color: "#4BBF73",
+    icon: Check,
     badgeClass: "bg-[#4BBF73]/10 text-[#4BBF73] border-[#4BBF73]/20",
   },
   low: {
     label: "Sắp hết",
     color: "#CC8B37",
+    icon: TriangleAlert,
     badgeClass: "bg-[#CC8B37]/10 text-[#CC8B37] border-[#CC8B37]/20",
   },
   empty: {
     label: "Trống",
     color: "#D9534F",
+    icon: X,
     badgeClass: "bg-[#D9534F]/10 text-[#E69490] border-[#D9534F]/20",
   },
   wrong: {
     label: "Sai SKU",
     color: "#1F9BCF",
+    icon: ArrowLeftRight,
     badgeClass: "bg-[#1F9BCF]/10 text-[#88B5E3] border-[#1F9BCF]/20",
   },
   unchecked: {
     label: "Chưa đọc",
     color: "#7F838E",
+    icon: Minus,
     badgeClass: "bg-[#7F838E]/10 text-[#94989B] border-[#7F838E]/20",
   },
 }

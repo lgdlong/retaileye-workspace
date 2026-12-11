@@ -8,6 +8,6 @@ export const Route = createFileRoute("/staff/analysis")({
 })
 
 function StaffAnalysisRouteComponent() {
-  const { shelf, taskId } = Route.useSearch()
-  return <StaffAnalysisPage shelf={shelf} taskId={taskId} />
+  const { shelf, taskId, shiftId } = Route.useSearch()
+  return <StaffAnalysisPage shelf={shelf} taskId={taskId} shiftId={shiftId} />
 }
