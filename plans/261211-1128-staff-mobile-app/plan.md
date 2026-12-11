@@ -1,6 +1,6 @@
 ---
 title: "Build Store Staff Mobile App (apps/mobile)"
-description: "Triển khai ứng dụng Store Staff trên React Native / Expo SDK 58 theo docs/ux/UX-Store-Staff-Mobile.md: gluestack-ui v5 + NativeWind v5, 3 tab, Camera hợp nhất QR, ShelfGrid 3×4, M1–M5."
+description: "Triển khai ứng dụng Store Staff trên React Native / Expo SDK 58 theo docs/ux/UX-Store-Staff-Mobile.md: gluestack-ui v5 + NativeWind v5, 2 tab + camera full-screen modal, Camera hợp nhất QR, ShelfGrid 3×4, M1–M5."
 status: pending
 priority: P1
 effort: 14h
@@ -31,7 +31,7 @@ Xây dựng hoàn chỉnh luồng **Store Staff** trên `apps/mobile` (Expo SDK 
 | #   | Phase                                                                      | Effort | Mục tiêu chính                                                                  |
 | --- | -------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------- |
 | 1   | Foundation: `gluestack-ui v5` + NativeWind v5 + Auth (`expo-secure-store`) | 2.5h   | Cài đúng config monorepo, `DESIGN.md` theme, auth guard & M0 Login              |
-| 2   | Navigation 3 Tabs + Stack + Lifecycle/State Guards                         | 2h     | Dựng 3 tab (`Ca`, `Chụp`, `Cần xử lý`), stack routes & hook đóng sheet/camera   |
+| 2   | Navigation 2 Tabs + Camera Modal + Lifecycle/State Guards                  | 2h     | Dựng 2 tab (`Ca`, `Cần xử lý`) + camera full-screen modal, stack routes & hook đóng sheet/camera |
 | 3   | Data Layer, CV Image Pipeline & Shared Components                          | 2.5h   | Query hooks (`invalidateQueries`), nén ảnh CV, `ShelfGrid` 3×4, `BackroomSheet` |
 | 4   | M1 (`Ca kiểm tra`) & M2 (`Camera hợp nhất QR + Chụp kệ`)                   | 3h     | Danh sách ca + Camera live auto-QR + chip chọn kệ + retry khi rớt mạng          |
 | 5   | M3 (`Phân tích`), M4 (`Cần xử lý`) & M5 (`Camera xác nhận`)                | 3h     | Bản đồ kệ, danh sách gộp + chi tiết, camera xác nhận theo queue                 |
@@ -64,18 +64,18 @@ Khởi tạo `gluestack-ui v5` + NativeWind v5 an toàn với monorepo `apps/mob
 
 ---
 
-## Phase 2 — Navigation Shell (3 Tabs) & Lifecycle/State Guards
+## Phase 2 — Navigation Shell (2 Tabs + Camera Modal) & Lifecycle/State Guards
 
 ### Mục tiêu
 
-Dựng khung điều hướng 3 tab + Expo Router Stack chuẩn và bộ hook quản lý vòng đời để **không bao giờ bị component cũ đè lên màn hình mới**.
+Dựng khung điều hướng 2 tab + camera full-screen modal + Expo Router Stack chuẩn và bộ hook quản lý vòng đời để **không bao giờ bị component cũ đè lên màn hình mới**.
 
 ### Công việc chi tiết
 
 1. **Cấu trúc Route (`apps/mobile/src/app/(app)/`):**
-   - `(tabs)/_layout.tsx`: Bottom Tab Bar 3 mục (**Ca** · **Chụp** · **Cần xử lý**), bọc `useSafeAreaInsets()`, icon `lucide-react-native` (`20–22dp`, `strokeWidth={2}`).
+   - `(tabs)/_layout.tsx`: Bottom Tab Bar 2 mục (**Ca** · **Cần xử lý**), bọc `useSafeAreaInsets()`, icon `lucide-react-native` (`20–22dp`, `strokeWidth={2}`).
    - `(tabs)/index.tsx`: wrapper mỏng render M1 (`ShiftsScreen`).
-   - `(tabs)/capture.tsx`: wrapper mỏng render M2 (`CaptureScreen`).
+   - `capture.tsx`: cấu hình `presentation: "fullScreenModal"` trong `(app)/_layout.tsx`, wrapper mỏng render M2 (`CaptureScreen`).
    - `(tabs)/tasks/index.tsx`: wrapper mỏng render M4 (`TasksScreen`).
    - `(tabs)/tasks/[taskId].tsx`: wrapper mỏng render M4-Detail (`TaskDetailScreen`).
    - `analysis/[captureId].tsx`: wrapper mỏng render M3 (`AnalysisScreen`).

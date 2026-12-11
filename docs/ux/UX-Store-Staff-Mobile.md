@@ -47,12 +47,12 @@ apps/mobile/src/app/
 └── (app)/
     ├── _layout.tsx               # Auth guard (expo-secure-store) + Stack gốc
     ├── (tabs)/
-    │   ├── _layout.tsx           # Bottom Tab Bar 3 mục: Ca | Chụp | Cần xử lý
+    │   ├── _layout.tsx           # Bottom Tab Bar 2 mục: Ca | Cần xử lý
     │   ├── index.tsx             # M1: Ca kiểm tra (màn hình mặc định khi mở app)
-    │   ├── capture.tsx           # M2: Camera hợp nhất QR + Chụp kệ
     │   └── tasks/
     │       ├── index.tsx         # M4: Danh sách Cần xử lý / Đã xong
     │       └── [taskId].tsx      # M4-Detail: Chi tiết ô lỗi + Lịch sử
+    ├── capture.tsx               # M2: Camera hợp nhất QR + Chụp kệ (full-screen modal)
     ├── analysis/
     │   └── [captureId].tsx       # M3: Kết quả phân tích + ShelfGrid 3×4
     └── restock.tsx               # M5: Camera xác nhận Châm hàng (mở trực tiếp, full-screen modal)
@@ -74,7 +74,7 @@ Vì React Native / Expo Router giữ các màn hình trong Stack và Bottom Tab 
 - **Bật/tắt Camera & Flash theo trạng thái Focus (`useIsFocused`):**
   - Ở **M2 (`Chụp`)** và **M5 (`Camera xác nhận`)**, chỉ kích hoạt `CameraView` và `barcodeScannerSettings` khi `isFocused === true`. Rời màn hình là giải phóng camera và tắt đèn flash (`torch = false`) ngay để tránh quét nhầm QR ở nền hoặc xung đột camera giữa M2 và M5.
 - **Clear transient state đúng ngữ cảnh:**
-  - **M2 (`Chụp`):** Reset `capturedPhoto` và badge `"Đã khớp QR"` sau khi gửi thành công sang **M3**; chỉ giữ lại `photoUri` cục bộ khi đang ở trạng thái lỗi mạng chờ bấm `Gửi lại`. Nếu mở tab `Chụp` trực tiếp sau khi từng đi từ `RoundCard`, không giữ dính ngữ cảnh ca cũ nếu ca đó đã chụp xong.
+  - **M2 (`Chụp`):** Reset `capturedPhoto` và badge `"Đã khớp QR"` sau khi gửi thành công sang **M3**; chỉ giữ lại `photoUri` cục bộ khi đang ở trạng thái lỗi mạng chờ bấm `Gửi lại`. Nếu mở camera trực tiếp sau khi từng đi từ `RoundCard`, không giữ dính ngữ cảnh ca cũ nếu ca đó đã chụp xong.
   - **M5 (`Camera xác nhận`):** Reset overlay kết quả (`Đạt` / `Chưa đạt`), ảnh tạm và form `BackroomSheet` mỗi khi bấm `Ô tiếp theo` trong queue hoặc khi đóng M5.
 - **Tự động Refresh dữ liệu sau thao tác (`invalidateQueries`):**
   - Sau khi chụp kệ (**M2**), xác nhận châm hàng (**M5**), hoặc báo hết kho (`BackroomSheet`), bắt buộc `invalidateQueries` cho danh sách ca (**M1**), chi tiết phân tích (**M3**), và danh sách **Cần xử lý (M4)** để khi nhân viên quay lại bằng `router.back()` hoặc chuyển tab, tiến độ (`1/3` → `2/3`) và trạng thái ô cập nhật tức thì.
@@ -146,7 +146,7 @@ Vì React Native / Expo Router giữ các màn hình trong Stack và Bottom Tab 
 
 ## 6. M2 — Camera hợp nhất QR + Chụp kệ (`SS-02`)
 
-**Mục đích:** Loại bỏ hoàn toàn màn hình trung gian quét QR. Nhân viên mở tab `Chụp` hoặc bấm vào ca là thấy **camera ngay lập tức**, chọn kệ bằng 1 chạm hoặc quét QR tự động ở nền.
+**Mục đích:** Loại bỏ hoàn toàn màn hình trung gian quét QR. Nhân viên bấm FAB/thẻ ca (hoặc `Chụp lại` ở M3) là thấy **camera toàn màn hình ngay lập tức**, chọn kệ bằng 1 chạm hoặc quét QR tự động ở nền.
 
 ### Bố cục
 
@@ -178,7 +178,7 @@ Vì React Native / Expo Router giữ các màn hình trong Stack và Bottom Tab 
 | `ManualCodeButton` (`⌨`)     | Nút icon nhỏ cuối hàng (không chữ dài, có `accessibilityLabel`)       | Mở bottom sheet nhập tay mã kệ (autocomplete theo danh sách kệ cửa hàng) dùng khi QR hỏng hoặc kệ nhiều quá                                                      |
 | `CaptureButton`              | Nút tròn 72×72dp chỉ có vòng chụp (không chữ), đặt giữa vùng ngón cái | Khóa ngay khi bấm để chống bấm đúp. Chỉ kích hoạt khi đã xác định được kệ (qua QR, chip chọn nhanh, hoặc nhập mã). Chưa chọn kệ → rung nhẹ + highlight hàng chip |
 | `TorchToggle` (`🔆`)         | Nút 48×48dp góc trên phải                                             | Bật/tắt đèn flash                                                                                                                                                |
-| `CloseButton` (`✕`)          | Nút 48×48dp góc trên trái                                             | Đóng camera / quay lại tab trước                                                                                                                                 |
+| `CloseButton` (`✕`)          | Nút 48×48dp góc trên trái                                             | Đóng camera, quay lại màn hình trước                                                                                                                             |
 
 ### Ràng buộc & Xử lý lỗi mạng
 
@@ -343,7 +343,7 @@ Dùng **`gluestack-ui v5` `Actionsheet`** (hoặc **Expo Router `presentation: "
 | UC      | Mô tả                                             | Màn hình trong `apps/mobile`                       |
 | ------- | ------------------------------------------------- | -------------------------------------------------- |
 | `SS-01` | Xem danh sách ca kiểm tra & tiến độ               | **M1** — `/(app)/(tabs)/index.tsx`                 |
-| `SS-02` | Xác định kệ (QR/chọn nhanh) & chụp ảnh kệ         | **M2** — `/(app)/(tabs)/capture.tsx`               |
+| `SS-02` | Xác định kệ (QR/chọn nhanh) & chụp ảnh kệ         | **M2** — `/(app)/capture.tsx` (full-screen modal)  |
 | `SS-03` | Xem kết quả AI trên `ShelfGrid` & danh sách ô lỗi | **M3** — `/(app)/analysis/[captureId].tsx`         |
 | `SS-04` | Xem danh sách cảnh báo / việc cần xử lý           | **M4** — `/(app)/(tabs)/tasks/index.tsx`           |
 | `SS-05` | Xem chi tiết ô lỗi & lịch sử                      | **M4-Detail** — `/(app)/(tabs)/tasks/[taskId].tsx` |
