@@ -2,7 +2,7 @@ import { isLowConfidence, type SlotStatus, type StaffShelfCell } from "@retailey
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { ArrowLeft, Camera, CheckCircle2 } from "lucide-react-native"
 import { useCallback, useState } from "react"
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { staffStore } from "../api/staff-store"
 import {
@@ -38,10 +38,13 @@ export function AnalysisScreen() {
   const [selectedCell, setSelectedCell] = useState<StaffShelfCell | null>(null)
   const [backroomTarget, setBackroomTarget] = useState<BackroomTarget | null>(null)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [aiWrongPos, setAiWrongPos] = useState<string | null>(null)
+  const [aiWrongReason, setAiWrongReason] = useState("")
 
   const closeSheets = useCallback(() => {
     setSelectedCell(null)
     setBackroomTarget(null)
+    setAiWrongPos(null)
   }, [])
   useFocusCleanup(closeSheets)
 
@@ -204,7 +207,55 @@ export function AnalysisScreen() {
                     >
                       <Text style={styles.outlineText}>Hết kho</Text>
                     </Pressable>
+                    <Pressable
+                      style={styles.outlineBtn}
+                      onPress={() => {
+                        setAiWrongPos(cell.pos)
+                        setAiWrongReason("")
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Báo máy đọc sai ô ${cell.pos}`}
+                    >
+                      <Text style={styles.outlineText}>Máy đọc sai</Text>
+                    </Pressable>
                   </View>
+                  {aiWrongPos === cell.pos ? (
+                    <View style={styles.reasonRow}>
+                      <TextInput
+                        style={styles.reasonInput}
+                        value={aiWrongReason}
+                        onChangeText={setAiWrongReason}
+                        placeholder="Nhập lý do máy đọc sai"
+                        placeholderTextColor="#7F838E"
+                        accessibilityLabel="Lý do máy đọc sai"
+                      />
+                      <Pressable
+                        style={[
+                          styles.reasonConfirm,
+                          !aiWrongReason.trim() && styles.reasonConfirmDisabled,
+                        ]}
+                        disabled={!aiWrongReason.trim()}
+                        onPress={() => {
+                          const reason = aiWrongReason.trim()
+                          if (!reason) return
+                          resolveActionMutation.mutate(
+                            { shelf: shelfId, pos: cell.pos, action: "Máy đọc sai", reason },
+                            {
+                              onSuccess: () => {
+                                showToast(`Đã ghi nhận ô ${cell.pos}: máy đọc sai`)
+                                setAiWrongPos(null)
+                                setAiWrongReason("")
+                              },
+                            },
+                          )
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Xác nhận máy đọc sai ô ${cell.pos}`}
+                      >
+                        <Text style={styles.reasonConfirmText}>Ghi nhận</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
                 </View>
               )
             })}
@@ -496,6 +547,39 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(204, 139, 55, 0.2)",
     color: "#CC8B37",
     fontSize: 11,
+    fontWeight: "500",
+  },
+  reasonRow: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+  },
+  reasonInput: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#545968",
+    backgroundColor: "#202634",
+    color: "#FFFFFF",
+    fontSize: 13.5,
+    fontWeight: "400",
+    paddingHorizontal: 10,
+  },
+  reasonConfirm: {
+    minHeight: 44,
+    borderRadius: 8,
+    backgroundColor: "#3F80EA",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+  },
+  reasonConfirmDisabled: {
+    opacity: 0.45,
+  },
+  reasonConfirmText: {
+    color: "#FFFFFF",
+    fontSize: 13.5,
     fontWeight: "500",
   },
 })

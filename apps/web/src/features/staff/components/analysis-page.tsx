@@ -46,6 +46,8 @@ export function StaffAnalysisPage({
 
   const [selectedCell, setSelectedCell] = useState<StaffShelfCell | null>(null)
   const [backroomTarget, setBackroomTarget] = useState<{ sku: string; pos: string } | null>(null)
+  const [aiWrongPos, setAiWrongPos] = useState<string | null>(null)
+  const [aiWrongReason, setAiWrongReason] = useState("")
 
   const counts: Record<SlotStatus, number> = {
     ok: 0,
@@ -215,6 +217,16 @@ export function StaffAnalysisPage({
                     >
                       Hết kho
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAiWrongPos(item.pos)
+                        setAiWrongReason("")
+                      }}
+                      className={staffButton({ variant: "secondary", size: "sm" })}
+                    >
+                      Máy đọc sai
+                    </button>
                   </div>
                 </div>
               )
@@ -347,6 +359,63 @@ export function StaffAnalysisPage({
               </div>
             </>
           ) : null}
+        </BottomSheetContent>
+      </BottomSheet>
+      <BottomSheet
+        open={Boolean(aiWrongPos)}
+        onOpenChange={(open) => {
+          if (!open) setAiWrongPos(null)
+        }}
+      >
+        <BottomSheetContent>
+          <BottomSheetHeader>
+            <BottomSheetTitle>Máy đọc sai — ô {aiWrongPos}</BottomSheetTitle>
+            <BottomSheetDescription>
+              Hàng vẫn đúng trên kệ? Ghi lý do để lưu kết quả xử lý.
+            </BottomSheetDescription>
+          </BottomSheetHeader>
+          <input
+            value={aiWrongReason}
+            onChange={(event) => setAiWrongReason(event.target.value)}
+            placeholder="Ví dụ: hàng còn đủ trên kệ"
+            aria-label="Lý do máy đọc sai"
+            className="w-full rounded-[4px] border border-border bg-background px-3 py-2 text-[13.2px] font-normal text-white placeholder:text-[#7F838E]"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={!aiWrongReason.trim()}
+              onClick={() => {
+                if (!aiWrongPos) return
+                const pos = aiWrongPos
+                resolveAction.mutate(
+                  {
+                    shelf: shelfId,
+                    pos,
+                    action: "Máy đọc sai",
+                    reason: aiWrongReason.trim(),
+                  },
+                  {
+                    onSuccess: () => {
+                      toast.success(`Đã ghi nhận ô ${pos}: máy đọc sai`)
+                      setAiWrongPos(null)
+                      setAiWrongReason("")
+                    },
+                  },
+                )
+              }}
+              className={staffButton({ className: "flex-1" })}
+            >
+              Ghi nhận
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiWrongPos(null)}
+              className={staffButton({ variant: "secondary", className: "flex-1" })}
+            >
+              Huỷ
+            </button>
+          </div>
         </BottomSheetContent>
       </BottomSheet>
 
