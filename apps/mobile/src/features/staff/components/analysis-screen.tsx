@@ -1,10 +1,15 @@
-import type { SlotStatus, StaffShelfCell } from "@retaileye/shared"
+import { isLowConfidence, type SlotStatus, type StaffShelfCell } from "@retaileye/shared"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { ArrowLeft, Camera, CheckCircle2 } from "lucide-react-native"
 import { useCallback, useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useStaffShelfCells, useStaffStoreInfo } from "../api/use-staff-queries"
+import { staffStore } from "../api/staff-store"
+import {
+  useCompleteSpotAuditMutation,
+  useResolveCellWithActionMutation,
+} from "../api/use-staff-mutations"
+import { useStaffShelfCells, useStaffSpotAudits, useStaffStoreInfo } from "../api/use-staff-queries"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
 import { SLOT_STATUS_VISUAL } from "../lib/status-meta"
 import { BackroomSheet, type BackroomTarget } from "./backroom-sheet"
@@ -16,14 +21,19 @@ const ACTIONABLE_STATUSES = new Set<SlotStatus>(["empty", "wrong", "low"])
 export function AnalysisScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { captureId, shiftId } = useLocalSearchParams<{
+  const { captureId, shiftId, taskId } = useLocalSearchParams<{
     captureId: string
     shiftId?: string
+    taskId?: string
   }>()
   const shelfId = captureId || "Kệ 3"
 
   const cellsQuery = useStaffShelfCells(shelfId)
   const storeQuery = useStaffStoreInfo()
+  const spotAuditsQuery = useStaffSpotAudits()
+  const resolveActionMutation = useResolveCellWithActionMutation()
+  const completeSpotAuditMutation = useCompleteSpotAuditMutation()
+  const activeTask = taskId ? spotAuditsQuery.data?.find((t) => t.id === taskId) : undefined
 
   const [selectedCell, setSelectedCell] = useState<StaffShelfCell | null>(null)
   const [backroomTarget, setBackroomTarget] = useState<BackroomTarget | null>(null)
@@ -194,14 +204,6 @@ export function AnalysisScreen() {
                     >
                       <Text style={styles.outlineText}>Hết kho</Text>
                     </Pressable>
-                    <Pressable
-                      style={styles.fillBtn}
-                      onPress={() => openRestock([cell])}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Châm ô ${cell.pos}`}
-                    >
-                      <Text style={styles.fillText}>Châm</Text>
-                    </Pressable>
                   </View>
                 </View>
               )
@@ -210,15 +212,64 @@ export function AnalysisScreen() {
         )}
       </ScrollView>
 
-      {issueCells.length > 0 ? (
+      {activeTask && activeTask.status !== "Hoàn tất" ? (
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          {(activeTask.capturedShelves?.length ?? 0) >= (activeTask.shelves?.length ?? 0) &&
+          (activeTask.shelves?.length ?? 0) > 0 ? (
+            <Pressable
+              style={styles.primaryCta}
+              disabled={completeSpotAuditMutation.isPending}
+              onPress={() => {
+                completeSpotAuditMutation.mutate(activeTask.id, {
+                  onSuccess: (res) => {
+                    if (!res.ok) {
+                      showToast(res.reason)
+                      return
+                    }
+                    showToast("Đã hoàn tất nhiệm vụ đột xuất")
+                    router.replace("/(app)/(tabs)/tasks")
+                  },
+                })
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Hoàn tất nhiệm vụ"
+            >
+              <Text style={styles.primaryCtaText}>Hoàn tất nhiệm vụ</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              style={styles.primaryCta}
+              onPress={() => {
+                router.push({
+                  pathname: "/(app)/capture",
+                  params: { taskId: activeTask.id },
+                })
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Chụp kệ tiếp theo"
+            >
+              <Text style={styles.primaryCtaText}>
+                Chụp kệ tiếp theo ({activeTask.capturedShelves?.length ?? 0}/
+                {activeTask.shelves?.length ?? 0})
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      ) : issueCells.length > 0 ? (
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <Pressable
             style={styles.primaryCta}
-            onPress={() => openRestock(issueCells)}
+            onPress={() => {
+              addToRefillRun(issueCells)
+              router.push({
+                pathname: "/(app)/refill-run",
+                params: shiftId ? { shiftId } : {},
+              })
+            }}
             accessibilityRole="button"
-            accessibilityLabel={`Châm tất cả ${issueCells.length} ô`}
+            accessibilityLabel={`Mở lượt châm của ca ${issueCells.length} ô`}
           >
-            <Text style={styles.primaryCtaText}>Châm tất cả ({issueCells.length} ô)</Text>
+            <Text style={styles.primaryCtaText}>Mở lượt châm của ca ({issueCells.length} ô)</Text>
           </Pressable>
         </View>
       ) : null}
@@ -237,8 +288,15 @@ export function AnalysisScreen() {
         target={backroomTarget}
         onClose={() => setBackroomTarget(null)}
         onSubmitted={(sku, qty) => {
-          setToastMessage(`Đã báo hết kho ${sku} (${qty})`)
-          setTimeout(() => setToastMessage(null), 2600)
+          if (backroomTarget) {
+            resolveActionMutation.mutate({
+              shelf: shelfId,
+              pos: backroomTarget.pos,
+              action: "Hết kho",
+              reason: `Báo hết kho (${qty})`,
+            })
+          }
+          showToast(`Đã báo hết kho ${sku} (${qty})`)
         }}
       />
     </View>
@@ -427,6 +485,17 @@ const styles = StyleSheet.create({
   primaryCtaText: {
     color: "#FFFFFF",
     fontSize: 15,
+    fontWeight: "500",
+  },
+  lowConfBadge: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    backgroundColor: "rgba(204, 139, 55, 0.2)",
+    color: "#CC8B37",
+    fontSize: 11,
     fontWeight: "500",
   },
 })

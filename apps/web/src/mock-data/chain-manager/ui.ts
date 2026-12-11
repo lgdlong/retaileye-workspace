@@ -110,6 +110,7 @@ export function spotAuditUi() {
       deadline: SPOT_AUDIT_DEFAULT_DEADLINE,
       peakWindow: SPOT_AUDIT_DEFAULT_PEAK_WINDOW,
       shelf: shelves[shelves.length - 1]?.name ?? "",
+      storeId: INITIAL_STORES[0]?.id ?? "ck-q1",
       storeIds: [...SPOT_AUDIT_DEFAULT_STORE_IDS],
       timeSlot: SPOT_AUDIT_DEFAULT_TIME_SLOT,
     },

@@ -92,3 +92,37 @@ export function useSubmitBackroomMutation() {
     },
   })
 }
+
+export function useAcceptSpotAuditMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (taskId: string) => staffStore.acceptSpotAudit(taskId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: SPOT_AUDIT_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: ["chain-manager"] })
+    },
+  })
+}
+
+export function useMarkSpotAuditShelfMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { taskId: string; shelfId: string }) =>
+      staffStore.markSpotAuditShelfCaptured(input.taskId, input.shelfId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: SPOT_AUDIT_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: ["chain-manager"] })
+    },
+  })
+}
+
+export function useCompleteSpotAuditMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (taskId: string) => staffStore.completeSpotAudit(taskId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: SPOT_AUDIT_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: ["chain-manager"] })
+    },
+  })
+}

@@ -1,6 +1,7 @@
-import type { SlotStatus, StaffShelfCell } from "@retaileye/shared"
+import { isLowConfidence, type SlotStatus, type StaffShelfCell } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
+import { toast } from "sonner"
 import {
   BottomSheet,
   BottomSheetContent,
@@ -10,25 +11,41 @@ import {
 } from "@/components/ui/bottom-sheet"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
-import { useShelfCellsQuery } from "../api/use-staff-queries"
+import { staffStore } from "../api/staff-store"
+import {
+  useCompleteSpotAuditMutation,
+  useRecordEarlyAfterPhotoMutation,
+  useResolveCellWithActionMutation,
+} from "../api/use-staff-mutations"
+import { useShelfCellsQuery, useSpotAuditsQuery } from "../api/use-staff-queries"
 import { BackroomSheet } from "./backroom-sheet"
 import { ShelfGrid } from "./shelf-grid"
 import { staffButton } from "./staff-button"
 
 export interface StaffAnalysisPageProps {
   shelf?: string
+  taskId?: string
 }
 
 const LEGEND_ORDER: readonly SlotStatus[] = ["ok", "low", "empty", "wrong", "unchecked"]
 
-export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnalysisPageProps) {
+export function StaffAnalysisPage({
+  shelf = STAFF_UI.defaultShelfId,
+  taskId,
+}: StaffAnalysisPageProps) {
   const navigate = useNavigate()
   const shelfId = shelf.trim() || STAFF_UI.defaultShelfId
   const { data } = useShelfCellsQuery(shelfId)
   const { cells, storeInfo } = data
+  const { data: spotAudits } = useSpotAuditsQuery()
+  const activeTask = taskId ? spotAudits.find((t) => t.id === taskId) : undefined
+
+  const resolveAction = useResolveCellWithActionMutation()
+  const recordEarlyAfter = useRecordEarlyAfterPhotoMutation()
+  const completeSpotAudit = useCompleteSpotAuditMutation()
 
   const [selectedCell, setSelectedCell] = useState<StaffShelfCell | null>(null)
-  const [backroomSku, setBackroomSku] = useState<string | null>(null)
+  const [backroomTarget, setBackroomTarget] = useState<{ sku: string; pos: string } | null>(null)
 
   const counts: Record<SlotStatus, number> = {
     ok: 0,
@@ -334,11 +351,21 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
       </BottomSheet>
 
       <BackroomSheet
-        open={Boolean(backroomSku)}
+        open={Boolean(backroomTarget)}
         onOpenChange={(open) => {
-          if (!open) setBackroomSku(null)
+          if (!open) setBackroomTarget(null)
         }}
-        sku={backroomSku ?? ""}
+        sku={backroomTarget?.sku ?? ""}
+        onSubmitted={() => {
+          if (backroomTarget) {
+            resolveAction.mutate({
+              shelf: shelfId,
+              pos: backroomTarget.pos,
+              action: "Hết kho",
+              reason: "Báo hết kho tại kệ",
+            })
+          }
+        }}
       />
     </section>
   )

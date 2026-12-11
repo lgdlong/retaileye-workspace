@@ -11,6 +11,7 @@ import type {
   Osa4WeekPointSchema,
   RandomConfigSchema,
   RecurringZoneSchema,
+  SpotAuditOverdueReasonSchema,
   SpotAuditSchema,
   SpotAuditStatusSchema,
   StoreShelfSchema,
@@ -29,6 +30,7 @@ export type Osa4WeekPoint = z.infer<typeof Osa4WeekPointSchema>
 export type TopSku = z.infer<typeof TopSkuSchema>
 export type RecurringZone = z.infer<typeof RecurringZoneSchema>
 export type HeatCell = z.infer<typeof HeatCellSchema>
+export type SpotAuditOverdueReason = z.infer<typeof SpotAuditOverdueReasonSchema>
 export type SpotAuditStatus = z.infer<typeof SpotAuditStatusSchema>
 export type SpotAudit = z.infer<typeof SpotAuditSchema>
 export type RandomConfig = z.infer<typeof RandomConfigSchema>

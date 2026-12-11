@@ -7,6 +7,7 @@ import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
 import { useResolveCellMutation } from "../api/use-staff-mutations"
 import { useOpenTasksQuery, useShelfCellsQuery } from "../api/use-staff-queries"
 import { useCamera } from "../hooks/use-camera"
+import { parseStaffTaskQueue } from "../lib/task-queue"
 import type { StaffTasksSearch } from "@/lib/route-search"
 import { BackroomSheet } from "./backroom-sheet"
 import { CameraPreview } from "./camera-preview"
@@ -47,12 +48,12 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
   const navigate = useNavigate()
   const { data: openTasksData } = useOpenTasksQuery()
 
-  const queueList = (queue ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean)
+  const fallbackShelfId = shelf?.trim() || STAFF_UI.defaultShelfId
+  const queueItems = parseStaffTaskQueue(queue, fallbackShelfId)
 
-  const shelfId = shelf?.trim() || STAFF_UI.defaultShelfId
+  const currentIndex = Math.min(Math.max(idx, 0), Math.max(queueItems.length - 1, 0))
+  const currentQueueItem = queueItems[currentIndex]
+  const shelfId = currentQueueItem?.shelf || fallbackShelfId
   const { data: shelfData } = useShelfCellsQuery(shelfId)
   const resolveCellMutation = useResolveCellMutation()
 
@@ -92,7 +93,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [afterCameraOpen])
 
-  if (queueList.length === 0) {
+  if (queueItems.length === 0) {
     const tasks = openTasksData.tasks
     return (
       <section aria-label="Châm hàng và After-photo" className="flex flex-col gap-2.5 pb-4">
@@ -138,11 +139,11 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
     )
   }
 
-  const currentIndex = Math.min(Math.max(idx, 0), queueList.length - 1)
-  const currentPos = queueList[currentIndex] ?? queueList[0] ?? ""
+  const currentPos = currentQueueItem?.pos ?? ""
   const currentCell = shelfData.cells.find((c) => c.pos === currentPos)
-  const currentSku = currentCell?.sku ?? "—"
-  const currentFacing = facingSnapshot.facing[currentPos] ?? currentCell?.facing ?? "—"
+  const currentSku = currentQueueItem?.sku ?? currentCell?.sku ?? "—"
+  const currentFacing =
+    facingSnapshot.facing[currentPos] ?? currentQueueItem?.facing ?? currentCell?.facing ?? "—"
   const currentStatusMeta = STAFF_STATUS_META[currentCell?.status ?? "empty"]
 
   function triggerAnalyze(mode: DemoResultMode) {
@@ -167,7 +168,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
     }, 1200)
   }
 
-  const hasNextInQueue = currentIndex + 1 < queueList.length
+  const hasNextInQueue = currentIndex + 1 < queueItems.length
 
   return (
     <section aria-label="Châm hàng và After-photo" className="flex flex-col gap-3 pb-4">
@@ -175,9 +176,9 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
         <div className="flex items-center justify-between gap-2">
           <span className="text-[13.5px] font-medium text-white">{currentSku}</span>
           <div className="flex items-center gap-2">
-            {queueList.length > 1 ? (
+            {queueItems.length > 1 ? (
               <span className="text-[12px] text-[#94989B]">
-                Ô {currentIndex + 1}/{queueList.length}
+                Ô {currentIndex + 1}/{queueItems.length}
               </span>
             ) : null}
             <span
@@ -244,20 +245,24 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
                 type="button"
                 onClick={() => {
                   const nextIndex = currentIndex + 1
-                  const nextPos = queueList[nextIndex]
-                  const nextCell = shelfData.cells.find((c) => c.pos === nextPos)
+                  const nextItem = queueItems[nextIndex]
                   setResultMode(null)
                   void navigate({
                     to: "/staff/tasks",
-                    search: { shelf: shelfId, queue, back, idx: nextIndex },
+                    search: {
+                      shelf: nextItem?.shelf ?? shelfId,
+                      queue,
+                      back,
+                      idx: nextIndex,
+                    },
                   })
-                  if (nextPos) {
-                    toast.info(`Đã chuyển sang ô ${nextPos} · ${nextCell?.sku ?? ""}`)
+                  if (nextItem) {
+                    toast.info(`Đã chuyển sang ${nextItem.shelf} · ${nextItem.pos}`)
                   }
                 }}
                 className={staffButton({ size: "sm" })}
               >
-                Ô tiếp theo ({currentIndex + 2}/{queueList.length})
+                Ô tiếp theo ({currentIndex + 2}/{queueItems.length})
               </button>
             </div>
           </div>
@@ -266,7 +271,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
             <div className="flex items-center gap-2 text-[14px] font-medium text-white">
               <span className="text-[#4BBF73]">✓</span>
               <span>
-                {queueList.length > 1 ? `Đã xong cả ${queueList.length} ô` : "Đã hoàn thành"}
+                {queueItems.length > 1 ? `Đã xong cả ${queueItems.length} ô` : "Đã hoàn thành"}
               </span>
             </div>
             <div className="text-[12px] text-[#94989B]">Tất cả ô cần châm đã được xác nhận</div>

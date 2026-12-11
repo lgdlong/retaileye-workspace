@@ -8,6 +8,6 @@ export const Route = createFileRoute("/staff/capture")({
 })
 
 function StaffCaptureRouteComponent() {
-  const { shelf, mode, free } = Route.useSearch()
-  return <StaffCapturePage shelf={shelf} mode={mode} free={free} />
+  const { shelf, mode, free, taskId } = Route.useSearch()
+  return <StaffCapturePage shelf={shelf} mode={mode} free={free} taskId={taskId} />
 }

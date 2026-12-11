@@ -281,4 +281,50 @@ export const staffStore = {
   listBackroomRequests(): readonly StaffBackroomRequest[] {
     return state.backroomRequests.map((r) => ({ ...r }))
   },
+
+  getRefillRun(shiftId?: string): RefillRun {
+    const allShifts = [...STAFF_SHIFTS.today, ...STAFF_SHIFTS.week]
+    const targetShift = shiftId ? allShifts.find((s) => s.id === shiftId) : undefined
+    const shelfIds = targetShift
+      ? parseShelfIds(targetShift.shelves)
+      : Array.from(
+          new Set([
+            ...STAFF_SHIFTS.today.flatMap((s) => parseShelfIds(s.shelves)),
+            ...Object.keys(state.capturedShelves).filter((id) => state.capturedShelves[id]),
+          ]),
+        )
+
+    for (const id of shelfIds) {
+      if (state.capturedShelves[id]) {
+        ensureShelfCells(id)
+      }
+    }
+
+    return buildRefillRun({
+      cellsByShelf: state.cellsByShelf,
+      shelfIds,
+      capturedShelves: state.capturedShelves,
+      isCellResolved: (shelf, pos) => Boolean(state.resolvedKeys[`${shelf}::${pos}`]),
+    })
+  },
+
+  listSpotAudits() {
+    return spotAuditStore.listOpenForStore(STAFF_STORE.store)
+  },
+
+  getSpotAudit(taskId: string) {
+    return spotAuditStore.getById(taskId)
+  },
+
+  acceptSpotAudit(taskId: string) {
+    return spotAuditStore.acceptSpotAudit(taskId, STAFF_STORE.staff)
+  },
+
+  markSpotAuditShelfCaptured(taskId: string, shelfId: string) {
+    return spotAuditStore.markShelfCaptured(taskId, shelfId)
+  },
+
+  completeSpotAudit(taskId: string) {
+    return spotAuditStore.completeSpotAudit(taskId)
+  },
 }

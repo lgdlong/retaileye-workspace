@@ -44,9 +44,24 @@ export interface StaffService {
   getShelfCells: (shelfId: string) => Promise<StaffShelfCell[]>
   listAlerts: () => Promise<StaffAlert[]>
   listOpenTasks: () => Promise<StaffOpenTask[]>
+  getRefillRun: (shiftId?: string) => Promise<RefillRun>
   uploadShelfCapture: (input: CaptureUploadInput) => Promise<CaptureUploadResult>
   verifyRestockPhoto: (input: RestockVerifyInput) => Promise<RestockVerifyResult>
+  resolveCellWithAction: (input: {
+    shelf: string
+    pos: string
+    action: AlertResolutionStatus
+    reason?: string
+  }) => Promise<StaffShelfCell | null>
   submitBackroomRequest: (input: StaffBackroomRequest) => Promise<StaffBackroomRequest>
+  listSpotAudits: () => Promise<SpotAudit[]>
+  acceptSpotAudit: (
+    taskId: string,
+  ) => Promise<{ ok: true; task: SpotAudit } | { ok: false; reason: string }>
+  markSpotAuditShelfCaptured: (taskId: string, shelfId: string) => Promise<SpotAudit | null>
+  completeSpotAudit: (
+    taskId: string,
+  ) => Promise<{ ok: true; task: SpotAudit } | { ok: false; reason: string }>
 }
 
 function wait(ms: number): Promise<void> {
@@ -145,8 +160,42 @@ export const staffService: StaffService = {
     }
   },
 
+  async resolveCellWithAction(input) {
+    await wait(160)
+    const cell = staffStore.resolveCellWithAction(
+      input.shelf,
+      input.pos,
+      input.action,
+      input.reason,
+    )
+    if (input.action === "Đã châm" || input.action === "Máy đọc sai") {
+      staffStore.resolveAlertFor(input.shelf, input.pos)
+    }
+    return cell
+  },
+
   async submitBackroomRequest(input: StaffBackroomRequest) {
     await wait(250)
     return staffStore.submitBackroom(input)
+  },
+
+  async listSpotAudits() {
+    await wait(120)
+    return staffStore.listSpotAudits()
+  },
+
+  async acceptSpotAudit(taskId: string) {
+    await wait(160)
+    return staffStore.acceptSpotAudit(taskId)
+  },
+
+  async markSpotAuditShelfCaptured(taskId: string, shelfId: string) {
+    await wait(80)
+    return staffStore.markSpotAuditShelfCaptured(taskId, shelfId)
+  },
+
+  async completeSpotAudit(taskId: string) {
+    await wait(160)
+    return staffStore.completeSpotAudit(taskId)
   },
 }

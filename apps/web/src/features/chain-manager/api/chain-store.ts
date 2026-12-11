@@ -10,18 +10,19 @@ import type {
   SpotAudit,
   TopSku,
 } from "@retaileye/shared"
+import { alertResolutionsStore } from "@/mock-data/alert-resolutions"
 import {
   INITIAL_CROSS_CHECK_PHOTOS,
   INITIAL_CROSS_CHECK_SUMMARY,
   INITIAL_OSA_4_WEEKS,
   INITIAL_RANDOM_CONFIG,
   INITIAL_RECURRING_ZONES,
-  INITIAL_SPOT_AUDIT_HISTORY,
   INITIAL_STORES,
   INITIAL_TARGETS,
   INITIAL_TOP_SKUS,
   INITIAL_TOP_ZONE_HEAT,
 } from "@/mock-data/chain-manager/seed"
+import { resetSpotAuditStore, spotAuditStore } from "@/mock-data/spot-audit"
 import {
   compareUi,
   qualityUi,
@@ -38,7 +39,6 @@ interface ChainManagerState {
   topSkus: TopSku[]
   recurringZones: RecurringZone[]
   topZoneHeat: HeatCell[]
-  spotAuditHistory: SpotAudit[]
   randomConfig: RandomConfig
   crossCheckSummary: CrossCheckSummary
   crossCheckPhotos: CrossCheckPhoto[]
@@ -52,7 +52,6 @@ function cloneInitialState(): ChainManagerState {
     topSkus: structuredClone(INITIAL_TOP_SKUS),
     recurringZones: structuredClone(INITIAL_RECURRING_ZONES),
     topZoneHeat: structuredClone(INITIAL_TOP_ZONE_HEAT),
-    spotAuditHistory: structuredClone(INITIAL_SPOT_AUDIT_HISTORY),
     randomConfig: {
       ...INITIAL_RANDOM_CONFIG,
       peakWindows: [...INITIAL_RANDOM_CONFIG.peakWindows],
@@ -66,6 +65,7 @@ let state: ChainManagerState = cloneInitialState()
 
 export function resetChainStore(): void {
   state = cloneInitialState()
+  resetSpotAuditStore()
 }
 
 function pad2(n: number): string {
@@ -108,7 +108,7 @@ export const chainManagerStore = {
   getSpotAuditData() {
     return {
       stores: state.stores,
-      history: state.spotAuditHistory,
+      history: spotAuditStore.listHistory(),
       randomConfig: {
         ...state.randomConfig,
         peakWindows: [...state.randomConfig.peakWindows],
@@ -127,7 +127,7 @@ export const chainManagerStore = {
 
   getShellData() {
     return {
-      ui: shellUi(state.stores, state.targets, state.spotAuditHistory),
+      ui: shellUi(state.stores, state.targets, spotAuditStore.listHistory()),
     }
   },
 
@@ -153,29 +153,20 @@ export const chainManagerStore = {
   },
 
   sendSpotAudit(input: {
-    storeIds: string[]
-    shelf: string
+    storeId: string
+    shelves: string[]
     timeSlot: string
     deadline: string
-  }): SpotAudit[] {
-    const deadlineDisplay = formatDeadlineDisplay(input.deadline)
-    const created: SpotAudit[] = []
-    input.storeIds.forEach((storeId, idx) => {
-      const storeObj = state.stores.find((s) => s.id === storeId) ?? state.stores[0]
-      if (!storeObj) return
-      const item: SpotAudit = {
-        id: `sa-${Date.now()}-${idx}`,
-        store: storeObj.name,
-        shelf: input.shelf,
-        timeSlot: input.timeSlot,
-        deadline: deadlineDisplay,
-        status: "Mới gửi",
-        badge: "badge-info",
-      }
-      created.push(item)
+    note?: string
+  }): SpotAudit {
+    const storeObj = state.stores.find((s) => s.id === input.storeId) ?? state.stores[0]
+    return spotAuditStore.sendSpotAudit({
+      storeName: storeObj?.name ?? input.storeId,
+      shelves: input.shelves,
+      timeSlot: input.timeSlot,
+      deadline: input.deadline,
+      note: input.note,
     })
-    state.spotAuditHistory = [...created.reverse(), ...state.spotAuditHistory]
-    return created
   },
 
   addPeakWindow(windowValue: string): RandomConfig {

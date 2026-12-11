@@ -60,6 +60,41 @@ export function useSubmitBackroomMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
+    },
+  })
+}
+
+export function useAcceptSpotAuditMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (taskId: string) => staffService.acceptSpotAudit(taskId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.spotAudits() })
+    },
+  })
+}
+
+export function useMarkSpotAuditShelfMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: { taskId: string; shelfId: string }) =>
+      staffService.markSpotAuditShelfCaptured(input.taskId, input.shelfId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.spotAudits() })
+    },
+  })
+}
+
+export function useCompleteSpotAuditMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (taskId: string) => staffService.completeSpotAudit(taskId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.spotAudits() })
     },
   })
 }

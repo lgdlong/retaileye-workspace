@@ -5,7 +5,8 @@ import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useMobileLogout } from "@/features/auth"
-import { useStaffShifts, useStaffStoreInfo } from "../api/use-staff-queries"
+import { useAcceptSpotAuditMutation } from "../api/use-staff-mutations"
+import { useStaffShifts, useStaffSpotAudits, useStaffStoreInfo } from "../api/use-staff-queries"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
 import { shiftShelfIds } from "../lib/shift-shelves"
 import { StaffSheet } from "./staff-sheet"
@@ -31,6 +32,14 @@ export function ShiftsScreen() {
 
   const shiftsQuery = useStaffShifts()
   const storeQuery = useStaffStoreInfo()
+  const spotAuditsQuery = useStaffSpotAudits()
+  const acceptMutation = useAcceptSpotAuditMutation()
+  const [spotError, setSpotError] = useState<string | null>(null)
+
+  const currentStaff = storeQuery.data?.staff ?? ""
+  const visibleSpotAudits = (spotAuditsQuery.data ?? []).filter(
+    (t) => t.status === "Mở" || t.status === "Đã nhận",
+  )
 
   const closeSheets = useCallback(() => {
     setAccountSheetOpen(false)
@@ -154,10 +163,114 @@ export function ShiftsScreen() {
 
                 <Text style={styles.cardShelves}>{shift.shelves}</Text>
                 <Text style={styles.cardProgress}>{shift.progress}</Text>
+                {shift.status === "Đang làm" ? (
+                  <Pressable
+                    style={styles.refillBtn}
+                    onPress={(e) => {
+                      e.stopPropagation()
+                      router.push({
+                        pathname: "/(app)/refill-run",
+                        params: { shiftId: shift.id },
+                      })
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Lượt châm của ca ${shift.id}`}
+                  >
+                    <Text style={styles.refillBtnText}>Lượt châm của ca</Text>
+                  </Pressable>
+                ) : null}
               </Pressable>
             )
           })
         )}
+
+        {visibleSpotAudits.length > 0 ? (
+          <View style={styles.spotSection}>
+            <Text style={styles.spotSectionTitle}>Nhiệm vụ đột xuất</Text>
+            {spotError ? <Text style={styles.spotErrorText}>{spotError}</Text> : null}
+            {visibleSpotAudits.map((task) => {
+              const shelfLabel =
+                task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
+              const isOpen = task.status === "Mở"
+              const isMine = task.assignee === currentStaff
+              const firstShelfId = (task.shelves?.[0] ?? task.shelf).split(" ")[0]
+              return (
+                <View key={task.id} style={styles.spotCard}>
+                  <View style={styles.cardHeader}>
+                    <Text style={[styles.cardTitle, { flex: 1 }]}>{shelfLabel}</Text>
+                    <View
+                      style={[
+                        styles.pill,
+                        {
+                          backgroundColor: isOpen
+                            ? "rgba(63, 128, 234, 0.18)"
+                            : "rgba(204, 139, 55, 0.18)",
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.pillText, { color: isOpen ? "#3F80EA" : "#CC8B37" }]}>
+                        {task.status}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.cardProgress}>
+                    Khung {task.timeSlot} · Hạn {task.deadline}
+                  </Text>
+                  {isOpen ? (
+                    <Pressable
+                      style={styles.spotAcceptBtn}
+                      disabled={acceptMutation.isPending}
+                      onPress={() => {
+                        setSpotError(null)
+                        acceptMutation.mutate(task.id, {
+                          onSuccess: (res) => {
+                            if (!res.ok) {
+                              setSpotError(res.reason)
+                              return
+                            }
+                            router.push({
+                              pathname: "/(app)/capture",
+                              params: {
+                                taskId: task.id,
+                                ...(firstShelfId ? { shelfId: firstShelfId } : {}),
+                              },
+                            })
+                          },
+                        })
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Nhận nhiệm vụ ${task.id}`}
+                    >
+                      <Text style={styles.spotAcceptBtnText}>Nhận</Text>
+                    </Pressable>
+                  ) : (
+                    <View style={styles.spotFooter}>
+                      <Text style={styles.cardProgress}>Người nhận: {task.assignee ?? "—"}</Text>
+                      {isMine ? (
+                        <Pressable
+                          style={styles.spotAcceptBtn}
+                          onPress={() => {
+                            router.push({
+                              pathname: "/(app)/capture",
+                              params: {
+                                taskId: task.id,
+                                ...(firstShelfId ? { shelfId: firstShelfId } : {}),
+                              },
+                            })
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Chụp kiểm tra ${task.id}`}
+                        >
+                          <Text style={styles.spotAcceptBtnText}>Chụp kiểm tra</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  )}
+                </View>
+              )
+            })}
+          </View>
+        ) : null}
       </ScrollView>
 
       <Pressable
@@ -351,6 +464,58 @@ const styles = StyleSheet.create({
     color: "#7F838E",
     fontSize: 12.5,
     fontWeight: "400",
+  },
+  refillBtn: {
+    marginTop: 6,
+    minHeight: 38,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#3F80EA",
+    backgroundColor: "rgba(63, 128, 234, 0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  spotSection: {
+    marginTop: 14,
+    gap: 10,
+  },
+  spotSectionTitle: {
+    color: "#A9ACB3",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  spotErrorText: {
+    color: "#D9534F",
+    fontSize: 12,
+  },
+  spotCard: {
+    backgroundColor: "#293042",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "rgba(63, 128, 234, 0.45)",
+    padding: 14,
+    gap: 8,
+  },
+  spotFooter: {
+    gap: 8,
+  },
+  spotAcceptBtn: {
+    marginTop: 4,
+    minHeight: 40,
+    borderRadius: 8,
+    backgroundColor: "#3F80EA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  spotAcceptBtnText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  refillBtnText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "500",
   },
   fab: {
     position: "absolute",

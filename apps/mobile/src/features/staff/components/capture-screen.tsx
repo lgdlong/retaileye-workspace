@@ -2,7 +2,7 @@ import { type BarcodeScanningResult, CameraView, useCameraPermissions } from "ex
 import * as Haptics from "expo-haptics"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { Check, Flashlight, Keyboard as KeyboardIcon, RotateCcw, X } from "lucide-react-native"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Linking,
@@ -14,28 +14,54 @@ import {
   View,
 } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useUploadShelfCaptureMutation } from "../api/use-staff-mutations"
-import { useStaffShelves, useStaffShifts } from "../api/use-staff-queries"
+import {
+  useMarkSpotAuditShelfMutation,
+  useUploadShelfCaptureMutation,
+} from "../api/use-staff-mutations"
+import { useStaffShelves, useStaffShifts, useStaffSpotAudits } from "../api/use-staff-queries"
 import { useActiveCamera } from "../hooks/use-active-camera"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
 import { deleteRetryPhoto, persistRetryPhoto, preparePhotoForCV } from "../lib/image-pipeline"
 import { shiftShelfIds } from "../lib/shift-shelves"
 import { StaffSheet } from "./staff-sheet"
 
+function formatMobileCountdown(
+  deadlineIso: string | null | undefined,
+  nowMs: number,
+): string | null {
+  if (!deadlineIso) return null
+  const target = new Date(deadlineIso).getTime()
+  if (Number.isNaN(target)) return null
+  const diffSec = Math.max(0, Math.floor((target - nowMs) / 1000))
+  if (diffSec === 0) return "Đã hết hạn"
+  const hrs = Math.floor(diffSec / 3600)
+  const mins = Math.floor((diffSec % 3600) / 60)
+  const secs = diffSec % 60
+  if (hrs > 0) return `${hrs}g${String(mins).padStart(2, "0")}p`
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
+}
+
 export function CaptureScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const params = useLocalSearchParams<{ shiftId?: string; shelfId?: string }>()
+  const params = useLocalSearchParams<{ shiftId?: string; shelfId?: string; taskId?: string }>()
   const isCameraActive = useActiveCamera()
   const [permission, requestPermission] = useCameraPermissions()
   const cameraRef = useRef<CameraView>(null)
 
   const shelvesQuery = useStaffShelves()
+  const spotAuditsQuery = useStaffSpotAudits()
   const uploadMutation = useUploadShelfCaptureMutation()
+  const markTaskShelfMutation = useMarkSpotAuditShelfMutation()
+
+  const activeTask = params.taskId
+    ? spotAuditsQuery.data?.find((t) => t.id === params.taskId)
+    : undefined
 
   const [prevParamShelfId, setPrevParamShelfId] = useState<string | undefined>(params.shelfId)
   const [selectedShelfId, setSelectedShelfId] = useState<string>(params.shelfId ?? "")
   const [qrMatched, setQrMatched] = useState(false)
+  const [qrBlockedMessage, setQrBlockedMessage] = useState<string | null>(null)
   const [torch, setTorch] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const [manualQuery, setManualQuery] = useState("")
@@ -43,6 +69,13 @@ export function CaptureScreen() {
   const [chipHint, setChipHint] = useState(false)
   const [retryPhotoUri, setRetryPhotoUri] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!activeTask?.deadlineIso) return
+    const timer = setInterval(() => setNowMs(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [activeTask?.deadlineIso])
 
   if (params.shelfId !== prevParamShelfId) {
     setPrevParamShelfId(params.shelfId)
@@ -66,9 +99,13 @@ export function CaptureScreen() {
       )
     : undefined
   const allowedShelfIds = shift ? shiftShelfIds(shift.shelves) : []
-  const shelves = (shelvesQuery.data ?? []).filter(
-    (s) => allowedShelfIds.length === 0 || allowedShelfIds.includes(s.id),
-  )
+  const taskShelves = activeTask?.shelves ?? []
+  const shelves = (shelvesQuery.data ?? []).filter((s) => {
+    if (activeTask && taskShelves.length > 0) {
+      return taskShelves.some((ts) => ts === s.id || ts === s.label || ts.startsWith(`${s.id} `))
+    }
+    return allowedShelfIds.length === 0 || allowedShelfIds.includes(s.id)
+  })
   const selectedShelf = shelves.find((s) => s.id === selectedShelfId)
 
   function handleBarcodeScanned(result: BarcodeScanningResult) {
@@ -77,7 +114,14 @@ export function CaptureScreen() {
     const matched = shelves.find(
       (s) => s.id.toLowerCase() === raw.toLowerCase() || raw.includes(s.id),
     )
-    if (matched && matched.id !== selectedShelfId) {
+    if (!matched) {
+      if (activeTask) {
+        setQrBlockedMessage("Kệ không thuộc nhiệm vụ đột xuất")
+      }
+      return
+    }
+    setQrBlockedMessage(null)
+    if (matched.id !== selectedShelfId) {
       setSelectedShelfId(matched.id)
       setQrMatched(true)
       setChipHint(false)
@@ -93,6 +137,9 @@ export function CaptureScreen() {
         photoUri: uri,
         shiftId: params.shiftId,
       })
+      if (activeTask) {
+        await markTaskShelfMutation.mutateAsync({ taskId: activeTask.id, shelfId })
+      }
       await deleteRetryPhoto(retryPhotoUri)
       setRetryPhotoUri(null)
       setQrMatched(false)
@@ -101,6 +148,7 @@ export function CaptureScreen() {
         params: {
           captureId: result.captureId,
           ...(params.shiftId ? { shiftId: params.shiftId } : {}),
+          ...(activeTask ? { taskId: activeTask.id } : {}),
         },
       })
     } catch {
@@ -222,6 +270,43 @@ export function CaptureScreen() {
       </View>
 
       <View style={styles.frameGuide} pointerEvents="none">
+        {activeTask ? (
+          <View
+            style={{
+              position: "absolute",
+              top: 12,
+              alignSelf: "center",
+              backgroundColor: "rgba(32, 38, 52, 0.88)",
+              borderColor: "#3F80EA",
+              borderWidth: 1,
+              borderRadius: 999,
+              paddingHorizontal: 12,
+              paddingVertical: 5,
+            }}
+          >
+            <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "500" }}>
+              Đột xuất {activeTask.capturedShelves?.length ?? 0}/{activeTask.shelves?.length ?? 0}{" "}
+              kệ · {formatMobileCountdown(activeTask.deadlineIso, nowMs) ?? activeTask.deadline}
+            </Text>
+          </View>
+        ) : null}
+        {qrBlockedMessage ? (
+          <View
+            style={{
+              position: "absolute",
+              bottom: 12,
+              alignSelf: "center",
+              backgroundColor: "rgba(217, 83, 79, 0.92)",
+              borderRadius: 8,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+            }}
+          >
+            <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "500" }}>
+              {qrBlockedMessage}
+            </Text>
+          </View>
+        ) : null}
         <View style={[styles.corner, styles.tl]} />
         <View style={[styles.corner, styles.tr]} />
         <View style={[styles.corner, styles.bl]} />

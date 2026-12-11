@@ -12,8 +12,16 @@ import {
 } from "@/components/ui/bottom-sheet"
 import { cn } from "@/lib/utils"
 import { STAFF_UI } from "@/mock-data/staff/ui"
-import { useCaptureShelfMutation } from "../api/use-staff-mutations"
-import { useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
+import {
+  useCaptureShelfMutation,
+  useCompleteSpotAuditMutation,
+  useMarkSpotAuditShelfMutation,
+} from "../api/use-staff-mutations"
+import {
+  useShelfCellsQuery,
+  useSpotAuditsQuery,
+  useStaffShellQuery,
+} from "../api/use-staff-queries"
 import { useCamera } from "../hooks/use-camera"
 import { CameraPreview } from "./camera-preview"
 import { staffButton } from "./staff-button"
@@ -22,6 +30,26 @@ export interface StaffCapturePageProps {
   shelf?: string
   mode?: "qr" | "camera"
   free?: boolean
+  taskId?: string
+}
+
+function matchesTaskShelf(shelfItem: StaffShelf, taskShelves: readonly string[]): boolean {
+  return taskShelves.some(
+    (ts) => ts === shelfItem.id || ts === shelfItem.label || ts.startsWith(`${shelfItem.id} `),
+  )
+}
+
+function formatCountdown(deadlineIso: string | null | undefined, nowMs: number): string | null {
+  if (!deadlineIso) return null
+  const target = new Date(deadlineIso).getTime()
+  if (Number.isNaN(target)) return null
+  const diffSec = Math.max(0, Math.floor((target - nowMs) / 1000))
+  if (diffSec === 0) return "Đã hết hạn"
+  const hrs = Math.floor(diffSec / 3600)
+  const mins = Math.floor((diffSec % 3600) / 60)
+  const secs = diffSec % 60
+  if (hrs > 0) return `${hrs}g ${String(mins).padStart(2, "0")}p`
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
 }
 
 const QR_BLOCKS: ReadonlyArray<readonly [number, number, number, number, string?]> = [
@@ -165,10 +193,16 @@ function resolveShelf(shelves: readonly StaffShelf[], shelfId?: string): StaffSh
   return { id: targetId, label: targetId, floor: "Tầng 2", counter: "Kệ 2/3 trong ca" }
 }
 
-export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePageProps) {
+export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCapturePageProps) {
   const navigate = useNavigate()
   const { data: shellData } = useStaffShellQuery()
-  const shelves = shellData.shelves
+  const { data: spotAudits } = useSpotAuditsQuery()
+  const activeTask = taskId ? spotAudits.find((t) => t.id === taskId) : undefined
+  const taskFilteredShelves =
+    activeTask && activeTask.shelves && activeTask.shelves.length > 0
+      ? shellData.shelves.filter((s) => matchesTaskShelf(s, activeTask.shelves ?? []))
+      : shellData.shelves
+  const shelves = taskFilteredShelves.length > 0 ? taskFilteredShelves : shellData.shelves
 
   const [step, setStep] = useState<"qr" | "camera">(mode === "camera" ? "camera" : "qr")
   const [selectedShelf, setSelectedShelf] = useState<StaffShelf>(() => resolveShelf(shelves, shelf))
@@ -178,6 +212,16 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
   const [manualInput, setManualInput] = useState(selectedShelf.id)
   const [pickOtherOpen, setPickOtherOpen] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!activeTask?.deadlineIso) return
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [activeTask?.deadlineIso])
+
+  const markTaskShelf = useMarkSpotAuditShelfMutation()
+  const completeSpotAudit = useCompleteSpotAuditMutation()
 
   useEffect(() => {
     if (shelf) {
@@ -202,7 +246,19 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
 
   function handleConfirmManual() {
     const val = manualInput.trim() || selectedShelf.id
-    setSelectedShelf(resolveShelf(shelves, val))
+    if (activeTask) {
+      const matched = shelves.find(
+        (s) =>
+          s.id.toLowerCase() === val.toLowerCase() || s.label.toLowerCase() === val.toLowerCase(),
+      )
+      if (!matched) {
+        toast.error("Kệ này không thuộc nhiệm vụ đột xuất đang thực hiện.")
+        return
+      }
+      setSelectedShelf(matched)
+    } else {
+      setSelectedShelf(resolveShelf(shelves, val))
+    }
     setShelfPicked(true)
     setManualOpen(false)
     setStep("camera")
@@ -217,10 +273,16 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
         { shelf: selectedShelf.id, photoDataUrl },
         {
           onSettled: () => {
+            if (activeTask) {
+              markTaskShelf.mutate({ taskId: activeTask.id, shelfId: selectedShelf.id })
+            }
             setAnalyzing(false)
             void navigate({
               to: "/staff/analysis",
-              search: { shelf: selectedShelf.id },
+              search: {
+                shelf: selectedShelf.id,
+                taskId: activeTask?.id,
+              },
             })
           },
         },
@@ -228,8 +290,50 @@ export function StaffCapturePage({ shelf, mode, free = false }: StaffCapturePage
     }, 700)
   }
 
+  const countdown = activeTask ? formatCountdown(activeTask.deadlineIso, nowMs) : null
+  const taskTotalShelves = activeTask?.shelves?.length ?? 0
+  const taskCapturedCount = activeTask?.capturedShelves?.length ?? 0
+  const allTaskShelvesCaptured =
+    Boolean(activeTask) && taskTotalShelves > 0 && taskCapturedCount >= taskTotalShelves
+
   return (
     <section aria-label="Quét QR và Chụp" className="flex flex-col gap-3 pb-4">
+      {activeTask ? (
+        <div className="rounded-[6px] border border-primary/40 bg-card px-3.5 py-2.5 text-[12px]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-white">
+              Nhiệm vụ đột xuất ({taskCapturedCount}/{taskTotalShelves} kệ)
+            </span>
+            <span className="font-medium text-[#CC8B37]">
+              {countdown ? `Còn ${countdown}` : `Hạn ${activeTask.deadline}`}
+            </span>
+          </div>
+          <div className="mt-1 text-[#94989B]">
+            Kệ cần chụp: {(activeTask.shelves ?? [activeTask.shelf]).join(", ")}
+          </div>
+          {allTaskShelvesCaptured && activeTask.status !== "Hoàn tất" ? (
+            <button
+              type="button"
+              disabled={completeSpotAudit.isPending}
+              onClick={() => {
+                completeSpotAudit.mutate(activeTask.id, {
+                  onSuccess: (res) => {
+                    if (!res.ok) {
+                      toast.error(res.reason)
+                      return
+                    }
+                    toast.success("Đã hoàn tất nhiệm vụ đột xuất")
+                    void navigate({ to: "/staff/shifts" })
+                  },
+                })
+              }}
+              className={staffButton({ size: "sm", className: "mt-2 w-full" })}
+            >
+              Hoàn tất nhiệm vụ
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {step === "qr" ? (
         <div className="flex flex-col gap-3">
           <div className="relative flex h-[310px] w-full items-center justify-center overflow-hidden rounded-[8px] bg-[#0E1118]">

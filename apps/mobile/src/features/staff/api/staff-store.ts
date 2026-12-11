@@ -23,27 +23,41 @@ import {
   STAFF_PLANOGRAM_VARIANTS,
   STAFF_SHELVES,
   STAFF_SHIFTS,
+  STAFF_SPOT_AUDITS,
   STAFF_STORE,
 } from "./staff-seed"
 
 interface StaffState {
   cellsByShelf: Record<string, StaffShelfCell[]>
   capturedShelves: Record<string, boolean>
+  resolvedKeys: Record<string, boolean>
+  resolutions: Record<
+    string,
+    { status: AlertResolutionStatus; by: string; at: string; reason: string | null }
+  >
   alerts: StaffAlert[]
   backroomRequests: StaffBackroomRequest[]
   captures: StaffCapture[]
+  spotAudits: SpotAudit[]
 }
 
 function createInitialState(): StaffState {
   return {
     cellsByShelf: {},
     capturedShelves: {},
+    resolvedKeys: {},
+    resolutions: {},
     alerts: STAFF_ALERTS.map((a) => ({
       ...a,
       history: a.history.map((h) => ({ ...h })),
     })),
     backroomRequests: [],
     captures: [],
+    spotAudits: STAFF_SPOT_AUDITS.map((t) => ({
+      ...t,
+      shelves: t.shelves ? [...t.shelves] : [],
+      capturedShelves: t.capturedShelves ? [...t.capturedShelves] : [],
+    })),
   }
 }
 
@@ -268,5 +282,79 @@ export const staffStore = {
     const entry: StaffBackroomRequest = { ...input }
     state.backroomRequests.push(entry)
     return { ...entry }
+  },
+
+  getRefillRun(shiftId?: string): RefillRun {
+    const allShifts = [...STAFF_SHIFTS.today, ...STAFF_SHIFTS.week]
+    const targetShift = shiftId ? allShifts.find((s) => s.id === shiftId) : undefined
+    const shelfIds = targetShift
+      ? parseShelfIds(targetShift.shelves)
+      : Array.from(
+          new Set([
+            ...STAFF_SHIFTS.today.flatMap((s) => parseShelfIds(s.shelves)),
+            ...Object.keys(state.capturedShelves).filter((id) => state.capturedShelves[id]),
+          ]),
+        )
+
+    for (const id of shelfIds) {
+      if (state.capturedShelves[id]) {
+        ensureShelfCells(id)
+      }
+    }
+
+    return buildRefillRun({
+      cellsByShelf: state.cellsByShelf,
+      shelfIds,
+      capturedShelves: state.capturedShelves,
+      isCellResolved: (shelf, pos) => Boolean(state.resolvedKeys[`${shelf}::${pos}`]),
+    })
+  },
+
+  listSpotAudits(): SpotAudit[] {
+    state.spotAudits = state.spotAudits.map((task) => deriveExpiry(task, new Date()))
+    return state.spotAudits.map((t) => ({
+      ...t,
+      shelves: t.shelves ? [...t.shelves] : [],
+      capturedShelves: t.capturedShelves ? [...t.capturedShelves] : [],
+    }))
+  },
+
+  acceptSpotAudit(taskId: string): { ok: true; task: SpotAudit } | { ok: false; reason: string } {
+    const idx = state.spotAudits.findIndex((t) => t.id === taskId)
+    if (idx < 0) return { ok: false, reason: "Không tìm thấy nhiệm vụ" }
+    const current = deriveExpiry(state.spotAudits[idx], new Date())
+    const now = new Date()
+    const res = acceptTask(current, STAFF_STORE.staff, now)
+    if (!res.ok) {
+      state.spotAudits[idx] = current
+      return res
+    }
+    state.spotAudits[idx] = res.task
+    return res
+  },
+
+  markSpotAuditShelfCaptured(taskId: string, shelfId: string): SpotAudit | null {
+    const idx = state.spotAudits.findIndex((t) => t.id === taskId)
+    if (idx < 0) return null
+    const current = state.spotAudits[idx]
+    const targetShelves =
+      current.shelves && current.shelves.length > 0 ? current.shelves : [current.shelf]
+    const matched =
+      targetShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `)) ?? shelfId
+    const prevCaptured = current.capturedShelves ?? []
+    const nextCaptured = prevCaptured.includes(matched) ? prevCaptured : [...prevCaptured, matched]
+    const updated: SpotAudit = { ...current, capturedShelves: nextCaptured }
+    state.spotAudits[idx] = updated
+    return { ...updated }
+  },
+
+  completeSpotAudit(taskId: string): { ok: true; task: SpotAudit } | { ok: false; reason: string } {
+    const idx = state.spotAudits.findIndex((t) => t.id === taskId)
+    if (idx < 0) return { ok: false, reason: "Không tìm thấy nhiệm vụ" }
+    const now = new Date()
+    const res = completeTask(state.spotAudits[idx], now)
+    if (!res.ok) return res
+    state.spotAudits[idx] = res.task
+    return res
   },
 }

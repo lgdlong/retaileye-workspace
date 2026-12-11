@@ -86,8 +86,10 @@ export function StoreDetailPage() {
   const handleStoreChange = (nextStoreId: string) => {
     void navigate({
       to: "/chain/store-detail",
-      search: (prev: ChainSearchParams) => ({
-        ...prev,
+      search: (prev) => ({
+        q: prev.q,
+        scope: prev.scope,
+        tab: prev.tab,
         store: nextStoreId,
       }),
       replace: true,

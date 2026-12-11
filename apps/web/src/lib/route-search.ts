@@ -10,10 +10,12 @@ export const staffCaptureSearchSchema = z.object({
   shelf: z.string().optional().catch(undefined),
   mode: z.enum(["qr", "camera"]).optional().catch(undefined),
   free: z.boolean().optional().catch(undefined),
+  taskId: z.string().optional().catch(undefined),
 })
 
 export const staffAnalysisSearchSchema = z.object({
   shelf: z.string().optional().catch(undefined),
+  taskId: z.string().optional().catch(undefined),
 })
 
 export const staffAlertsSearchSchema = z.object({

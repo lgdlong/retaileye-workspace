@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { SPOT_AUDIT_QUERY_KEY } from "@/mock-data/spot-audit"
 import { staffKeys } from "./keys"
 import { staffStore } from "./staff-store"
 

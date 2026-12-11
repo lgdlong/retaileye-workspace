@@ -69,15 +69,25 @@ export const HeatCellSchema = z.object({
   level: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
 })
 
-export const SpotAuditStatusSchema = z.enum(["Mới gửi", "Đã chụp", "Đang chờ"])
+export const SpotAuditStatusSchema = z.enum(["Mở", "Đã nhận", "Hoàn tất", "Quá hạn"])
+
+export const SpotAuditOverdueReasonSchema = z.enum(["none", "no_accept", "not_completed"])
 
 export const SpotAuditSchema = z.object({
   id: z.string(),
   store: z.string(),
   shelf: z.string(),
+  shelves: z.array(z.string()).default([]),
   timeSlot: z.string(),
   deadline: z.string(),
+  deadlineIso: z.string().nullable().optional(),
+  note: z.string().nullable().optional(),
   status: SpotAuditStatusSchema,
+  assignee: z.string().nullable().default(null),
+  acceptedAt: z.string().nullable().default(null),
+  completedAt: z.string().nullable().default(null),
+  overdueReason: SpotAuditOverdueReasonSchema.nullable().default(null),
+  capturedShelves: z.array(z.string()).default([]),
   badge: z.enum(["badge-success", "badge-info", "badge-warning", "badge-danger"]),
 })
 

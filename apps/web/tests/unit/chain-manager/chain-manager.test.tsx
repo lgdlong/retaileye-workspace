@@ -81,13 +81,13 @@ describe("chain-manager pages (deterministic)", () => {
     })
   })
 
-  it("blocks spot audit submit with 0 stores and adds 2 history rows when 2 stores are selected", async () => {
+  it("blocks spot audit submit with 0 shelves and adds 1 history row for selected store and shelves", async () => {
     const user = userEvent.setup()
     renderChainRoute("/chain/spot-audit")
 
     expect(await screen.findByText("9 lượt")).toBeInTheDocument()
 
-    // Uncheck the 2 default selected stores (Q1 & Thủ Đức)
+    // Uncheck the default selected shelf checkbox
     const checkboxes = screen.getAllByRole("checkbox")
     for (const cb of checkboxes) {
       if ((cb as HTMLInputElement).checked) {
@@ -96,20 +96,20 @@ describe("chain-manager pages (deterministic)", () => {
     }
 
     await user.click(screen.getByRole("button", { name: "Gửi kiểm tra đột xuất" }))
-    expect(await screen.findByText("Vui lòng chọn ít nhất 1 cửa hàng.")).toBeInTheDocument()
+    expect(await screen.findByText("Vui lòng chọn 1 cửa hàng và ít nhất 1 kệ.")).toBeInTheDocument()
     expect(screen.getByText("9 lượt")).toBeInTheDocument()
 
-    // Select 2 stores and submit
-    const [firstCb, , thirdCb] = checkboxes
-    expect(firstCb).toBeDefined()
-    expect(thirdCb).toBeDefined()
-    await user.click(firstCb!)
-    await user.click(thirdCb!)
+    // Select 2 shelves for the selected store and submit
+    const [firstShelfCb, secondShelfCb] = checkboxes
+    expect(firstShelfCb).toBeDefined()
+    expect(secondShelfCb).toBeDefined()
+    await user.click(firstShelfCb!)
+    await user.click(secondShelfCb!)
     await user.click(screen.getByRole("button", { name: "Gửi kiểm tra đột xuất" }))
 
     await waitFor(() => {
-      expect(screen.getByText("11 lượt")).toBeInTheDocument()
-      expect(screen.getAllByText("Mới gửi")).toHaveLength(2)
+      expect(screen.getByText("10 lượt")).toBeInTheDocument()
+      expect(screen.getAllByText("Mở").length).toBeGreaterThanOrEqual(2)
     })
   })
 
