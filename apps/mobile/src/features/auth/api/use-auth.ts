@@ -18,10 +18,32 @@ export function useMobileLoginMutation() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (payload: LoginRequest) => authApi.login(payload),
+    mutationFn: async (payload: LoginRequest) => {
+      if (!process.env.EXPO_PUBLIC_API_BASE_URL) {
+        return {
+          accessToken: `mock-staff-token-${Date.now()}`,
+          user: {
+            id: "staff-1",
+            email: payload.email,
+            name: "Nguyễn Văn A",
+            role: "STORE_STAFF",
+          },
+        }
+      }
+      return authApi.login(payload)
+    },
     onSuccess: (session) => {
       setMobileAccessToken(session.accessToken)
       queryClient.setQueryData(mobileAuthKeys.me(), session.user)
     },
   })
+}
+
+export function useMobileLogout() {
+  const queryClient = useQueryClient()
+
+  return () => {
+    setMobileAccessToken(null)
+    queryClient.clear()
+  }
 }

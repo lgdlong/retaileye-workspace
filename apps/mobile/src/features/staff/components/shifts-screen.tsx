@@ -1,0 +1,390 @@
+import type { StaffShift } from "@retaileye/shared"
+import { useRouter } from "expo-router"
+import { Camera, LogOut, User, Zap } from "lucide-react-native"
+import { useCallback, useState } from "react"
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useMobileLogout } from "@/features/auth"
+import { useStaffShifts, useStaffStoreInfo } from "../api/use-staff-queries"
+import { useFocusCleanup } from "../hooks/use-focus-cleanup"
+import { StaffSheet } from "./staff-sheet"
+
+type ShiftSegment = "today" | "week"
+
+function statusPillColors(status: StaffShift["status"]) {
+  if (status === "Đã xong") {
+    return { bg: "rgba(75, 191, 115, 0.16)", text: "#4BBF73" }
+  }
+  if (status === "Đang làm") {
+    return { bg: "rgba(204, 139, 55, 0.18)", text: "#CC8B37" }
+  }
+  return { bg: "rgba(127, 131, 142, 0.18)", text: "#A9ACB3" }
+}
+
+function firstShelfFromText(shelvesText: string): string | undefined {
+  const match = shelvesText.match(/\d+/)
+  return match ? `Kệ ${match[0]}` : undefined
+}
+
+export function ShiftsScreen() {
+  const router = useRouter()
+  const insets = useSafeAreaInsets()
+  const logout = useMobileLogout()
+  const [segment, setSegment] = useState<ShiftSegment>("today")
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false)
+
+  const shiftsQuery = useStaffShifts()
+  const storeQuery = useStaffStoreInfo()
+
+  const closeSheets = useCallback(() => {
+    setAccountSheetOpen(false)
+  }, [])
+  useFocusCleanup(closeSheets)
+
+  const list =
+    segment === "today" ? (shiftsQuery.data?.today ?? []) : (shiftsQuery.data?.week ?? [])
+
+  function openCapture(shift?: StaffShift) {
+    const shelfId = shift ? firstShelfFromText(shift.shelves) : undefined
+    router.push({
+      pathname: "/(app)/(tabs)/capture",
+      params: {
+        ...(shift ? { shiftId: shift.id } : {}),
+        ...(shelfId ? { shelfId } : {}),
+      },
+    })
+  }
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.appBar}>
+        <Text style={styles.appBarTitle}>Ca kiểm tra</Text>
+        <Pressable
+          style={styles.avatarBtn}
+          onPress={() => setAccountSheetOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Tài khoản nhân viên"
+          hitSlop={8}
+        >
+          <User size={20} color="#FFFFFF" strokeWidth={2} />
+        </Pressable>
+      </View>
+
+      <View style={styles.segmentWrap}>
+        <Pressable
+          style={[styles.segmentBtn, segment === "today" && styles.segmentBtnActive]}
+          onPress={() => setSegment("today")}
+          accessibilityRole="button"
+          accessibilityLabel="Hôm nay"
+        >
+          <Text style={[styles.segmentText, segment === "today" && styles.segmentTextActive]}>
+            Hôm nay
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.segmentBtn, segment === "week" && styles.segmentBtnActive]}
+          onPress={() => setSegment("week")}
+          accessibilityRole="button"
+          accessibilityLabel="Tuần này"
+        >
+          <Text style={[styles.segmentText, segment === "week" && styles.segmentTextActive]}>
+            Tuần này
+          </Text>
+        </Pressable>
+      </View>
+
+      {shiftsQuery.isError ? (
+        <Pressable
+          style={styles.errorBanner}
+          onPress={() => void shiftsQuery.refetch()}
+          accessibilityRole="button"
+          accessibilityLabel="Thử tải lại danh sách ca"
+        >
+          <Text style={styles.errorBannerText}>Không tải được ca · Chạm để thử lại</Text>
+        </Pressable>
+      ) : null}
+
+      <ScrollView
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={shiftsQuery.isRefetching}
+            onRefresh={() => void shiftsQuery.refetch()}
+            tintColor="#3F80EA"
+          />
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        {shiftsQuery.isLoading ? (
+          <View style={styles.skeletonGroup}>
+            {[1, 2, 3].map((idx) => (
+              <View key={idx} style={styles.skeletonCard} />
+            ))}
+          </View>
+        ) : list.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyTitle}>Hôm nay chưa có ca nào được giao</Text>
+            <Pressable
+              style={styles.emptyCta}
+              onPress={() => openCapture()}
+              accessibilityRole="button"
+              accessibilityLabel="Chụp tự do"
+            >
+              <Text style={styles.emptyCtaText}>Chụp tự do</Text>
+            </Pressable>
+          </View>
+        ) : (
+          list.map((shift) => {
+            const pill = statusPillColors(shift.status)
+            return (
+              <Pressable
+                key={shift.id}
+                style={[styles.card, shift.urgent && styles.cardUrgent]}
+                onPress={() => openCapture(shift)}
+                accessibilityRole="button"
+                accessibilityLabel={`${shift.title ?? shift.titlePrefix ?? "Ca"} ${shift.shelves}`}
+              >
+                <View style={styles.cardHeader}>
+                  <View style={styles.titleRow}>
+                    {shift.urgent ? <Zap size={16} color="#CC8B37" strokeWidth={2} /> : null}
+                    <Text style={styles.cardTitle}>
+                      {shift.title ?? `${shift.titlePrefix ?? ""}${shift.countdown ?? ""}`}
+                    </Text>
+                  </View>
+                  <View style={[styles.pill, { backgroundColor: pill.bg }]}>
+                    <Text style={[styles.pillText, { color: pill.text }]}>{shift.status}</Text>
+                  </View>
+                </View>
+
+                <Text style={styles.cardShelves}>{shift.shelves}</Text>
+                <Text style={styles.cardProgress}>{shift.progress}</Text>
+              </Pressable>
+            )
+          })
+        )}
+      </ScrollView>
+
+      <Pressable
+        style={styles.fab}
+        onPress={() => openCapture()}
+        accessibilityRole="button"
+        accessibilityLabel="Chụp kệ nhanh"
+      >
+        <Camera size={24} color="#FFFFFF" strokeWidth={2} />
+      </Pressable>
+
+      <StaffSheet
+        visible={accountSheetOpen}
+        title={storeQuery.data?.staff ?? "Nhân viên"}
+        onClose={() => setAccountSheetOpen(false)}
+      >
+        <Text style={styles.storeMeta}>
+          {storeQuery.data
+            ? `${storeQuery.data.store} · Planogram ${storeQuery.data.planogram}`
+            : "Store Staff"}
+        </Text>
+        <Pressable
+          style={styles.logoutBtn}
+          onPress={() => {
+            setAccountSheetOpen(false)
+            logout()
+            router.replace("/(auth)/login")
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Đăng xuất"
+        >
+          <LogOut size={18} color="#D9534F" strokeWidth={2} />
+          <Text style={styles.logoutText}>Đăng xuất</Text>
+        </Pressable>
+      </StaffSheet>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#202634",
+  },
+  appBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  appBarTitle: {
+    color: "#FFFFFF",
+    fontSize: 22,
+    fontWeight: "500",
+  },
+  avatarBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#293042",
+    borderWidth: 1,
+    borderColor: "#545968",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  segmentWrap: {
+    flexDirection: "row",
+    marginHorizontal: 16,
+    marginBottom: 12,
+    backgroundColor: "#293042",
+    borderRadius: 10,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: "#545968",
+  },
+  segmentBtn: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  segmentBtnActive: {
+    backgroundColor: "#3F80EA",
+  },
+  segmentText: {
+    color: "#A9ACB3",
+    fontSize: 13.5,
+    fontWeight: "500",
+  },
+  segmentTextActive: {
+    color: "#FFFFFF",
+  },
+  errorBanner: {
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: "rgba(217, 83, 79, 0.2)",
+    borderWidth: 1,
+    borderColor: "#D9534F",
+  },
+  errorBannerText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 96,
+    gap: 10,
+  },
+  skeletonGroup: {
+    gap: 10,
+  },
+  skeletonCard: {
+    height: 98,
+    borderRadius: 12,
+    backgroundColor: "#293042",
+    opacity: 0.6,
+  },
+  emptyBox: {
+    marginTop: 40,
+    alignItems: "center",
+    gap: 14,
+  },
+  emptyTitle: {
+    color: "#A9ACB3",
+    fontSize: 14,
+  },
+  emptyCta: {
+    minHeight: 44,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    backgroundColor: "#3F80EA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyCtaText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  card: {
+    backgroundColor: "#293042",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#545968",
+    padding: 14,
+    gap: 6,
+  },
+  cardUrgent: {
+    borderColor: "#3F80EA",
+    borderWidth: 1.5,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+  cardTitle: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "500",
+    flexShrink: 1,
+  },
+  pill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  pillText: {
+    fontSize: 11.5,
+    fontWeight: "500",
+  },
+  cardShelves: {
+    color: "#A9ACB3",
+    fontSize: 13.2,
+    fontWeight: "400",
+  },
+  cardProgress: {
+    color: "#7F838E",
+    fontSize: 12.5,
+    fontWeight: "400",
+  },
+  fab: {
+    position: "absolute",
+    right: 18,
+    bottom: 18,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#3F80EA",
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+  },
+  storeMeta: {
+    color: "#A9ACB3",
+    fontSize: 13.5,
+  },
+  logoutBtn: {
+    minHeight: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#D9534F",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  logoutText: {
+    color: "#D9534F",
+    fontSize: 14,
+    fontWeight: "500",
+  },
+})

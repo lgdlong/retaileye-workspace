@@ -1,2 +1,7 @@
-export { mobileAuthKeys, mobileMeQueryOptions, useMobileLoginMutation } from "./api/use-auth"
+export {
+  mobileAuthKeys,
+  mobileMeQueryOptions,
+  useMobileLoginMutation,
+  useMobileLogout,
+} from "./api/use-auth"
 export { MobileLoginForm } from "./components/login-form"

@@ -1,0 +1,44 @@
+import type { StaffBackroomRequest } from "@retaileye/shared"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { staffKeys } from "./keys"
+import { type CaptureUploadInput, type RestockVerifyInput, staffService } from "./staff-service"
+
+export function useUploadShelfCaptureMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: CaptureUploadInput) => staffService.uploadShelfCapture(input),
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.shifts() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.capturedShelves() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(result.shelfId) })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+    },
+  })
+}
+
+export function useVerifyRestockPhotoMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: RestockVerifyInput) => staffService.verifyRestockPhoto(input),
+    onSuccess: (_result, variables) => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.shifts() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+    },
+  })
+}
+
+export function useSubmitBackroomMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: StaffBackroomRequest) => staffService.submitBackroomRequest(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+    },
+  })
+}
