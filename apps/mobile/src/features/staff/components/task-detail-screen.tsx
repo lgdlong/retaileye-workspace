@@ -54,8 +54,11 @@ export function TaskDetailScreen() {
 
   function openRefillList() {
     if (!alert) return
-    staffStore.addToRefillRun(alert.shelf, alert.pos)
-    router.push("/(app)/refill-run")
+    const shiftId = staffStore.activeShiftId(alert.shelf)
+    router.push({
+      pathname: "/(app)/refill-run",
+      params: shiftId ? { shiftId } : {},
+    })
   }
 
   function openBeforeCapture() {

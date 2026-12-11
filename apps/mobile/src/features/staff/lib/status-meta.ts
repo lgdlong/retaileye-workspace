@@ -9,7 +9,7 @@ export interface SlotStatusVisual {
 
 export const SLOT_STATUS_VISUAL: Record<SlotStatus, SlotStatusVisual> = {
   ok: {
-    label: "Đủ hàng",
+    label: "Đủ",
     color: "#4BBF73",
     bgTint: "rgba(75, 191, 115, 0.16)",
     symbol: "✓",

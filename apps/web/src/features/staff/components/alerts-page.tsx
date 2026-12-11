@@ -141,8 +141,11 @@ export function StaffAlertsPage({
             <button
               type="button"
               onClick={() => {
-                staffStore.addToRefillRun(selectedAlert.shelf, selectedAlert.pos)
-                void navigate({ to: "/staff/refill-run" })
+                const shiftId = staffStore.activeShiftId(selectedAlert.shelf)
+                void navigate({
+                  to: "/staff/refill-run",
+                  search: shiftId ? { shiftId } : {},
+                })
               }}
               className={staffButton({ className: "w-full" })}
             >

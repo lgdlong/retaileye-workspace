@@ -1,5 +1,6 @@
 import type { StaffShelfCell } from "@retaileye/shared"
-import { Pressable, StyleSheet, Text, View } from "react-native"
+import { useEffect, useState } from "react"
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 import { SLOT_STATUS_VISUAL } from "../lib/status-meta"
 import { StaffSheet } from "./staff-sheet"
 
@@ -9,6 +10,7 @@ export interface CellDetailSheetProps {
   onClose: () => void
   onRestockCell: (cell: StaffShelfCell) => void
   onReportBackroom: (cell: StaffShelfCell) => void
+  onReportAiWrong: (cell: StaffShelfCell, reason: string) => void
 }
 
 export function CellDetailSheet({
@@ -17,7 +19,16 @@ export function CellDetailSheet({
   onClose,
   onRestockCell,
   onReportBackroom,
+  onReportAiWrong,
 }: CellDetailSheetProps) {
+  const [aiWrongOpen, setAiWrongOpen] = useState(false)
+  const [reason, setReason] = useState("")
+
+  useEffect(() => {
+    setAiWrongOpen(false)
+    setReason("")
+  }, [cell?.pos])
+
   if (!cell) {
     return null
   }
@@ -49,6 +60,18 @@ export function CellDetailSheet({
 
       <View style={styles.actions}>
         <Pressable
+          style={styles.primaryBtn}
+          onPress={() => {
+            onClose()
+            onRestockCell(cell)
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Châm ô này"
+        >
+          <Text style={styles.primaryText}>Châm ô này</Text>
+        </Pressable>
+
+        <Pressable
           style={styles.outlineBtn}
           onPress={() => {
             onClose()
@@ -61,16 +84,40 @@ export function CellDetailSheet({
         </Pressable>
 
         <Pressable
-          style={styles.primaryBtn}
-          onPress={() => {
-            onClose()
-            onRestockCell(cell)
-          }}
+          style={styles.outlineBtn}
+          onPress={() => setAiWrongOpen((open) => !open)}
           accessibilityRole="button"
-          accessibilityLabel="Châm ô này"
+          accessibilityLabel={`Báo hệ thống nhận diện sai ô ${cell.pos}`}
         >
-          <Text style={styles.primaryText}>Châm ô này</Text>
+          <Text style={styles.outlineText}>Hệ thống nhận diện sai</Text>
         </Pressable>
+
+        {aiWrongOpen ? (
+          <View style={styles.reasonRow}>
+            <TextInput
+              style={styles.reasonInput}
+              value={reason}
+              onChangeText={setReason}
+              placeholder="Nhập lý do hệ thống nhận diện sai"
+              placeholderTextColor="#7F838E"
+              accessibilityLabel="Lý do hệ thống nhận diện sai"
+            />
+            <Pressable
+              style={[styles.reasonConfirm, !reason.trim() && styles.reasonConfirmDisabled]}
+              disabled={!reason.trim()}
+              onPress={() => {
+                const value = reason.trim()
+                if (!value) return
+                onClose()
+                onReportAiWrong(cell, value)
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Xác nhận hệ thống nhận diện sai ô ${cell.pos}`}
+            >
+              <Text style={styles.reasonConfirmText}>Ghi nhận</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
     </StaffSheet>
   )
@@ -101,12 +148,10 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   actions: {
-    flexDirection: "row",
-    gap: 10,
+    gap: 8,
   },
   outlineBtn: {
-    flex: 1,
-    minHeight: 48,
+    minHeight: 44,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "#545968",
@@ -119,7 +164,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   primaryBtn: {
-    flex: 1.4,
     minHeight: 48,
     borderRadius: 10,
     backgroundColor: "#3F80EA",
@@ -129,6 +173,39 @@ const styles = StyleSheet.create({
   primaryText: {
     color: "#FFFFFF",
     fontSize: 14,
+    fontWeight: "500",
+  },
+  reasonRow: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+  },
+  reasonInput: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#545968",
+    backgroundColor: "#202634",
+    color: "#FFFFFF",
+    fontSize: 13.5,
+    fontWeight: "400",
+    paddingHorizontal: 10,
+  },
+  reasonConfirm: {
+    minHeight: 44,
+    borderRadius: 8,
+    backgroundColor: "#3F80EA",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+  },
+  reasonConfirmDisabled: {
+    opacity: 0.45,
+  },
+  reasonConfirmText: {
+    color: "#FFFFFF",
+    fontSize: 13.5,
     fontWeight: "500",
   },
 })

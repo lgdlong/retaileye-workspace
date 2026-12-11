@@ -76,11 +76,15 @@ describe("staff S3/S4/S5 integration", () => {
     resetStaffStore()
   })
 
-  it("shows '1 ô cần xử lý · 2 ô chưa đọc' and does not show 'Kệ đạt chuẩn' for Kệ 4 on S3", async () => {
+  it("shows the shift refill list instead of the issue band for Kệ 4 on S3", async () => {
     renderStaffRoute("/staff/analysis?shelf=K%E1%BB%87%204")
 
-    expect(await screen.findByText(/1 ô cần xử lý · 2 ô chưa đọc/)).toBeInTheDocument()
+    expect(await screen.findByText(/Hàng cần lấy/)).toBeInTheDocument()
+    expect(screen.queryByText(/ô cần xử lý/)).not.toBeInTheDocument()
     expect(screen.queryByText("Kệ đạt chuẩn")).not.toBeInTheDocument()
+    // Chưa chụp kệ nào → cổng chặn: chỉ có nút chụp, không có nút đi lấy hàng.
+    expect(screen.getByRole("button", { name: /Chụp Kệ 4/ })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Đi lấy hàng/ })).not.toBeInTheDocument()
   })
 
   it("resolves one cell on Kệ 3 without mutating Kệ 4", async () => {
