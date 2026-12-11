@@ -8,6 +8,7 @@ export interface RefillPickLocation {
   pos: string
   facing: string
   facingLabel: string
+  neededCount: number
   status: SlotStatus
 }
 
@@ -15,6 +16,7 @@ export interface RefillPickRow {
   sku: string
   skuColor: string
   facingLabel: string
+  totalNeeded: number
   locations: RefillPickLocation[]
 }
 
@@ -38,6 +40,16 @@ export interface BuildRefillRunInput {
   shelfIds: readonly string[]
   capturedShelves: Readonly<Record<string, boolean>>
   isCellResolved?: (shelf: string, pos: string) => boolean
+}
+
+export function computeNeededCount(facing: string, status: SlotStatus): number {
+  const parts = facing.split("/")
+  if (parts.length !== 2) return 0
+  const current = Number.parseInt(parts[0]?.trim() ?? "", 10)
+  const full = Number.parseInt(parts[1]?.trim() ?? "", 10)
+  if (Number.isNaN(current) || Number.isNaN(full) || full <= 0) return 0
+  if (status === "wrong") return full
+  return Math.max(0, full - current)
 }
 
 export function formatFacingLabel(facing: string): string {
@@ -80,11 +92,13 @@ export function buildRefillRun({
 
     for (const cell of refillCells) {
       const facingLabel = formatFacingLabel(cell.facing)
+      const neededCount = computeNeededCount(cell.facing, cell.status)
       const loc: RefillPickLocation = {
         shelf,
         pos: cell.pos,
         facing: cell.facing,
         facingLabel,
+        neededCount,
         status: cell.status,
       }
       const existing = pickMap.get(cell.sku)
@@ -105,10 +119,12 @@ export function buildRefillRun({
       const uniqueFacings = Array.from(
         new Set(group.locations.map((l) => l.facingLabel).filter((f) => f !== "—")),
       )
+      const totalNeeded = group.locations.reduce((sum, l) => sum + l.neededCount, 0)
       return {
         sku,
         skuColor: group.skuColor,
         facingLabel: uniqueFacings.length > 0 ? uniqueFacings.join(", ") : "—",
+        totalNeeded,
         locations: group.locations,
       }
     })

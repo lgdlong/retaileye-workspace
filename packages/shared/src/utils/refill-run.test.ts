@@ -72,9 +72,20 @@ describe("buildRefillRun", () => {
 
     const teaRow = run.pickRows.find((r) => r.sku === "Trà xanh 0 độ")
     expect(teaRow).toBeDefined()
+    expect(teaRow?.totalNeeded).toBe(7)
     expect(teaRow?.locations).toHaveLength(2)
-    expect(teaRow?.locations[0]).toMatchObject({ shelf: "Kệ 2", pos: "A1", facing: "0/4" })
-    expect(teaRow?.locations[1]).toMatchObject({ shelf: "Kệ 10", pos: "B2", facing: "1/4" })
+    expect(teaRow?.locations[0]).toMatchObject({
+      shelf: "Kệ 2",
+      pos: "A1",
+      facing: "0/4",
+      neededCount: 4,
+    })
+    expect(teaRow?.locations[1]).toMatchObject({
+      shelf: "Kệ 10",
+      pos: "B2",
+      facing: "1/4",
+      neededCount: 3,
+    })
     expect(teaRow?.facingLabel).toBe("0/4 mặt kệ, 1/4 mặt kệ")
   })
 
