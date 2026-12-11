@@ -28,14 +28,14 @@ Xây dựng hoàn chỉnh luồng **Store Staff** trên `apps/mobile` (Expo SDK 
 
 ## Phases
 
-| #   | Phase                                                                      | Effort | Mục tiêu chính                                                                  |
-| --- | -------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------- |
-| 1   | Foundation: `gluestack-ui v5` + NativeWind v5 + Auth (`expo-secure-store`) | 2.5h   | Cài đúng config monorepo, `DESIGN.md` theme, auth guard & M0 Login              |
+| #   | Phase                                                                      | Effort | Mục tiêu chính                                                                                   |
+| --- | -------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
+| 1   | Foundation: `gluestack-ui v5` + NativeWind v5 + Auth (`expo-secure-store`) | 2.5h   | Cài đúng config monorepo, `DESIGN.md` theme, auth guard & M0 Login                               |
 | 2   | Navigation 2 Tabs + Camera Modal + Lifecycle/State Guards                  | 2h     | Dựng 2 tab (`Ca`, `Cần xử lý`) + camera full-screen modal, stack routes & hook đóng sheet/camera |
-| 3   | Data Layer, CV Image Pipeline & Shared Components                          | 2.5h   | Query hooks (`invalidateQueries`), nén ảnh CV, `ShelfGrid` 3×4, `BackroomSheet` |
-| 4   | M1 (`Ca kiểm tra`) & M2 (`Camera hợp nhất QR + Chụp kệ`)                   | 3h     | Danh sách ca + Camera live auto-QR + chip chọn kệ + retry khi rớt mạng          |
-| 5   | M3 (`Phân tích`), M4 (`Cần xử lý`) & M5 (`Camera xác nhận`)                | 3h     | Bản đồ kệ, danh sách gộp + chi tiết, camera xác nhận theo queue                 |
-| 6   | Verification, Real-Device Checklist & Format/Type Checks                   | 1h     | `check`, `lint`, `fmt:check` và kiểm thử trên thiết bị thật / emulator          |
+| 3   | Data Layer, CV Image Pipeline & Shared Components                          | 2.5h   | Query hooks (`invalidateQueries`), nén ảnh CV, `ShelfGrid` 3×4, `BackroomSheet`                  |
+| 4   | M1 (`Ca kiểm tra`) & M2 (`Camera hợp nhất QR + Chụp kệ`)                   | 3h     | Danh sách ca + Camera live auto-QR + chip chọn kệ + retry khi rớt mạng                           |
+| 5   | M3 (`Phân tích`), M4 (`Cần xử lý`) & M5 (`Camera xác nhận`)                | 3h     | Bản đồ kệ, danh sách gộp + chi tiết, camera xác nhận theo queue                                  |
+| 6   | Verification, Real-Device Checklist & Format/Type Checks                   | 1h     | `check`, `lint`, `fmt:check` và kiểm thử trên thiết bị thật / emulator                           |
 
 ---
 
