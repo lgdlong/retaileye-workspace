@@ -30,6 +30,7 @@ export interface RefillShelfRow {
 export interface RefillRun {
   pickRows: RefillPickRow[]
   shelfRows: RefillShelfRow[]
+  shelfIds: string[]
   totalCells: number
   capturedCount: number
   shelfCount: number
@@ -132,6 +133,7 @@ export function buildRefillRun({
   return {
     pickRows,
     shelfRows,
+    shelfIds: uniqueShiftShelves,
     totalCells,
     capturedCount: capturedShiftShelves.length,
     shelfCount: uniqueShiftShelves.length,
