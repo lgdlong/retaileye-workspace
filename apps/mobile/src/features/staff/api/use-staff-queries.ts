@@ -45,6 +45,18 @@ export const staffOpenTasksQueryOptions = () =>
     queryFn: () => staffService.listOpenTasks(),
   })
 
+export const staffRefillRunQueryOptions = (shiftId?: string) =>
+  queryOptions({
+    queryKey: staffKeys.refillRun(shiftId),
+    queryFn: () => staffService.getRefillRun(shiftId),
+  })
+
+export const staffSpotAuditsQueryOptions = () =>
+  queryOptions({
+    queryKey: staffKeys.spotAudits(),
+    queryFn: () => staffService.listSpotAudits(),
+  })
+
 export function useStaffStoreInfo() {
   return useQuery(staffStoreInfoQueryOptions())
 }
@@ -71,4 +83,12 @@ export function useStaffAlerts() {
 
 export function useStaffOpenTasks() {
   return useQuery(staffOpenTasksQueryOptions())
+}
+
+export function useStaffRefillRun(shiftId?: string) {
+  return useQuery(staffRefillRunQueryOptions(shiftId))
+}
+
+export function useStaffSpotAudits() {
+  return useQuery(staffSpotAuditsQueryOptions())
 }

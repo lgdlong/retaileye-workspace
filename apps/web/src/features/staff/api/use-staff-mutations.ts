@@ -15,6 +15,7 @@ export function useCaptureShelfMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.shell() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
     },
   })
 }

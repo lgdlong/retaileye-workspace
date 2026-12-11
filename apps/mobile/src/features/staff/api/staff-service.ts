@@ -112,6 +112,11 @@ export const staffService: StaffService = {
     return staffStore.openTasks()
   },
 
+  async getRefillRun(shiftId?: string) {
+    await wait(120)
+    return staffStore.getRefillRun(shiftId)
+  },
+
   async uploadShelfCapture(input: CaptureUploadInput) {
     await wait(450)
     const entry: StaffCapture = {

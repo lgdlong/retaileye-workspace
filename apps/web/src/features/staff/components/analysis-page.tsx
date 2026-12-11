@@ -46,13 +46,35 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
 
   const selectedMeta = selectedCell ? STAFF_STATUS_META[selectedCell.status] : null
 
+  function handleAddToRefillRun(posLabel: string) {
+    staffStore.addToRefillRun(shelfId, posLabel)
+    toast.success(`Đã đưa ${posLabel} vào Lượt châm của ca`)
+  }
+
+  function handleEarlyAfterPhoto(posLabel: string) {
+    recordEarlyAfter.mutate(
+      { shelf: shelfId, pos: posLabel },
+      {
+        onSuccess: () => {
+          toast.success(`Đã lưu after-photo cho ô ${posLabel} (chờ Manager xác nhận)`)
+        },
+      },
+    )
+  }
+
   return (
     <section aria-label="Kết quả phân tích" className="flex flex-col gap-3 pb-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12px] text-[#94989B]">
           Planogram: {storeInfo.planogram} · {storeInfo.store}
         </span>
-        <span className="text-[12px] text-[#94989B]">Chạm ô để xem</span>
+        <button
+          type="button"
+          onClick={() => void navigate({ to: "/staff/refill-run" })}
+          className={staffButton({ variant: "secondary", size: "sm" })}
+        >
+          Lượt châm của ca
+        </button>
       </div>
 
       <ShelfGrid cells={cells} interactive onCellClick={(cell) => setSelectedCell(cell)} />
@@ -144,24 +166,34 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
                     >
                       {meta.label}
                     </span>
+                    {isLowConfidence(item.conf) ? (
+                      <span className="mt-1 ml-1 inline-block rounded-[3.2px] bg-[#CC8B37]/20 px-1.5 py-0.5 text-[10.56px] font-medium text-[#CC8B37]">
+                        AI chưa chắc
+                      </span>
+                    ) : null}
                   </div>
 
-                  <div className="flex shrink-0 gap-1.5">
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                    {isLowConfidence(item.conf) ? (
+                      <button
+                        type="button"
+                        onClick={() => handleEarlyAfterPhoto(item.pos)}
+                        className={staffButton({ variant: "secondary", size: "sm" })}
+                      >
+                        Sửa & chụp After
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleAddToRefillRun(item.pos)}
+                        className={staffButton({ variant: "secondary", size: "sm" })}
+                      >
+                        Châm
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => {
-                        void navigate({
-                          to: "/staff/tasks",
-                          search: { shelf: shelfId, queue: item.pos, back: "s3" },
-                        })
-                      }}
-                      className={staffButton({ variant: "secondary", size: "sm" })}
-                    >
-                      Châm
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBackroomSku(item.sku)}
+                      onClick={() => setBackroomTarget({ sku: item.sku, pos: item.pos })}
                       className={staffButton({ variant: "secondary", size: "sm" })}
                     >
                       Hết kho
@@ -172,20 +204,59 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
             })}
           </div>
 
-          <div className="sticky bottom-0 bg-gradient-to-t from-background from-75% to-transparent pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                const queue = issueItems.map((c) => c.pos).join(",")
-                void navigate({
-                  to: "/staff/tasks",
-                  search: { shelf: shelfId, queue, back: "s3" },
-                })
-              }}
-              className={staffButton({ className: "w-full" })}
-            >
-              Châm tất cả
-            </button>
+          <div className="sticky bottom-0 flex gap-2 bg-gradient-to-t from-background from-75% to-transparent pt-2">
+            {activeTask && activeTask.status !== "Hoàn tất" ? (
+              (activeTask.capturedShelves?.length ?? 0) >= (activeTask.shelves?.length ?? 0) &&
+              (activeTask.shelves?.length ?? 0) > 0 ? (
+                <button
+                  type="button"
+                  disabled={completeSpotAudit.isPending}
+                  onClick={() => {
+                    completeSpotAudit.mutate(activeTask.id, {
+                      onSuccess: (res) => {
+                        if (!res.ok) {
+                          toast.error(res.reason)
+                          return
+                        }
+                        toast.success("Đã hoàn tất nhiệm vụ đột xuất")
+                        void navigate({ to: "/staff/shifts" })
+                      },
+                    })
+                  }}
+                  className={staffButton({ className: "w-full" })}
+                >
+                  Hoàn tất nhiệm vụ
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigate({
+                      to: "/staff/capture",
+                      search: { taskId: activeTask.id },
+                    })
+                  }}
+                  className={staffButton({ className: "w-full" })}
+                >
+                  Chụp kệ tiếp theo ({activeTask.capturedShelves?.length ?? 0}/
+                  {activeTask.shelves?.length ?? 0})
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  for (const c of issueItems) {
+                    staffStore.addToRefillRun(shelfId, c.pos)
+                  }
+                  toast.success(`Đã đưa ${issueItems.length} ô vào Lượt châm của ca`)
+                  void navigate({ to: "/staff/refill-run" })
+                }}
+                className={staffButton({ className: "w-full" })}
+              >
+                Mở lượt châm của ca ({issueItems.length} ô)
+              </button>
+            )}
           </div>
         </>
       )}
@@ -242,14 +313,11 @@ export function StaffAnalysisPage({ shelf = STAFF_UI.defaultShelfId }: StaffAnal
                     onClick={() => {
                       const pos = selectedCell.pos
                       setSelectedCell(null)
-                      void navigate({
-                        to: "/staff/tasks",
-                        search: { shelf: shelfId, queue: pos, back: "s3" },
-                      })
+                      handleAddToRefillRun(pos)
                     }}
                     className={staffButton()}
                   >
-                    Châm ô này
+                    Đưa vào lượt châm
                   </button>
                 )}
                 <button

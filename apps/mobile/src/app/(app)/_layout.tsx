@@ -17,6 +17,7 @@ export default function AppGroupLayout() {
     >
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="analysis/[captureId]" />
+      <Stack.Screen name="refill-run" />
       <Stack.Screen
         name="capture"
         options={{

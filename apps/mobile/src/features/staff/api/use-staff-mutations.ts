@@ -13,6 +13,7 @@ export function useUploadShelfCaptureMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.capturedShelves() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(result.shelfId) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
     },
   })
 }
@@ -27,6 +28,26 @@ export function useVerifyRestockPhotoMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
+    },
+  })
+}
+
+export function useResolveCellWithActionMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: {
+      shelf: string
+      pos: string
+      action: AlertResolutionStatus
+      reason?: string
+    }) => staffService.resolveCellWithAction(input),
+    onSuccess: (_result, variables) => {
+      void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
     },
   })
 }

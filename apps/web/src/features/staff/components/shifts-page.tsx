@@ -1,21 +1,13 @@
 import { Camera } from "@phosphor-icons/react"
-import type { StaffShift, StaffShiftStatus } from "@retaileye/shared"
+import { parseShelfIds, type StaffShift, type StaffShiftStatus } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_UI } from "@/mock-data/staff/ui"
-import { useShiftsQuery } from "../api/use-staff-queries"
-
-function parseShelfIds(shelvesStr: string): string[] {
-  return shelvesStr
-    .split(",")
-    .map((s) => {
-      const t = s.trim()
-      return /^\d+$/.test(t) ? `Kệ ${t}` : t
-    })
-    .filter(Boolean)
-}
+import { useAcceptSpotAuditMutation } from "../api/use-staff-mutations"
+import { useShiftsQuery, useSpotAuditsQuery, useStaffShellQuery } from "../api/use-staff-queries"
+import { staffButton } from "./staff-button"
 
 function deriveShiftDisplay(
   shift: StaffShift,

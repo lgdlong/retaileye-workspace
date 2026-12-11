@@ -43,10 +43,16 @@ export const staffTasksSearchSchema = z.object({
     .catch(undefined),
 })
 
+export const staffRefillRunSearchSchema = z.object({
+  shiftId: z.string().optional().catch(undefined),
+  view: z.enum(["pick", "shelf"]).optional().catch(undefined),
+})
+
 export type StaffCaptureSearch = z.infer<typeof staffCaptureSearchSchema>
 export type StaffAnalysisSearch = z.infer<typeof staffAnalysisSearchSchema>
 export type StaffAlertsSearch = z.infer<typeof staffAlertsSearchSchema>
 export type StaffTasksSearch = z.infer<typeof staffTasksSearchSchema>
+export type StaffRefillRunSearch = z.infer<typeof staffRefillRunSearchSchema>
 
 /* ------------------------------- admin ---------------------------------- */
 

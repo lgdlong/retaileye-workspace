@@ -40,18 +40,27 @@ export function AnalysisScreen() {
 
   const countByStatus = (status: SlotStatus) => cells.filter((c) => c.status === status).length
 
-  function openRestock(targets: StaffShelfCell[]) {
+  function showToast(msg: string) {
+    setToastMessage(msg)
+    setTimeout(() => setToastMessage(null), 2600)
+  }
+
+  function addToRefillRun(targets: StaffShelfCell[]) {
     if (targets.length === 0) return
-    const queue = targets.map((t) => ({
-      shelf: shelfId,
-      pos: t.pos,
-      sku: t.sku,
-      facing: t.facing,
-    }))
-    router.push({
-      pathname: "/(app)/restock",
-      params: { queue: JSON.stringify(queue) },
-    })
+    for (const t of targets) {
+      staffStore.addToRefillRun(shelfId, t.pos)
+    }
+    showToast(
+      targets.length === 1
+        ? `Đã đưa ${targets[0]?.pos ?? ""} vào Lượt châm của ca`
+        : `Đã đưa ${targets.length} ô vào Lượt châm của ca`,
+    )
+  }
+
+  function handleEarlyAfterPhoto(cell: StaffShelfCell) {
+    staffStore.recordEarlyAfterPhoto(shelfId, cell.pos)
+    void cellsQuery.refetch()
+    showToast(`Đã lưu after-photo cho ô ${cell.pos} (chờ Manager xác nhận)`)
   }
 
   return (
@@ -151,8 +160,30 @@ export function AnalysisScreen() {
                     <Text style={[styles.issueStatus, { color: visual.color }]}>
                       {visual.symbol} {visual.label} ({cell.facing})
                     </Text>
+                    {isLowConfidence(cell.conf) ? (
+                      <Text style={styles.lowConfBadge}>AI chưa chắc</Text>
+                    ) : null}
                   </View>
                   <View style={styles.issueActions}>
+                    {isLowConfidence(cell.conf) ? (
+                      <Pressable
+                        style={styles.fillBtn}
+                        onPress={() => handleEarlyAfterPhoto(cell)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Sửa & chụp After ô ${cell.pos}`}
+                      >
+                        <Text style={styles.fillText}>Sửa & chụp After</Text>
+                      </Pressable>
+                    ) : (
+                      <Pressable
+                        style={styles.fillBtn}
+                        onPress={() => addToRefillRun([cell])}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Châm ô ${cell.pos}`}
+                      >
+                        <Text style={styles.fillText}>Châm</Text>
+                      </Pressable>
+                    )}
                     <Pressable
                       style={styles.outlineBtn}
                       onPress={() =>
@@ -196,7 +227,7 @@ export function AnalysisScreen() {
         cell={selectedCell}
         shelfId={shelfId}
         onClose={() => setSelectedCell(null)}
-        onRestockCell={(cell) => openRestock([cell])}
+        onRestockCell={(cell) => addToRefillRun([cell])}
         onReportBackroom={(cell) =>
           setBackroomTarget({ shelf: shelfId, pos: cell.pos, sku: cell.sku })
         }

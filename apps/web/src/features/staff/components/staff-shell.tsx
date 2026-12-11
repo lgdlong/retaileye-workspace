@@ -22,6 +22,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
 import { useAlertsQuery, useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
+import { parseStaffTaskQueue } from "../lib/task-queue"
 import { staffButton } from "./staff-button"
 
 interface StaffSearchState {
@@ -68,6 +69,7 @@ export function StaffShell() {
   const isAnalysis = pathname.startsWith("/staff/analysis")
   const isAlerts = pathname.startsWith("/staff/alerts")
   const isTasks = pathname.startsWith("/staff/tasks")
+  const isRefillRun = pathname.startsWith("/staff/refill-run")
 
   const selectedAlert =
     isAlerts && typeof search.alert === "string"
@@ -75,15 +77,12 @@ export function StaffShell() {
       : undefined
   const activeTaskQueue =
     isTasks && typeof search.queue === "string"
-      ? search.queue
-          .split(",")
-          .map((p) => p.trim())
-          .filter(Boolean)
+      ? parseStaffTaskQueue(search.queue, currentShelfId)
       : []
 
-  const showBack = isAnalysis || Boolean(selectedAlert) || activeTaskQueue.length > 0
+  const showBack = isAnalysis || isRefillRun || Boolean(selectedAlert) || activeTaskQueue.length > 0
 
-  const activeTaskPos =
+  const activeTaskItem =
     activeTaskQueue.length > 0
       ? (activeTaskQueue[search.idx ?? 0] ?? activeTaskQueue[0])
       : undefined
@@ -95,10 +94,12 @@ export function StaffShell() {
     title = "Quét QR & Chụp"
   } else if (isAnalysis) {
     title = `${currentShelfId} · ${shellData.storeInfo.planogram}`
+  } else if (isRefillRun) {
+    title = "Lượt châm của ca"
   } else if (isAlerts) {
     title = selectedAlert ? `Cảnh báo · ${selectedAlert.shelf} ${selectedAlert.pos}` : "Cảnh báo"
   } else if (isTasks) {
-    title = activeTaskPos ? `${currentShelfId} · ${activeTaskPos}` : "Việc đang mở"
+    title = activeTaskItem ? `${activeTaskItem.shelf} · ${activeTaskItem.pos}` : "Việc đang mở"
   }
 
   let s3Badge: { label: string; className: string } | null = null
@@ -117,6 +118,10 @@ export function StaffShell() {
   }
 
   function handleBack() {
+    if (isRefillRun) {
+      void navigate({ to: "/staff/shifts" })
+      return
+    }
     if (isAnalysis) {
       // Mock quay về S2 ở BƯỚC CAMERA (s2Mode="B"), không phải bước QR.
       void navigate({ to: "/staff/capture", search: { shelf: currentShelfId, mode: "camera" } })

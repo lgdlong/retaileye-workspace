@@ -1,13 +1,21 @@
-import type {
-  StaffAlert,
-  StaffBackroomRequest,
-  StaffCapture,
-  StaffOpenTask,
-  StaffShelf,
-  StaffShelfCell,
-  StaffShift,
-  StaffShiftList,
-  StaffStoreInfo,
+import {
+  acceptTask,
+  type AlertResolutionStatus,
+  buildRefillRun,
+  completeTask,
+  deriveExpiry,
+  parseShelfIds,
+  type RefillRun,
+  type SpotAudit,
+  type StaffAlert,
+  type StaffBackroomRequest,
+  type StaffCapture,
+  type StaffOpenTask,
+  type StaffShelf,
+  type StaffShelfCell,
+  type StaffShift,
+  type StaffShiftList,
+  type StaffStoreInfo,
 } from "@retaileye/shared"
 import {
   STAFF_ALERTS,
@@ -75,18 +83,11 @@ function ensureShelfCells(shelfId: string): StaffShelfCell[] {
   return state.cellsByShelf[shelfId]
 }
 
-function parseShiftShelfIds(shelvesText: string): string[] {
-  // Converts "Kệ 1, 2, 3" -> ["Kệ 1", "Kệ 2", "Kệ 3"]
-  const matches = shelvesText.match(/\d+/g)
-  if (!matches) return []
-  return matches.map((num) => `Kệ ${num}`)
-}
-
 function computeDynamicShift(shift: StaffShift): StaffShift {
   if (shift.status === "Đã xong") {
     return { ...shift }
   }
-  const shelfIds = parseShiftShelfIds(shift.shelves)
+  const shelfIds = parseShelfIds(shift.shelves)
   if (shelfIds.length === 0) {
     return { ...shift }
   }
