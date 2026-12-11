@@ -70,7 +70,7 @@ export function AnalysisScreen() {
           style={styles.reshootBtn}
           onPress={() =>
             router.push({
-              pathname: "/(app)/(tabs)/capture",
+              pathname: "/(app)/capture",
               params: { shelfId },
             })
           }
@@ -122,7 +122,7 @@ export function AnalysisScreen() {
             <Text style={styles.cleanTitle}>Kệ đạt chuẩn</Text>
             <Pressable
               style={styles.nextShelfBtn}
-              onPress={() => router.replace("/(app)/(tabs)/capture")}
+              onPress={() => router.replace("/(app)/capture")}
               accessibilityRole="button"
               accessibilityLabel="Chụp kệ tiếp"
             >

@@ -18,6 +18,13 @@ export default function AppGroupLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="analysis/[captureId]" />
       <Stack.Screen
+        name="capture"
+        options={{
+          presentation: "fullScreenModal",
+          animation: "slide_from_bottom",
+        }}
+      />
+      <Stack.Screen
         name="restock"
         options={{
           presentation: "fullScreenModal",

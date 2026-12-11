@@ -122,7 +122,7 @@ export function TaskDetailScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View style={[styles.bottomBar, { paddingBottom: 12 }]}>
         <Pressable
           style={styles.outlineBtn}
           onPress={() =>

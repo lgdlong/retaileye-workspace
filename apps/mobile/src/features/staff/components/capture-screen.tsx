@@ -86,7 +86,7 @@ export function CaptureScreen() {
       await deleteRetryPhoto(retryPhotoUri)
       setRetryPhotoUri(null)
       setQrMatched(false)
-      router.push({
+      router.replace({
         pathname: "/(app)/analysis/[captureId]",
         params: { captureId: result.captureId },
       })

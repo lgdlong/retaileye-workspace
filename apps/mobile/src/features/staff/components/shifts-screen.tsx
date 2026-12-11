@@ -47,7 +47,7 @@ export function ShiftsScreen() {
   function openCapture(shift?: StaffShift) {
     const shelfId = shift ? firstShelfFromText(shift.shelves) : undefined
     router.push({
-      pathname: "/(app)/(tabs)/capture",
+      pathname: "/(app)/capture",
       params: {
         ...(shift ? { shiftId: shift.id } : {}),
         ...(shelfId ? { shelfId } : {}),

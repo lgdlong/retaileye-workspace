@@ -1,6 +1,29 @@
 import { Tabs } from "expo-router"
-import { Camera, ClipboardCheck, ListChecks } from "lucide-react-native"
+import { ClipboardCheck, ListChecks } from "lucide-react-native"
+import { type ColorValue, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+
+const ACTIVE_TINT = "#599AEA"
+const INACTIVE_TINT = "#A9ACB3"
+
+function TabIcon({
+  icon: Icon,
+  color,
+  focused,
+}: {
+  icon: typeof ClipboardCheck
+  color: ColorValue
+  focused: boolean
+}) {
+  const tint = typeof color === "string" ? color : INACTIVE_TINT
+
+  return (
+    <View>
+      {focused ? <View style={[styles.activeIndicator, { backgroundColor: tint }]} /> : null}
+      <Icon size={22} color={tint} strokeWidth={2} />
+    </View>
+  )
+}
 
 export default function StaffTabsLayout() {
   const insets = useSafeAreaInsets()
@@ -9,8 +32,8 @@ export default function StaffTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#3F80EA",
-        tabBarInactiveTintColor: "#7F838E",
+        tabBarActiveTintColor: ACTIVE_TINT,
+        tabBarInactiveTintColor: INACTIVE_TINT,
         tabBarStyle: {
           backgroundColor: "#293042",
           borderTopColor: "#545968",
@@ -29,23 +52,32 @@ export default function StaffTabsLayout() {
         name="index"
         options={{
           title: "Ca",
-          tabBarIcon: ({ color }) => <ClipboardCheck size={22} color={color} strokeWidth={2} />,
-        }}
-      />
-      <Tabs.Screen
-        name="capture"
-        options={{
-          title: "Chụp",
-          tabBarIcon: ({ color }) => <Camera size={22} color={color} strokeWidth={2} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon icon={ClipboardCheck} color={color} focused={focused} />
+          ),
         }}
       />
       <Tabs.Screen
         name="tasks"
         options={{
           title: "Cần xử lý",
-          tabBarIcon: ({ color }) => <ListChecks size={22} color={color} strokeWidth={2} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon icon={ListChecks} color={color} focused={focused} />
+          ),
         }}
       />
     </Tabs>
   )
 }
+
+const styles = StyleSheet.create({
+  activeIndicator: {
+    position: "absolute",
+    top: -6,
+    left: "50%",
+    marginLeft: -9,
+    width: 18,
+    height: 2,
+    borderRadius: 1,
+  },
+})
