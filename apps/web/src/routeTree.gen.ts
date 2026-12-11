@@ -41,6 +41,7 @@ import { Route as StaffIndexRouteImport } from './routes/staff/index'
 import { Route as StaffAlertsRouteImport } from './routes/staff/alerts'
 import { Route as StaffAnalysisRouteImport } from './routes/staff/analysis'
 import { Route as StaffCaptureRouteImport } from './routes/staff/capture'
+import { Route as StaffRefillRunRouteImport } from './routes/staff/refill-run'
 import { Route as StaffShiftsRouteImport } from './routes/staff/shifts'
 import { Route as StaffTasksRouteImport } from './routes/staff/tasks'
 import { Route as MarketingauthLoginRouteImport } from './routes/_marketing/(auth)/login'
@@ -204,6 +205,11 @@ const StaffCaptureRoute = StaffCaptureRouteImport.update({
   path: '/capture',
   getParentRoute: () => StaffRouteRoute,
 } as any)
+const StaffRefillRunRoute = StaffRefillRunRouteImport.update({
+  id: '/refill-run',
+  path: '/refill-run',
+  getParentRoute: () => StaffRouteRoute,
+} as any)
 const StaffShiftsRoute = StaffShiftsRouteImport.update({
   id: '/shifts',
   path: '/shifts',
@@ -248,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/staff/alerts': typeof StaffAlertsRoute
   '/staff/analysis': typeof StaffAnalysisRoute
   '/staff/capture': typeof StaffCaptureRoute
+  '/staff/refill-run': typeof StaffRefillRunRoute
   '/staff/shifts': typeof StaffShiftsRoute
   '/staff/tasks': typeof StaffTasksRoute
   '/admin/': typeof AdminIndexRoute
@@ -279,6 +286,7 @@ export interface FileRoutesByTo {
   '/staff/alerts': typeof StaffAlertsRoute
   '/staff/analysis': typeof StaffAnalysisRoute
   '/staff/capture': typeof StaffCaptureRoute
+  '/staff/refill-run': typeof StaffRefillRunRoute
   '/staff/shifts': typeof StaffShiftsRoute
   '/staff/tasks': typeof StaffTasksRoute
   '/': typeof MarketingIndexRoute
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/staff/alerts': typeof StaffAlertsRoute
   '/staff/analysis': typeof StaffAnalysisRoute
   '/staff/capture': typeof StaffCaptureRoute
+  '/staff/refill-run': typeof StaffRefillRunRoute
   '/staff/shifts': typeof StaffShiftsRoute
   '/staff/tasks': typeof StaffTasksRoute
   '/_marketing/': typeof MarketingIndexRoute
@@ -356,6 +365,7 @@ export interface FileRouteTypes {
     | '/staff/alerts'
     | '/staff/analysis'
     | '/staff/capture'
+    | '/staff/refill-run'
     | '/staff/shifts'
     | '/staff/tasks'
     | '/admin/'
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/staff/alerts'
     | '/staff/analysis'
     | '/staff/capture'
+    | '/staff/refill-run'
     | '/staff/shifts'
     | '/staff/tasks'
     | '/'
@@ -424,6 +435,7 @@ export interface FileRouteTypes {
     | '/staff/alerts'
     | '/staff/analysis'
     | '/staff/capture'
+    | '/staff/refill-run'
     | '/staff/shifts'
     | '/staff/tasks'
     | '/_marketing/'
@@ -668,6 +680,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffCaptureRouteImport
       parentRoute: typeof StaffRouteRoute
     }
+    '/staff/refill-run': {
+      id: '/staff/refill-run'
+      path: '/refill-run'
+      fullPath: '/staff/refill-run'
+      preLoaderRoute: typeof StaffRefillRunRouteImport
+      parentRoute: typeof StaffRouteRoute
+    }
     '/staff/shifts': {
       id: '/staff/shifts'
       path: '/shifts'
@@ -770,6 +789,7 @@ interface StaffRouteRouteChildren {
   StaffAlertsRoute: typeof StaffAlertsRoute
   StaffAnalysisRoute: typeof StaffAnalysisRoute
   StaffCaptureRoute: typeof StaffCaptureRoute
+  StaffRefillRunRoute: typeof StaffRefillRunRoute
   StaffShiftsRoute: typeof StaffShiftsRoute
   StaffTasksRoute: typeof StaffTasksRoute
   StaffIndexRoute: typeof StaffIndexRoute
@@ -779,6 +799,7 @@ const StaffRouteRouteChildren: StaffRouteRouteChildren = {
   StaffAlertsRoute: StaffAlertsRoute,
   StaffAnalysisRoute: StaffAnalysisRoute,
   StaffCaptureRoute: StaffCaptureRoute,
+  StaffRefillRunRoute: StaffRefillRunRoute,
   StaffShiftsRoute: StaffShiftsRoute,
   StaffTasksRoute: StaffTasksRoute,
   StaffIndexRoute: StaffIndexRoute,

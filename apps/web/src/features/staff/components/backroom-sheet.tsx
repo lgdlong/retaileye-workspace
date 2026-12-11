@@ -15,9 +15,10 @@ export interface BackroomSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   sku: string
+  onSubmitted?: () => void
 }
 
-export function BackroomSheet({ open, onOpenChange, sku }: BackroomSheetProps) {
+export function BackroomSheet({ open, onOpenChange, sku, onSubmitted }: BackroomSheetProps) {
   const [qty, setQty] = useState<number>(STAFF_UI.backroomDefaultQty)
   const [note, setNote] = useState("")
   const submitMutation = useSubmitBackroomMutation()
@@ -35,6 +36,7 @@ export function BackroomSheet({ open, onOpenChange, sku }: BackroomSheetProps) {
       {
         onSuccess: () => {
           toast.success(STAFF_UI.toasts.backroomSubmitted)
+          onSubmitted?.()
         },
         onError: () => {
           toast.error(STAFF_UI.toasts.backroomFailed)

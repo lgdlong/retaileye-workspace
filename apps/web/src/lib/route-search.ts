@@ -10,10 +10,12 @@ export const staffCaptureSearchSchema = z.object({
   shelf: z.string().optional().catch(undefined),
   mode: z.enum(["qr", "camera"]).optional().catch(undefined),
   free: z.boolean().optional().catch(undefined),
+  taskId: z.string().optional().catch(undefined),
 })
 
 export const staffAnalysisSearchSchema = z.object({
   shelf: z.string().optional().catch(undefined),
+  taskId: z.string().optional().catch(undefined),
 })
 
 export const staffAlertsSearchSchema = z.object({
@@ -43,10 +45,16 @@ export const staffTasksSearchSchema = z.object({
     .catch(undefined),
 })
 
+export const staffRefillRunSearchSchema = z.object({
+  shiftId: z.string().optional().catch(undefined),
+  view: z.enum(["pick", "shelf"]).optional().catch(undefined),
+})
+
 export type StaffCaptureSearch = z.infer<typeof staffCaptureSearchSchema>
 export type StaffAnalysisSearch = z.infer<typeof staffAnalysisSearchSchema>
 export type StaffAlertsSearch = z.infer<typeof staffAlertsSearchSchema>
 export type StaffTasksSearch = z.infer<typeof staffTasksSearchSchema>
+export type StaffRefillRunSearch = z.infer<typeof staffRefillRunSearchSchema>
 
 /* ------------------------------- admin ---------------------------------- */
 

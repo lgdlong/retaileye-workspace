@@ -1,6 +1,7 @@
 import type { z } from "zod"
 import type {
   AdminUserSchema,
+  AlertResolutionStatusSchema,
   AlertReviewStatusSchema,
   AlertSchema,
   AlertTypeSchema,
@@ -59,6 +60,7 @@ export type SlotStatus = z.infer<typeof SlotStatusSchema>
 export type ShelfSlot = z.infer<typeof ShelfSlotSchema>
 export type AlertType = z.infer<typeof AlertTypeSchema>
 export type AlertReviewStatus = z.infer<typeof AlertReviewStatusSchema>
+export type AlertResolutionStatus = z.infer<typeof AlertResolutionStatusSchema>
 export type Alert = z.infer<typeof AlertSchema>
 export type RepeatError = z.infer<typeof RepeatErrorSchema>
 export type ShiftStatus = z.infer<typeof ShiftStatusSchema>

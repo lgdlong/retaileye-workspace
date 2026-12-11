@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label"
 import { useDismissAlertMutation } from "../api/use-manager-mutations"
 
 const DISMISS_REASONS = [
-  { value: "AI nhận sai", label: "AI nhận sai" },
+  { value: "hệ thống nhận diện sai", label: "hệ thống nhận diện sai" },
   { value: "Hàng đã có sẵn", label: "Hàng đã có sẵn trên kệ" },
   { value: "Ảnh mờ", label: "Ảnh mờ / thiếu sáng" },
   { value: "Khác", label: "Khác" },
@@ -28,12 +28,12 @@ export interface DismissAlertDialogProps {
 
 export function DismissAlertDialog({ open, alert, onOpenChange }: DismissAlertDialogProps) {
   const dismissAlert = useDismissAlertMutation()
-  const [reason, setReason] = useState<string>("AI nhận sai")
+  const [reason, setReason] = useState<string>("hệ thống nhận diện sai")
   const [note, setNote] = useState("")
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
-      setReason("AI nhận sai")
+      setReason("hệ thống nhận diện sai")
       setNote("")
     }
     onOpenChange(nextOpen)
@@ -47,12 +47,16 @@ export function DismissAlertDialog({ open, alert, onOpenChange }: DismissAlertDi
       toast.error("Vui lòng nhập ghi chú khi chọn Khác")
       return
     }
-    dismissAlert.mutate(alert.id, {
-      onSuccess: () => {
-        handleOpenChange(false)
-        toast.success("Đã bỏ qua cảnh báo")
+    const fullReason = reason === "Khác" ? trimmed : trimmed ? `${reason}: ${trimmed}` : reason
+    dismissAlert.mutate(
+      { alertId: alert.id, reason: fullReason },
+      {
+        onSuccess: () => {
+          handleOpenChange(false)
+          toast.success("Đã bỏ qua cảnh báo (đã lưu lý do)")
+        },
       },
-    })
+    )
   }
 
   return (

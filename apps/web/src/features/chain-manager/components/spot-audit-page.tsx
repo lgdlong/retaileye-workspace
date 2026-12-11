@@ -29,12 +29,22 @@ import { useChainSpotAuditQuery } from "../api/use-chain-queries"
 import type { ChainSearchParams } from "@/lib/route-search"
 import { ChainBadge, type ChainBadgeVariant } from "./chain-badge"
 
-function statusBadgeVariant(badge: string): ChainBadgeVariant {
+function statusBadgeVariant(badge: string, status?: string): ChainBadgeVariant {
+  if (status === "Hoàn tất") return "success"
+  if (status === "Đã nhận") return "warning"
+  if (status === "Quá hạn") return "danger"
+  if (status === "Mở") return "info"
   if (badge === "badge-info") return "info"
   if (badge === "badge-success") return "success"
   if (badge === "badge-warning") return "warning"
   if (badge === "badge-danger") return "danger"
   return "muted"
+}
+
+function overdueReasonLabel(reason: string | null | undefined): string {
+  if (reason === "no_accept") return "Chưa có người nhận"
+  if (reason === "not_completed") return "Đã nhận nhưng chưa xong"
+  return "—"
 }
 
 export function SpotAuditPage() {
@@ -56,12 +66,19 @@ export function SpotAuditPage() {
   const ui = data.ui
   const defaults = ui.defaults
 
-  // Send tab state
-  const [selectedStores, setSelectedStores] = useState<string[]>(defaults.storeIds)
-  const [shelf, setShelf] = useState<string>(defaults.shelf)
+  // Send tab state — 1 cửa hàng, nhiều kệ thuộc cửa hàng đó
+  const [selectedStoreId, setSelectedStoreId] = useState<string>(defaults.storeId)
+  const [selectedShelves, setSelectedShelves] = useState<string[]>(
+    defaults.shelf ? [defaults.shelf] : [],
+  )
   const [timeSlot, setTimeSlot] = useState<string>(defaults.timeSlot)
   const [deadline, setDeadline] = useState<string>(defaults.deadline)
   const [note, setNote] = useState<string>("")
+
+  const selectedStore = stores.find((s) => s.id === selectedStoreId) ?? stores[0]
+  const storeShelfOptions = selectedStore
+    ? selectedStore.shelves.map((sh) => sh.name)
+    : ui.shelfOptions
 
   // Config tab state
   const [openHour, setOpenHour] = useState<string>(randomConfig.openHour)
@@ -88,7 +105,7 @@ export function SpotAuditPage() {
   const handleTabChange = (nextTab: "send" | "config") => {
     void navigate({
       to: "/chain/spot-audit",
-      search: (prev: ChainSearchParams) => ({
+      search: (prev) => ({
         ...prev,
         tab: nextTab,
       }),
@@ -96,29 +113,39 @@ export function SpotAuditPage() {
     })
   }
 
-  const toggleStore = (storeId: string) => {
-    setSelectedStores((prev) =>
-      prev.includes(storeId) ? prev.filter((id) => id !== storeId) : [...prev, storeId],
+  const handleSelectStore = (storeId: string) => {
+    setSelectedStoreId(storeId)
+    const nextStore = stores.find((s) => s.id === storeId)
+    const nextFirstShelf = nextStore?.shelves[0]?.name
+    setSelectedShelves(nextFirstShelf ? [nextFirstShelf] : [])
+  }
+
+  const toggleShelf = (shelfName: string) => {
+    setSelectedShelves((prev) =>
+      prev.includes(shelfName) ? prev.filter((name) => name !== shelfName) : [...prev, shelfName],
     )
   }
 
   const handleSendSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (selectedStores.length === 0) {
-      toast.error("Vui lòng chọn ít nhất 1 cửa hàng.")
+    if (!selectedStoreId || selectedShelves.length === 0) {
+      toast.error("Vui lòng chọn 1 cửa hàng và ít nhất 1 kệ.")
       return
     }
     const deadlineIso = deadline || defaults.deadline
     sendSpotAudit.mutate(
       {
-        storeIds: selectedStores,
-        shelf,
+        storeId: selectedStoreId,
+        shelves: selectedShelves,
         timeSlot,
         deadline: deadlineIso,
+        note: note.trim() || undefined,
       },
       {
         onSuccess: () => {
-          toast.success(`Đã gửi kiểm tra đột xuất tới ${selectedStores.length} cửa hàng`)
+          toast.success(
+            `Đã gửi kiểm tra đột xuất (${selectedShelves.length} kệ) tới ${selectedStore?.name ?? selectedStoreId}`,
+          )
         },
       },
     )
@@ -201,10 +228,12 @@ export function SpotAuditPage() {
             <div className="p-5">
               <form noValidate onSubmit={handleSendSubmit} className="flex flex-col gap-3.5">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-medium text-foreground">Chọn cửa hàng</span>
+                  <span className="text-[12px] font-medium text-foreground">
+                    Chọn cửa hàng (1 cửa hàng)
+                  </span>
                   <div className="flex flex-col gap-2">
                     {stores.map((st) => {
-                      const checked = selectedStores.includes(st.id)
+                      const checked = selectedStoreId === st.id
                       return (
                         <label
                           key={st.id}
@@ -212,15 +241,17 @@ export function SpotAuditPage() {
                         >
                           <span className="flex items-center gap-2">
                             <input
-                              type="checkbox"
+                              type="radio"
+                              name="spotAuditStore"
                               checked={checked}
-                              onChange={() => toggleStore(st.id)}
+                              onChange={() => handleSelectStore(st.id)}
                               className="h-3.5 w-3.5 accent-primary"
                             />
                             <span>{st.name}</span>
                           </span>
                           <span className="text-[11px] text-[#94989B]">
-                            Độ phủ {st.coverage.toFixed(1).replace(".", ",")}%
+                            {st.shelves.length} kệ · Độ phủ{" "}
+                            {st.coverage.toFixed(1).replace(".", ",")}%
                           </span>
                         </label>
                       )
@@ -228,48 +259,67 @@ export function SpotAuditPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <Label
-                      htmlFor="c4ShelfSelect"
-                      className="text-[12px] font-medium text-foreground"
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-medium text-foreground">
+                      Chọn kệ thuộc cửa hàng ({selectedShelves.length}/{storeShelfOptions.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedShelves(
+                          selectedShelves.length === storeShelfOptions.length
+                            ? []
+                            : [...storeShelfOptions],
+                        )
+                      }
+                      className="text-[11px] font-medium text-primary hover:underline"
                     >
-                      Chọn kệ
-                    </Label>
-                    <Select value={shelf} onValueChange={setShelf}>
-                      <SelectTrigger id="c4ShelfSelect" className="w-full bg-card">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ui.shelfOptions.map((opt) => (
-                          <SelectItem key={opt} value={opt}>
-                            {opt}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      {selectedShelves.length === storeShelfOptions.length
+                        ? "Bỏ chọn tất cả"
+                        : "Chọn tất cả"}
+                    </button>
                   </div>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {storeShelfOptions.map((opt) => {
+                      const checked = selectedShelves.includes(opt)
+                      return (
+                        <label
+                          key={opt}
+                          className="flex cursor-pointer items-center gap-2 rounded-[3.2px] border border-border-subtle bg-secondary px-2.5 py-1.5 text-[12.5px] text-white transition-colors hover:border-primary"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleShelf(opt)}
+                            className="h-3.5 w-3.5 accent-primary"
+                          />
+                          <span className="truncate">{opt}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </div>
 
-                  <div className="flex flex-col gap-1.5">
-                    <Label
-                      htmlFor="c4TimeSlotSelect"
-                      className="text-[12px] font-medium text-foreground"
-                    >
-                      Khung giờ
-                    </Label>
-                    <Select value={timeSlot} onValueChange={setTimeSlot}>
-                      <SelectTrigger id="c4TimeSlotSelect" className="w-full bg-card">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ui.timeSlotOptions.map((opt) => (
-                          <SelectItem key={opt} value={opt}>
-                            {opt}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="c4TimeSlotSelect"
+                    className="text-[12px] font-medium text-foreground"
+                  >
+                    Khung giờ
+                  </Label>
+                  <Select value={timeSlot} onValueChange={setTimeSlot}>
+                    <SelectTrigger id="c4TimeSlotSelect" className="w-full bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ui.timeSlotOptions.map((opt) => (
+                        <SelectItem key={opt} value={opt}>
+                          {opt}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -335,17 +385,42 @@ export function SpotAuditPage() {
                     <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
                       Trạng thái
                     </th>
+                    <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
+                      Người nhận
+                    </th>
+                    <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
+                      Nhận / Xong
+                    </th>
+                    <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
+                      Lý do quá hạn
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {history.map((h) => (
                     <tr key={h.id} className="border-b border-border-subtle hover:bg-white/[0.02]">
                       <td className="p-3 text-[13.2px] font-medium text-white">{h.store}</td>
-                      <td className="p-3 text-[13.2px] text-foreground">{h.shelf}</td>
+                      <td className="p-3 text-[13.2px] text-foreground">
+                        {h.shelves && h.shelves.length > 0 ? h.shelves.join(", ") : h.shelf}
+                      </td>
                       <td className="p-3 text-[13.2px] text-foreground">{h.timeSlot}</td>
                       <td className="p-3 text-[13.2px] text-foreground">{h.deadline}</td>
                       <td className="p-3 text-[13.2px]">
-                        <ChainBadge label={h.status} variant={statusBadgeVariant(h.badge)} />
+                        <ChainBadge
+                          label={h.status}
+                          variant={statusBadgeVariant(h.badge, h.status)}
+                        />
+                      </td>
+                      <td className="p-3 text-[13.2px] text-foreground">{h.assignee ?? "—"}</td>
+                      <td className="p-3 text-[13.2px] text-foreground">
+                        {h.completedAt
+                          ? `Xong ${h.completedAt}`
+                          : h.acceptedAt
+                            ? `Nhận ${h.acceptedAt}`
+                            : "—"}
+                      </td>
+                      <td className="p-3 text-[13.2px] text-foreground">
+                        {overdueReasonLabel(h.overdueReason)}
                       </td>
                     </tr>
                   ))}

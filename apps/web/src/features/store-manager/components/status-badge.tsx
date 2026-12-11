@@ -11,20 +11,33 @@ const VARIANT_CLASSES: Record<StatusBadgeVariant, string> = {
 }
 
 export function resolveStatusVariant(label: string): StatusBadgeVariant {
-  if (label === "Trống" || label === "Không chụp" || label === "Ca bỏ sót") {
+  if (
+    label === "Trống" ||
+    label === "Không chụp" ||
+    label === "Ca bỏ sót" ||
+    label === "Hết kho" ||
+    label === "Lật lại"
+  ) {
     return "danger"
   }
-  if (label === "Sắp hết" || label === "Đang làm" || label === "Chờ gửi" || label === "Chờ duyệt") {
+  if (
+    label === "Sắp hết" ||
+    label === "Đang làm" ||
+    label === "Chờ gửi" ||
+    label === "Chờ duyệt" ||
+    label === "Mở"
+  ) {
     return "warning"
   }
-  if (label === "Sai SKU" || label === "Đã ghi nhận") {
+  if (label === "Sai SKU" || label === "Đã ghi nhận" || label === "hệ thống nhận diện sai") {
     return "info"
   }
   if (
     label === "Đã xong" ||
     label === "Hoạt động" ||
     label === "Đầy đủ" ||
-    label === "Đã xác nhận"
+    label === "Đã xác nhận" ||
+    label === "Đã châm"
   ) {
     return "success"
   }

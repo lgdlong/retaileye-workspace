@@ -2,7 +2,6 @@ import { Redirect, Stack } from "expo-router"
 import { getMobileAccessToken } from "@/lib/api"
 
 export default function AppGroupLayout() {
-  // Replace with real session hydration from SecureStore when auth backend is ready.
   const hasToken = Boolean(getMobileAccessToken())
 
   if (!hasToken && process.env.EXPO_PUBLIC_REQUIRE_AUTH === "true") {
@@ -12,10 +11,27 @@ export default function AppGroupLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: "#293042" },
-        headerTintColor: "#FFFFFF",
+        headerShown: false,
         contentStyle: { backgroundColor: "#202634" },
       }}
-    />
+    >
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="analysis/[captureId]" />
+      <Stack.Screen name="refill-run" />
+      <Stack.Screen
+        name="capture"
+        options={{
+          presentation: "fullScreenModal",
+          animation: "slide_from_bottom",
+        }}
+      />
+      <Stack.Screen
+        name="restock"
+        options={{
+          presentation: "fullScreenModal",
+          animation: "slide_from_bottom",
+        }}
+      />
+    </Stack>
   )
 }
