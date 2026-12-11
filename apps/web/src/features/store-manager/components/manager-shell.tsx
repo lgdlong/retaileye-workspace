@@ -8,6 +8,7 @@ import {
   UserCheck,
   Warning,
 } from "@phosphor-icons/react"
+import { deriveQueueTab } from "@retaileye/shared"
 import { useNavigate, useRouterState } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { DashboardShell, type SidebarNavGroup } from "@/components/layout/dashboard-shell"
@@ -36,7 +37,7 @@ export function ManagerShell() {
   const { data: shiftsData } = useShiftsQuery()
   const alerts = alertsData.alerts
   const shell = alertsData.shell
-  const pendingCount = alerts.filter((a) => a.reviewStatus === "pending_review").length
+  const pendingCount = alerts.filter((a) => deriveQueueTab(a) === "needs_action").length
   const missedCount = shiftsData.shifts.filter((s) => s.missed).length
 
   const { pathname, searchQ } = useRouterState({

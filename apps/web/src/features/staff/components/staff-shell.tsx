@@ -1,12 +1,10 @@
 import {
   ArrowLeft,
-  Bell,
   Camera,
-  Checks,
+  ClipboardText,
   IconContext,
-  MagnifyingGlass,
-  SquaresFour,
-  Warning,
+  ListChecks,
+  User,
 } from "@phosphor-icons/react"
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
 import { useState } from "react"
@@ -22,6 +20,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
 import { useAlertsQuery, useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
+import { parseStaffTaskQueue } from "../lib/task-queue"
 import { staffButton } from "./staff-button"
 
 interface StaffSearchState {
@@ -37,10 +36,8 @@ interface StaffSearchState {
 }
 
 const BOTTOM_TABS = [
-  { to: "/staff/shifts", label: "Ca", icon: SquaresFour },
-  { to: "/staff/capture", label: "Chụp", icon: Camera },
-  { to: "/staff/alerts", label: "Cảnh báo", icon: Warning },
-  { to: "/staff/tasks", label: "Việc", icon: Checks },
+  { to: "/staff/shifts", label: "Ca", icon: ClipboardText },
+  { to: "/staff/alerts", label: "Cần xử lý", icon: ListChecks },
 ] as const
 
 export function StaffShell() {
@@ -68,6 +65,7 @@ export function StaffShell() {
   const isAnalysis = pathname.startsWith("/staff/analysis")
   const isAlerts = pathname.startsWith("/staff/alerts")
   const isTasks = pathname.startsWith("/staff/tasks")
+  const isRefillRun = pathname.startsWith("/staff/refill-run")
 
   const selectedAlert =
     isAlerts && typeof search.alert === "string"
@@ -75,15 +73,14 @@ export function StaffShell() {
       : undefined
   const activeTaskQueue =
     isTasks && typeof search.queue === "string"
-      ? search.queue
-          .split(",")
-          .map((p) => p.trim())
-          .filter(Boolean)
+      ? parseStaffTaskQueue(search.queue, currentShelfId)
       : []
 
-  const showBack = isAnalysis || Boolean(selectedAlert) || activeTaskQueue.length > 0
+  const showBack =
+    isCapture || isAnalysis || isRefillRun || Boolean(selectedAlert) || activeTaskQueue.length > 0
+  const showBottomTabs = isShifts || (isAlerts && !selectedAlert)
 
-  const activeTaskPos =
+  const activeTaskItem =
     activeTaskQueue.length > 0
       ? (activeTaskQueue[search.idx ?? 0] ?? activeTaskQueue[0])
       : undefined
@@ -95,28 +92,23 @@ export function StaffShell() {
     title = "Quét QR & Chụp"
   } else if (isAnalysis) {
     title = `${currentShelfId} · ${shellData.storeInfo.planogram}`
+  } else if (isRefillRun) {
+    title = "Lượt châm của ca"
   } else if (isAlerts) {
-    title = selectedAlert ? `Cảnh báo · ${selectedAlert.shelf} ${selectedAlert.pos}` : "Cảnh báo"
+    title = selectedAlert ? `${selectedAlert.shelf} · ${selectedAlert.pos}` : "Cần xử lý"
   } else if (isTasks) {
-    title = activeTaskPos ? `${currentShelfId} · ${activeTaskPos}` : "Việc đang mở"
-  }
-
-  let s3Badge: { label: string; className: string } | null = null
-  if (isAnalysis) {
-    const openCount = shelfData.cells.filter(
-      (c) => c.status === "empty" || c.status === "wrong",
-    ).length
-    const unreadCount = shelfData.cells.filter((c) => c.status === "unchecked").length
-    if (openCount > 0) {
-      s3Badge = { label: "Đang châm", className: STAFF_STATUS_META.low.badgeClass }
-    } else if (unreadCount > 0) {
-      s3Badge = { label: "Còn ô chưa đọc", className: STAFF_STATUS_META.low.badgeClass }
-    } else {
-      s3Badge = { label: "Đạt chuẩn", className: STAFF_STATUS_META.ok.badgeClass }
-    }
+    title = activeTaskItem ? `${activeTaskItem.shelf} · ${activeTaskItem.pos}` : "Xác nhận châm"
   }
 
   function handleBack() {
+    if (isCapture) {
+      void navigate({ to: "/staff/shifts" })
+      return
+    }
+    if (isRefillRun) {
+      void navigate({ to: "/staff/shifts" })
+      return
+    }
     if (isAnalysis) {
       // Mock quay về S2 ở BƯỚC CAMERA (s2Mode="B"), không phải bước QR.
       void navigate({ to: "/staff/capture", search: { shelf: currentShelfId, mode: "camera" } })
@@ -169,58 +161,56 @@ export function StaffShell() {
                   <ArrowLeft size={16} weight="thin" />
                 </button>
               ) : null}
-              <h1 className="m-0 truncate text-[13.2px] font-medium leading-[1.3] text-white">
+              <h1 className="m-0 truncate text-[17px] font-medium leading-[1.3] text-white">
                 {title}
               </h1>
-              {s3Badge ? (
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                    s3Badge.className,
-                  )}
-                >
-                  {s3Badge.label}
-                </span>
-              ) : null}
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-              {isAlerts && !selectedAlert ? (
+              {isShifts ? (
                 <button
                   type="button"
-                  aria-label="Tìm kiếm cảnh báo"
                   onClick={() => {
-                    window.dispatchEvent(new CustomEvent("staff:toggle-alert-search"))
+                    void navigate({
+                      to: "/staff/capture",
+                      search: { mode: "qr", free: true },
+                    })
                   }}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  aria-label="Chụp kệ nhanh"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary-fill px-3 text-[13px] font-medium text-white transition-colors hover:bg-primary-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <MagnifyingGlass size={16} weight="thin" />
+                  <Camera size={16} weight="bold" />
+                  <span>Chụp nhanh</span>
                 </button>
               ) : null}
 
-              <button
-                type="button"
-                aria-label="Thông báo"
-                onClick={() => setBellOpen(true)}
-                className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <Bell size={16} weight="thin" />
-                <span
-                  className="absolute top-1.5 right-1.5 h-[7px] w-[7px] rounded-full border-[1.5px] border-card bg-destructive"
-                  aria-hidden="true"
-                />
-              </button>
+              {isAnalysis ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigate({
+                      to: "/staff/capture",
+                      search: { shelf: currentShelfId, mode: "camera" },
+                    })
+                  }}
+                  aria-label="Chụp lại kệ"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[8px] px-2.5 text-[13.5px] font-medium text-primary transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <Camera size={16} weight="bold" />
+                  <span>Chụp lại</span>
+                </button>
+              ) : null}
 
-              <button
-                type="button"
-                aria-label={`Tài khoản ${shellData.storeInfo.staff}`}
-                onClick={() => setAvatarOpen(true)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <span className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-full border border-primary/40 bg-primary/16 text-[12.5px] font-medium text-white transition-colors hover:bg-primary/28">
-                  {shellData.storeInfo.staff.trim().slice(-1).toUpperCase() || "A"}
-                </span>
-              </button>
+              {isShifts ? (
+                <button
+                  type="button"
+                  aria-label={`Tài khoản ${shellData.storeInfo.staff}`}
+                  onClick={() => setAvatarOpen(true)}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-white transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <User size={18} weight="regular" />
+                </button>
+              ) : null}
             </div>
           </header>
 
@@ -232,30 +222,31 @@ export function StaffShell() {
             <Outlet />
           </main>
 
-          {/* Bottom Tab Bar */}
-          <nav
-            aria-label="Điều hướng chính"
-            className="z-10 grid h-[calc(56px+max(0px,env(safe-area-inset-bottom)))] min-h-[calc(56px+max(0px,env(safe-area-inset-bottom)))] grid-cols-4 border-t border-border bg-card pb-[max(0px,env(safe-area-inset-bottom))]"
-          >
-            {BOTTOM_TABS.map((tab) => {
-              const Icon = tab.icon
-              const active =
-                pathname.startsWith(tab.to) || (isAnalysis && tab.to === "/staff/capture")
-              return (
-                <Link
-                  key={tab.to}
-                  to={tab.to}
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                    active ? "text-[#599AEA]" : "text-[#94989B] hover:text-foreground",
-                  )}
-                >
-                  <Icon size={16} weight="thin" />
-                  <span>{tab.label}</span>
-                </Link>
-              )
-            })}
-          </nav>
+          {/* Bottom Tab Bar (matches Mobile 2-tab bar) */}
+          {showBottomTabs ? (
+            <nav
+              aria-label="Điều hướng chính"
+              className="z-10 grid h-[calc(62px+max(0px,env(safe-area-inset-bottom)))] min-h-[calc(62px+max(0px,env(safe-area-inset-bottom)))] grid-cols-2 border-t border-border bg-card pb-[max(6px,env(safe-area-inset-bottom))] pt-1"
+            >
+              {BOTTOM_TABS.map((tab) => {
+                const Icon = tab.icon
+                const active = pathname.startsWith(tab.to)
+                return (
+                  <Link
+                    key={tab.to}
+                    to={tab.to}
+                    className={cn(
+                      "flex flex-col items-center justify-center gap-0.5 text-[11.5px] font-medium no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                      active ? "text-[#599AEA]" : "text-[#A9ACB3] hover:text-foreground",
+                    )}
+                  >
+                    <Icon size={20} weight="regular" />
+                    <span>{tab.label}</span>
+                  </Link>
+                )
+              })}
+            </nav>
+          ) : null}
 
           {/* Desktop Guard */}
           {!guardDismissed ? (

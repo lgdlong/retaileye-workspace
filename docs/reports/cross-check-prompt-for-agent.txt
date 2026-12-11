@@ -1,0 +1,290 @@
+PROMPT — THIẾT KẾ NGHIỆP VỤ "CHẤM CHÉO" CHO RETAIL EYE
+================================================================
+Bạn là chuyên gia phân tích nghiệp vụ (business analyst) cho hệ thống bán lẻ.
+Nhiệm vụ: thiết kế lại nghiệp vụ "chấm chéo" (cross-check) cho một đồ án
+capstone, dựa trên toàn bộ ràng buộc dưới đây. KHÔNG viết code.
+Kết quả là một đặc tả nghiệp vụ bằng tiếng Việt.
+
+================================================================
+PHẦN A — BỐI CẢNH DỰ ÁN
+================================================================
+
+NGUỒN TÀI LIỆU. `docs/dky2.docx` là bản mô tả đồ án gốc, tức đề bài do
+giảng viên cấp cho nhóm. Đó là nguồn duy nhất có thẩm quyền. Toàn bộ tệp
+markdown khác (`docs/UseCase-*.md`, `docs/ux/*.md`, báo cáo trong
+`docs/reports/`) đều do nhóm tự viết thêm trong quá trình thiết kế và code,
+không được ai phê duyệt làm yêu cầu chính thức. Chúng chỉ là diễn giải và đề
+xuất, và có chỗ tự đặt thêm yêu cầu mà đề bài không có. Khi hai bên mâu thuẫn
+thì `dky2.docx` đúng.
+
+RetailEye: nhân viên cửa hàng dùng điện thoại chụp ảnh từng kệ hàng theo lịch.
+Hệ thống (computer vision) đọc từng ô kệ: đầy / sắp hết / trống / sai sản phẩm
+/ không đọc được. Mỗi ô lỗi sinh cảnh báo, cảnh báo đã xác nhận sinh task châm
+hàng, task chỉ đóng khi ảnh chụp lại sau khi châm đạt chuẩn.
+
+Vai trò:
+- Store Staff: chụp ảnh, xử lý task châm hàng, báo hết kho.
+- Store Manager: duyệt cảnh báo tin cậy thấp, giao task, quản lý planogram,
+  đặt lịch kiểm tra, xử lý báo hết kho.
+- Chain Manager (trụ sở): so sánh cửa hàng, xem SKU hay thiếu, gửi kiểm tra
+  đột xuất, chấm chéo, đặt chỉ tiêu chuỗi.
+- System Admin: quản lý tài khoản, kệ/QR, SKU, ngưỡng cấu hình.
+
+Quy mô: đồ án 4-5 sinh viên, 14 tuần, demo trước hội đồng. Dữ liệu demo 3 cửa
+hàng (2 kệ giả lập + ảnh đối tác + lịch sử seed). Chưa có backend thật, chưa
+có POS/ERP.
+
+================================================================
+PHẦN B — ĐỀ BÀI GỐC (dky2.docx) NÓI GÌ VỀ CHẤM CHÉO
+================================================================
+
+Đây là TOÀN BỘ những gì register nói về chấm chéo. Bốn chỗ, không chi tiết
+hơn, và chỉ chỗ thứ hai là dài.
+
+Trong toàn bộ prompt này, "register" luôn nghĩa là `docs/dky2.docx`, bản mô tả
+đồ án gốc do giảng viên cấp cho nhóm. Nó không phải tài liệu nhóm tự viết.
+
+GHI CHÚ VỀ CÁCH TRÍCH DẪN. Register là tệp Word nên số dòng vô nghĩa khi
+mở bằng công cụ khác. Mọi vị trí dưới đây chỉ bằng mục, tiêu đề vai và câu
+dẫn, không bằng số dòng. Ba mục cần tra là `b. Proposed solutions`,
+`c. Functional requirements` (trong đó có các tiêu đề vai `Store Staff`,
+`Store Manager`, `Chain Manager (headquarters)`, `System Administrator`, và
+`Non-functional requirements`), cùng `4. Other comments`.
+
+Nguyên văn những câu quan trọng đã chép sẵn ở dưới, nên bạn không phải mở file
+cũng làm được. Nếu câu chữ trong register khác bản chép ở đây thì bản trong
+register là chuẩn, và bạn phải nói rõ chỗ lệch khi trả lời.
+
+1) Vai Chain Manager:
+   "pick a few photos at random each period for a manual cross-check against
+   the shelf by a staff member of another store of the chain or a
+   headquarters person (the difference feeds a trust score of the store)"
+
+2) Dashboard chuỗi, mục `b. Proposed solutions`, đoạn mở đầu bằng
+   `Dashboards: per store, a stock-out`, nguyên văn:
+   "the on-shelf availability rate per store (share of planogram cells found
+   stocked with the right product in the audit rounds of a period; cells of a
+   missed audit round, cells that cannot be read in the photo and cells whose
+   alert was dismissed by the store manager count as not checked, never as
+   stocked, and the rate is always shown together with a separate
+   data-coverage figure (rounds photographed, cells readable, alerts
+   dismissed) and the number of missed rounds, never merged into one score, so
+   that a store is not penalized for honestly reporting unreadable cells)"
+   Ràng buộc cứng: CẤM gộp thành một điểm, và cấm tính ô không đọc được là
+   "đã có hàng".
+
+3) Gói công việc số 4: "chain-manager spot audits and random photo
+   cross-check" là hạng mục phải làm.
+
+4) Ngoài phạm vi: "independent audits by a person from outside the store ...
+   including the random cross-check of photos by an outside person, make
+   gaming harder and easier to detect but cannot prove that it did not
+   happen".
+
+Register KHÔNG quy định: số ảnh mỗi kỳ, độ dài kỳ, hạn chót chấm, người chấm
+có trả công không, chấm ảnh hay kiểm tra thực địa, trọng số của chấm chéo
+trong công thức tin cậy, chuyện gì xảy ra khi lệch, ẩn danh, chấm một chiều
+hay hai chiều, ảnh đối chứng.
+
+================================================================
+PHẦN B2 — CHỖ CẦN GIẢI TRÌNH VỀ ĐIỂM TIN CẬY
+================================================================
+(phần này về register, không phải về tài liệu phụ nào)
+
+Đoạn Dashboard ở mục `b. Proposed solutions` cấm gộp tỉ lệ đầy kệ với độ
+phủ và số ca bỏ sót thành một điểm, lý do nêu rõ là để cửa hàng không bị
+phạt vì khai trung thực ô không đọc được.
+
+Repo ĐÃ tôn trọng luật này. Bảng so sánh ở `compare-page.tsx:180-275` có sáu
+cột rời là cửa hàng, OSA, độ phủ, ca bỏ sót mỗi tuần, tỷ lệ bỏ qua và điểm
+tin cậy.
+
+Vấn đề còn lại là `Store Trust Score` là một số tổng hợp thứ hai, thêm vào,
+ghép từ ba thành phần trùng ý với ba thứ register muốn tách rời. Bạn phải
+nêu ranh giới để nó là số bổ sung chứ không thay thế phần hiển thị rời, và
+giải trình ranh giới đó trước hội đồng.
+
+================================================================
+PHẦN C — TÀI LIỆU NHÓM TỰ VIẾT (không phải đề bài gốc)
+================================================================
+
+CẢNH BÁO VỀ THẨM QUYỀN. Chỉ `docs/dky2.docx` là bản mô tả đồ án gốc mà nhà
+trường và hội đồng công nhận. Mọi tệp dưới đây do nhóm tự viết thêm trong quá
+trình thiết kế và code, không có giá trị ràng buộc. Chúng có thể tự đặt thêm
+yêu cầu mà register không có. Khi mâu thuẫn, register thắng, và bạn phải chỉ
+ra chỗ mâu thuẫn đó chứ không được lặng lẽ theo tài liệu tự viết.
+
+docs/UseCase-Flow-Entity.md (nhóm tự soạn):
+- Thực thể CrossCheck: trạng thái pending -> scored. Quan hệ: Capture 1-N
+  CrossCheck (một ảnh bị chấm nhiều lần), User 1-N CrossCheck (người chấm).
+- Store Trust Score ghép từ 3 thành phần: tỉ lệ chấm chéo khớp, tỉ lệ bác
+  cảnh báo, tỉ lệ ca bỏ lỡ.
+
+docs/ux/UX-Chain-Manager.md (nhóm tự soạn, màn C5 nửa dưới):
+- Nút "Lấy ảnh ngẫu nhiên": chọn ảnh chưa từng chấm, ưu tiên ảnh đã bị bác.
+- Mỗi ô: hiện SKU, kết quả AI, cặp nút Đúng/Sai, bắt buộc chọn trước khi gửi.
+- Bộ đếm tiến độ dạng "7/40 ô".
+- Cần >= 30 ô chấm mới tính Trust Score; chưa đủ thì hiện dấu gạch ngang.
+- Mỗi ảnh chỉ chấm một lần cho mỗi người.
+- LƯU Ý: con số 30 ô là do tài liệu UX tự đặt, REGISTER KHÔNG CÓ. Cần quyết
+  định đây là hợp đồng thật hay con số vẽ cho đẹp.
+
+docs/UseCase-List.md (nhóm tự soạn): CM-08 hậu kiểm chéo ảnh ngẫu nhiên từ
+tập ảnh trong kỳ để tính Store Trust Score.
+
+================================================================
+PHẦN D — CODE HIỆN TẠI (mock, chưa có backend)
+================================================================
+
+packages/shared/src/schemas/chain-manager.ts:
+- CrossCheckPhotoSchema chỉ có: store, slot, sku, aiState, verdict, thumbPattern.
+- KHÔNG có: kỳ/đợt, người chấm, người được giao, hạn, trạng thái đợt.
+- Không có thực thể "đợt chấm" nào trong toàn bộ shared.
+
+apps/web/src/features/chain-manager/components/quality-page.tsx:
+- Bảng vẽ 5 cột: cửa hàng, vị trí ô (kèm SKU), hình thu nhỏ, kết luận, thao tác.
+- Chỉ có một nút ở cột thao tác, "Đánh dấu lệch", một chiều, đổi Khớp -> Lệch
+  vĩnh viễn, không sửa lại được.
+- Trường aiState CÓ trong dữ liệu mẫu nhưng KHÔNG được vẽ ra màn hình.
+  Người chấm không thấy máy đã nói gì.
+- Điểm tin cậy là ba số gõ cứng trong seed: 92, 84, 61. Không có hàm tính.
+- TÊN CỬA HÀNG HIỂN THỊ CHO NGƯỜI CHẤM. Không ẩn danh.
+- Thiếu toàn bộ: nút lấy ảnh ngẫu nhiên, cặp nút Đúng/Sai, bộ đếm tiến độ,
+  luật mẫu tối thiểu.
+
+Phía nhân viên: không có màn hình chấm chéo nào. Câu "giao cho nhân viên cửa
+hàng khác" hiện không có nơi thực hiện.
+
+Nối giữa các feature: không feature nào import store của feature khác. Số liệu
+tỉ lệ bác cảnh báo (CM-07) ở màn Chain Manager đọc seed tĩnh, không nối với
+hành vi bác thật ở màn Store Manager. Hai màn chưa nói chuyện với nhau.
+
+================================================================
+PHẦN E — VẤN ĐỀ NGHIỆP VỤ CỐT LÕI (quan điểm của người đặt hàng)
+================================================================
+
+Register giao việc chấm cho NHÂN VIÊN CỬA HÀNG KHÁC. Vấn đề:
+
+- Thứ được chấm là MÁY ĐỌC ẢNH đúng/sai, không phải con người. Nếu UI diễn
+  đạt đúng thì mức độ nhạy cảm giảm.
+- Nhưng người được lợi từ điểm tin cậy là TRỤ SỞ, không phải nhân viên.
+  Nhân viên mất thời gian bán hàng, không được gì. Lao động không công cho
+  chỉ số của người khác.
+- Chỉ ra lỗi của người khác là việc nhạy cảm, dễ mất lòng, nhất là khi quan
+  hệ trong chuỗi còn dài.
+- Nếu phạt khi không làm thì càng bất công, vì đó không phải chức trách bán
+  hàng của họ.
+- Chấm chéo hai chiều (A chấm B, B chấm A) tạo động lực chấm cho nhau đẹp.
+  Register không cấm.
+
+Nguyên tắc rút ra: người làm phải là người có lợi, hoặc phải có cơ chế để
+người có lợi làm cho tử tế.
+
+Ba luật chống đối phó (chưa có trong register):
+1) Ẩn danh cửa hàng bị chấm: người chấm không biết mình chấm cửa hàng nào;
+   cửa hàng không biết ai chấm mình.
+2) Ảnh đối chứng: trộn vào lô vài ảnh đã biết đáp án, đo xem người chấm có
+   bắt được lỗi cố ý không. Không có ground truth thì "tỉ lệ khớp" chỉ đo
+   mức độ siêng bấm nút, không đo năng lực chấm.
+3) Chấm một chiều + ghép cặp ngẫu nhiên, chặn thông đồng hai chiều.
+
+================================================================
+PHẦN F — BA HƯỚNG GIAO VIỆC ĐÃ NÊU (chưa chốt)
+================================================================
+
+A) Chain Manager tự chấm mẫu.
+   Ưu: người được lợi tự làm, đúng chức trách kiểm soát chuỗi.
+   Nhược: một người chấm hết thì chậm, mất tính chéo.
+
+B) Quản lý cửa hàng A chấm cửa hàng B, xoay vòng.
+   Ưu: ngang cấp, không quan hệ trên dưới; kiểm soát là phần chức trách
+   quản lý.
+   Nhược: vẫn có thể thông đồng; lệch lịch ca.
+
+C) Nhân viên tự nguyện, có đền bù, giới hạn thời gian.
+   Ưu: chia việc nhỏ, ghi nhận công.
+   Nhược: vẫn là việc phụ, khó ép chất lượng.
+
+================================================================
+PHẦN G — HAI RÀNG BUỘC CỨNG VÀ MỘT MÂU THUẪN PHẢI CHỈ RA
+================================================================
+
+Ràng buộc 1, mục `c. Functional requirements`, dưới tiêu đề vai
+`Chain Manager (headquarters)`, gạch đầu dòng chứa
+`pick a few photos at random each period`:
+   Chấm chéo được định nghĩa là "manual cross-check AGAINST THE SHELF" bởi
+   nhân viên cửa hàng khác trong chuỗi hoặc người trụ sở. Câu chữ để mở giữa
+   hai cách hiểu: (a) người chấm nhìn ảnh và phán máy đọc đúng/sai; (b) người
+   chấm đến tận nơi đối chiếu kệ thật. Cách hiểu (b) đá với khai báo NGOÀI
+   PHẠM VI ở mục `4. Other comments`, gạch đầu dòng mở đầu bằng `Out of
+   scope:`, nơi kiểm tra bởi người ngoài cửa hàng bị khai là không làm. Bạn
+   phải chọn và nói rõ lý do.
+
+Ràng buộc 2, mục `c. Functional requirements`, dưới tiêu đề
+`Non-functional requirements`, gạch đầu dòng bắt đầu bằng
+`Input photos, overlay images, planogram version and decisions`:
+   Ảnh chỉ được xem bởi các vai thuộc CÙNG cửa hàng và Chain Manager.
+
+Mâu thuẫn: ràng buộc 2 cấm đúng cái mà ràng buộc 1 yêu cầu. Đây là mâu thuẫn
+trong chính register, không phải thiếu sót của nhóm. Bạn phải chỉ ra nó và
+đưa ra cách gỡ, không được lặng lẽ chọn một bên.
+
+================================================================
+PHẦN H — CÂU HỎI BẠN PHẢI TRẢ LỜI
+================================================================
+
+Với mỗi câu, đưa ra phương án đề xuất + lý do + rủi ro:
+
+1) Người chấm là ai, và họ được lợi gì trực tiếp? Có thể chia hai pha (demo
+   vs vận hành thật) không?
+2) Bắt buộc hay tự nguyện? Nếu bắt buộc thì dựa trên chức trách nào?
+3) Chấm ảnh hay kiểm tra thực địa? Nếu chấm ảnh thì cần thấy gì để phán
+   đoán được?
+4) Kỳ dài bao lâu, số ảnh mỗi kỳ, hạn chót chấm? Đề xuất số cụ thể.
+5) Lệch quá nhiều thì chuyện gì xảy ra? Mở cảnh báo, tạo việc, hay chỉ ghi
+   nhận? Có nên tự động mở lại cảnh báo đã bị bác không?
+6) Điểm tin cậy là số bổ sung; ranh giới nào để nó không thay thế phần hiển
+   thị rời (OSA, độ phủ, ca bỏ sót, tỷ lệ bỏ qua) theo đoạn Dashboard? Ngưỡng
+   tối thiểu bao nhiêu ô? Con số 30 ô có giữ không?
+7) Ẩn danh tới mức nào (tên cửa hàng, tên kệ, cả hai)? Ẩn với ai và không
+   ẩn với ai?
+8) Ảnh đối chứng: tỉ lệ bao nhiêu, ai tạo, có công khai cho người chấm
+   không? Nếu người chấm phát hiện có ảnh đối chứng thì sao?
+9) Có chặn chấm hai chiều không, bằng cách nào (lịch xoay vòng, ghép cặp
+   ẩn danh, cấm trùng cặp)?
+10) Kết quả chấm có quay lại đánh giá cá nhân không? Hay chỉ dùng cho chất
+    lượng AI và chỉ số minh bạch dữ liệu?
+11) Ai được tạo đợt: Chain Manager bấm tay hay hệ thống tự động theo lịch?
+12) Chấm lại / sửa kết quả chấm: có được phép không, trong bao lâu, ai được
+    sửa?
+13) Quyền xem ảnh: theo đợt hay theo cửa hàng? Nếu theo đợt thì đợt đóng
+    thì quyền mất đúng không?
+14) Nếu không có ai chấm (không ai nhận đợt), hệ thống ghi nhận thế nào?
+    Điểm tin cậy hiện gì? Có bị coi là "ca bỏ lỡ" không?
+
+================================================================
+PHẦN I — ĐỊNH DẠNG ĐẦU RA
+================================================================
+
+1) Tóm tắt nghiệp vụ đề xuất trong 1 đoạn (ai làm gì, khi nào, để làm gì).
+2) Sơ đồ luồng (text/mermaid): tạo đợt -> giao -> chấm -> tổng hợp -> cập
+   nhật điểm tin cậy.
+3) Bảng so sánh 3 hướng giao việc ở PHẦN F theo 5 tiêu chí: động lực, chất
+   lượng dữ liệu, chi phí vận hành, rủi ro quan hệ, độ phức tạp code.
+4) Đặc tả màn hình tối thiểu cho mỗi vai (Chain Manager, người chấm, Store
+   Manager nếu cần), chỉ liệt kê thành phần + hành vi.
+5) Thực thể dữ liệu cần thêm/sửa so với CrossCheckPhotoSchema hiện tại.
+6) Công thức điểm tin cậy với ví dụ số cụ thể (cho 3 cửa hàng demo 92/84/61).
+7) Danh sách quyết định CẦN NHÓM CHỐT, mỗi cái kèm 2 lựa chọn và khuyến
+   nghị.
+8) Rủi ro còn lại và điều phải nói rõ với hội đồng khi bảo vệ.
+9) Những gì CÓ THỂ cắt bớt để kịp demo (MVP boundary).
+
+Ràng buộc viết:
+- Tiếng Việt, câu ngắn. Chỉ viết đoạn khi cần giải thích nhiều luận điểm nối
+  tiếp; còn lại dùng bảng và gạch đầu dòng.
+- Không viết code. Không đề xuất thêm hệ thống bên ngoài (POS, ERP,
+  notification service) nếu không thật sự cần.
+- Mỗi khẳng định phải chỉ rõ nó đến từ register, từ tài liệu phụ trong repo,
+  hay là đề xuất của bạn.
+- Giữ đúng KISS/YAGNI: đồ án 14 tuần, không được đề xuất giải pháp quá mức.

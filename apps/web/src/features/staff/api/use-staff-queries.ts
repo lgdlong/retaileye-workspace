@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { SPOT_AUDIT_QUERY_KEY } from "@/mock-data/spot-audit"
 import { staffKeys } from "./keys"
 import { staffStore } from "./staff-store"
 
@@ -39,6 +40,10 @@ function getOpenTasksPayload() {
   }
 }
 
+function getRefillRunPayload(shiftId?: string) {
+  return staffStore.getRefillRun(shiftId)
+}
+
 export function useStaffShellQuery() {
   return useQuery({
     queryKey: staffKeys.shell(),
@@ -76,5 +81,21 @@ export function useOpenTasksQuery() {
     queryKey: staffKeys.openTasks(),
     queryFn: getOpenTasksPayload,
     initialData: getOpenTasksPayload,
+  })
+}
+
+export function useRefillRunQuery(shiftId?: string) {
+  return useQuery({
+    queryKey: staffKeys.refillRun(shiftId),
+    queryFn: () => getRefillRunPayload(shiftId),
+    initialData: () => getRefillRunPayload(shiftId),
+  })
+}
+
+export function useSpotAuditsQuery() {
+  return useQuery({
+    queryKey: SPOT_AUDIT_QUERY_KEY,
+    queryFn: () => staffStore.listSpotAudits(),
+    initialData: () => staffStore.listSpotAudits(),
   })
 }

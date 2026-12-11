@@ -1,14 +1,21 @@
-import type {
-  StaffAlert,
-  StaffBackroomRequest,
-  StaffCapture,
-  StaffNotification,
-  StaffOpenTask,
-  StaffShelf,
-  StaffShelfCell,
-  StaffShiftList,
-  StaffStoreInfo,
+import {
+  type AlertResolutionStatus,
+  type AlertType,
+  buildRefillRun,
+  parseShelfIds,
+  type RefillRun,
+  type StaffAlert,
+  type StaffBackroomRequest,
+  type StaffCapture,
+  type StaffNotification,
+  type StaffOpenTask,
+  type StaffShelf,
+  type StaffShelfCell,
+  type StaffShiftList,
+  type StaffStoreInfo,
 } from "@retaileye/shared"
+import { alertResolutionsStore, resetAlertResolutions } from "@/mock-data/alert-resolutions"
+import { spotAuditStore } from "@/mock-data/spot-audit"
 import {
   STAFF_ALERTS,
   STAFF_BASE_CELLS,
@@ -22,6 +29,8 @@ import {
 interface StaffState {
   cellsByShelf: Record<string, StaffShelfCell[]>
   capturedShelves: Record<string, boolean>
+  resolvedKeys: Record<string, boolean>
+  backroomKeys: Record<string, boolean>
   alerts: StaffAlert[]
   backroomRequests: StaffBackroomRequest[]
   captures: StaffCapture[]
@@ -31,6 +40,8 @@ function createInitialState(): StaffState {
   return {
     cellsByShelf: {},
     capturedShelves: {},
+    resolvedKeys: {},
+    backroomKeys: {},
     alerts: STAFF_ALERTS.map((a) => ({
       ...a,
       history: a.history.map((h) => ({ ...h })),
@@ -66,9 +77,9 @@ function ensureShelfCells(shelfId: string): StaffShelfCell[] {
       } else if (next === "low") {
         cell.facing = `1/${full}`
         cell.conf = 80
-      } else if (!cell.facing.includes("/")) {
+      } else if (next === "ok") {
         cell.facing = `${full}/${full}`
-        cell.conf = 92
+        cell.conf = Math.max(cell.conf, 92)
       }
       return cell
     })
@@ -78,6 +89,13 @@ function ensureShelfCells(shelfId: string): StaffShelfCell[] {
 
 export function resetStaffStore(): void {
   state = createInitialState()
+  resetAlertResolutions()
+}
+
+function mapSlotStatusToAlertType(status: StaffShelfCell["status"]): AlertType {
+  if (status === "low") return "Sắp hết"
+  if (status === "wrong") return "Sai SKU"
+  return "Trống"
 }
 
 export const staffStore = {
@@ -123,15 +141,79 @@ export const staffStore = {
     }
   },
 
-  resolveShelfCell(shelf: string, pos: string): StaffShelfCell | null {
+  resolveCellWithAction(
+    shelf: string,
+    pos: string,
+    action: AlertResolutionStatus,
+    reason?: string,
+  ): StaffShelfCell | null {
     const cells = ensureShelfCells(shelf)
     const target = cells.find((c) => c.pos === pos)
     if (!target) return null
+    const alertType = mapSlotStatusToAlertType(target.status)
+
+    alertResolutionsStore.recordStaffResolution({
+      shelf,
+      pos,
+      sku: target.sku,
+      conf: target.conf,
+      facing: target.facing,
+      type: alertType,
+      action,
+      by: STAFF_STORE.staff,
+      reason: reason ?? null,
+      sourceCaptureId: `cap-${shelf}`,
+    })
+
+    state.resolvedKeys[`${shelf}::${pos}`] = true
+    if (action === "Hết kho") {
+      state.backroomKeys[`${shelf}::${pos}`] = true
+    }
+    if (action === "Đã châm" || action === "hệ thống nhận diện sai") {
+      const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
+      target.status = "ok"
+      target.facing = `${full}/${full}`
+      target.conf = Math.max(target.conf, 95)
+    }
+    return { ...target }
+  },
+
+  resolveShelfCell(shelf: string, pos: string): StaffShelfCell | null {
+    return this.resolveCellWithAction(shelf, pos, "Đã châm")
+  },
+
+  recordEarlyAfterPhoto(shelf: string, pos: string): StaffShelfCell | null {
+    const cells = ensureShelfCells(shelf)
+    const target = cells.find((c) => c.pos === pos)
+    if (!target) return null
+    const alertType = mapSlotStatusToAlertType(target.status)
+
+    alertResolutionsStore.recordEarlyAfterPhoto({
+      shelf,
+      pos,
+      sku: target.sku,
+      conf: target.conf,
+      facing: target.facing,
+      type: alertType,
+      afterCaptureId: `after-${shelf}-${pos}-${Date.now()}`,
+      passed: true,
+      by: STAFF_STORE.staff,
+    })
+
+    state.resolvedKeys[`${shelf}::${pos}`] = true
     const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
     target.status = "ok"
     target.facing = `${full}/${full}`
     target.conf = Math.max(target.conf, 95)
     return { ...target }
+  },
+
+  addToRefillRun(shelf: string, _pos: string): void {
+    state.capturedShelves[shelf] = true
+  },
+
+  isBackroomReported(shelf: string, pos: string): boolean {
+    return Boolean(state.backroomKeys[`${shelf}::${pos}`])
   },
 
   listAlerts(): StaffAlert[] {
@@ -148,8 +230,10 @@ export const staffStore = {
     if (!target) return null
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+    const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
     target.tab = "done"
     target.status = "ok"
+    target.facing = `${full}/${full}`
     target.pendingApproval = false
     target.time = hhmm
     target.duration = `Đã châm xong lúc ${hhmm}`
@@ -207,5 +291,51 @@ export const staffStore = {
 
   listBackroomRequests(): readonly StaffBackroomRequest[] {
     return state.backroomRequests.map((r) => ({ ...r }))
+  },
+
+  getRefillRun(shiftId?: string): RefillRun {
+    const allShifts = [...STAFF_SHIFTS.today, ...STAFF_SHIFTS.week]
+    const targetShift = shiftId ? allShifts.find((s) => s.id === shiftId) : undefined
+    const shelfIds = targetShift
+      ? parseShelfIds(targetShift.shelves)
+      : Array.from(
+          new Set([
+            ...STAFF_SHIFTS.today.flatMap((s) => parseShelfIds(s.shelves)),
+            ...Object.keys(state.capturedShelves).filter((id) => state.capturedShelves[id]),
+          ]),
+        )
+
+    for (const id of shelfIds) {
+      if (state.capturedShelves[id]) {
+        ensureShelfCells(id)
+      }
+    }
+
+    return buildRefillRun({
+      cellsByShelf: state.cellsByShelf,
+      shelfIds,
+      capturedShelves: state.capturedShelves,
+      isCellResolved: (shelf, pos) => Boolean(state.resolvedKeys[`${shelf}::${pos}`]),
+    })
+  },
+
+  listSpotAudits() {
+    return spotAuditStore.listOpenForStore(STAFF_STORE.store)
+  },
+
+  getSpotAudit(taskId: string) {
+    return spotAuditStore.getById(taskId)
+  },
+
+  acceptSpotAudit(taskId: string) {
+    return spotAuditStore.acceptSpotAudit(taskId, STAFF_STORE.staff)
+  },
+
+  markSpotAuditShelfCaptured(taskId: string, shelfId: string) {
+    return spotAuditStore.markShelfCaptured(taskId, shelfId)
+  },
+
+  completeSpotAudit(taskId: string) {
+    return spotAuditStore.completeSpotAudit(taskId)
   },
 }

@@ -71,7 +71,7 @@ export function qualityUi(stores: ChainStore[]) {
 }
 
 export function shellUi(stores: ChainStore[], targets: ChainTargets, history: SpotAudit[]) {
-  const pendingCount = history.filter((h) => h.status !== "Đã chụp").length
+  const pendingCount = history.filter((h) => h.status !== "Hoàn tất").length
   const topDismissal = topBy(stores, (s) => s.dismissal)
   return {
     alertMessage: topDismissal
@@ -110,6 +110,7 @@ export function spotAuditUi() {
       deadline: SPOT_AUDIT_DEFAULT_DEADLINE,
       peakWindow: SPOT_AUDIT_DEFAULT_PEAK_WINDOW,
       shelf: shelves[shelves.length - 1]?.name ?? "",
+      storeId: INITIAL_STORES[0]?.id ?? "ck-q1",
       storeIds: [...SPOT_AUDIT_DEFAULT_STORE_IDS],
       timeSlot: SPOT_AUDIT_DEFAULT_TIME_SLOT,
     },

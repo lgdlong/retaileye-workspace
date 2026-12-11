@@ -76,10 +76,10 @@ describe("staff S3/S4/S5 integration", () => {
     resetStaffStore()
   })
 
-  it("shows 'Còn 2 ô chưa đọc' and does not show 'Kệ đạt chuẩn' for Kệ 4 on S3", async () => {
+  it("shows '1 ô cần xử lý · 2 ô chưa đọc' and does not show 'Kệ đạt chuẩn' for Kệ 4 on S3", async () => {
     renderStaffRoute("/staff/analysis?shelf=K%E1%BB%87%204")
 
-    expect(await screen.findByText("Còn 2 ô chưa đọc")).toBeInTheDocument()
+    expect(await screen.findByText(/1 ô cần xử lý · 2 ô chưa đọc/)).toBeInTheDocument()
     expect(screen.queryByText("Kệ đạt chuẩn")).not.toBeInTheDocument()
   })
 

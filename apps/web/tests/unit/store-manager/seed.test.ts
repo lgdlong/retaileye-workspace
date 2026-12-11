@@ -45,12 +45,12 @@ describe("store-manager seed & store", () => {
     expect(types.has("Sắp hết")).toBe(true)
     expect(types.has("Sai SKU")).toBe(true)
 
-    const pending = alerts.filter((a) => a.reviewStatus === "pending_review")
-    const autoConfirmed = alerts.filter((a) => a.reviewStatus === "auto_confirmed")
-    expect(pending).toHaveLength(8)
-    expect(autoConfirmed).toHaveLength(4)
-    expect(autoConfirmed[0]?.confidence).toBeGreaterThan(90)
-    for (const item of pending) {
+    const openAlerts = alerts.filter((a) => a.resolutionStatus === "Mở")
+    const refilled = alerts.filter((a) => a.resolutionStatus === "Đã châm")
+    expect(openAlerts).toHaveLength(8)
+    expect(refilled).toHaveLength(4)
+    expect(refilled[0]?.confidence).toBeGreaterThan(90)
+    for (const item of openAlerts) {
       expect(item.confidence).toBeLessThanOrEqual(90)
     }
   })

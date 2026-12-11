@@ -17,10 +17,11 @@ export function useSendSpotAuditMutation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: {
-      storeIds: string[]
-      shelf: string
+      storeId: string
+      shelves: string[]
       timeSlot: string
       deadline: string
+      note?: string
     }) => chainManagerStore.sendSpotAudit(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: chainManagerKeys.spotAudit() })

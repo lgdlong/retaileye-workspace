@@ -30,7 +30,20 @@ export const ShelfSlotSchema = z.object({
 })
 
 export const AlertTypeSchema = z.enum(["Trống", "Sắp hết", "Sai SKU"])
-export const AlertReviewStatusSchema = z.enum(["pending_review", "auto_confirmed"])
+export const AlertReviewStatusSchema = z.enum([
+  "auto_confirmed",
+  "pending_review",
+  "confirmed",
+  "dismissed",
+])
+export const AlertResolutionStatusSchema = z.enum([
+  "Mở",
+  "Đã châm",
+  "hệ thống nhận diện sai",
+  "Hết kho",
+  "Bỏ qua",
+  "Lật lại",
+])
 
 export const AlertSchema = z.object({
   id: z.string().min(1),
@@ -39,7 +52,14 @@ export const AlertSchema = z.object({
   slotIdx: z.number().int().min(0).max(11),
   sku: z.string().min(1),
   type: AlertTypeSchema,
-  reviewStatus: AlertReviewStatusSchema,
+  reviewStatus: AlertReviewStatusSchema.optional(),
+  resolutionStatus: AlertResolutionStatusSchema.default("Mở"),
+  resolvedBy: z.string().nullable().optional(),
+  resolvedAt: z.string().nullable().optional(),
+  resolutionReason: z.string().nullable().optional(),
+  sourceCaptureId: z.string().nullable().optional(),
+  afterCaptureId: z.string().nullable().optional(),
+  afterCapturePassed: z.boolean().nullable().optional(),
   confidence: z.number().min(0).max(100),
   facing: z.string().min(1),
   time: z.string().min(1),

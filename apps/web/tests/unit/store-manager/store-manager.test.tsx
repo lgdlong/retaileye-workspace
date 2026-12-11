@@ -32,7 +32,7 @@ describe("store-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderWithProviders(<AlertsPage />)
 
-    expect(await screen.findByText("Danh sách cảnh báo (12)")).toBeInTheDocument()
+    expect(await screen.findByText("Danh sách cảnh báo (8)")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: /^Sai SKU \(1\)$/ }))
     expect(await screen.findByText("Danh sách cảnh báo (1)")).toBeInTheDocument()
@@ -44,32 +44,13 @@ describe("store-manager pages (deterministic)", () => {
     expect(screen.getByText("Không có cảnh báo nào phù hợp bộ lọc hiện tại.")).toBeInTheDocument()
   })
 
-  it("confirms pending alert and reduces pending_review count", async () => {
+  it("moves dismissed alert to Đã xử lý without deleting and confirms pending_review without duplicate tasks", async () => {
     const user = userEvent.setup()
     renderWithProviders(<AlertsPage />)
 
-    expect(await screen.findByText("Danh sách cảnh báo (12)")).toBeInTheDocument()
-    const beforePending = storeManagerStore
-      .listAlerts()
-      .filter((a) => a.reviewStatus === "pending_review").length
-    expect(beforePending).toBe(8)
+    expect(await screen.findByText("Danh sách cảnh báo (8)")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Xác nhận" })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: "Xác nhận" }))
-
-    await waitFor(() => {
-      const afterPending = storeManagerStore
-        .listAlerts()
-        .filter((a) => a.reviewStatus === "pending_review").length
-      expect(afterPending).toBe(7)
-    })
-    expect(await screen.findByText("Cảnh báo đã xác nhận (chỉ đọc)")).toBeInTheDocument()
-  })
-
-  it('blocks dismissing alert with "Khác" when note is empty and succeeds when note is provided', async () => {
-    const user = userEvent.setup()
-    renderWithProviders(<AlertsPage />)
-
-    expect(await screen.findByText("Danh sách cảnh báo (12)")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Bỏ qua" }))
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
@@ -84,7 +65,10 @@ describe("store-manager pages (deterministic)", () => {
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-      expect(storeManagerStore.listAlerts()).toHaveLength(11)
+      expect(storeManagerStore.listAlerts()).toHaveLength(12)
+      const dismissed = storeManagerStore.listAlerts().find((a) => a.resolutionStatus === "Bỏ qua")
+      expect(dismissed?.resolutionReason).toBe("Đã kiểm tra lại trên kệ")
+      expect(dismissed?.reviewStatus).toBe("dismissed")
     })
   })
 

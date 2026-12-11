@@ -1,19 +1,20 @@
-import type {
-  Alert,
-  EmployeeSummary,
-  OsaDayPoint,
-  PlanogramCell,
-  RepeatError,
-  RestockRequest,
-  Schedule,
-  ShelfSlot,
-  ShelfSummary,
-  Shift,
-  Task,
-  TaskPriority,
-} from "@retaileye/shared"
 import {
-  INITIAL_ALERTS,
+  hasOpenTaskForCell,
+  type Alert,
+  type EmployeeSummary,
+  type OsaDayPoint,
+  type PlanogramCell,
+  type RepeatError,
+  type RestockRequest,
+  type Schedule,
+  type ShelfSlot,
+  type ShelfSummary,
+  type Shift,
+  type Task,
+  type TaskPriority,
+} from "@retaileye/shared"
+import { alertResolutionsStore, resetAlertResolutions } from "@/mock-data/alert-resolutions"
+import {
   INITIAL_EMPLOYEES,
   INITIAL_M3_SLOTS_BY_SHELF,
   INITIAL_M7_GRID,
@@ -33,7 +34,6 @@ interface StoreManagerState {
   employees: EmployeeSummary[]
   shelves: ShelfSummary[]
   osa7Days: OsaDayPoint[]
-  alerts: Alert[]
   m3SlotsByShelf: Record<string, ShelfSlot[]>
   repeatErrors: RepeatError[]
   shifts: Shift[]
@@ -54,7 +54,6 @@ function createInitialState(): StoreManagerState {
     employees: INITIAL_EMPLOYEES.map((e) => ({ ...e })),
     shelves: INITIAL_SHELVES.map((s) => ({ ...s })),
     osa7Days: INITIAL_OSA_7_DAYS.map((p) => ({ ...p })),
-    alerts: INITIAL_ALERTS.map((a) => ({ ...a })),
     m3SlotsByShelf,
     repeatErrors: INITIAL_REPEAT_ERRORS.map((r) => ({ ...r })),
     shifts: INITIAL_SHIFTS.map((s) => ({ ...s })),
@@ -70,6 +69,7 @@ let state: StoreManagerState = createInitialState()
 
 export function resetStore(): void {
   state = createInitialState()
+  resetAlertResolutions()
 }
 
 export const storeManagerStore = {
@@ -86,16 +86,43 @@ export const storeManagerStore = {
     return state.osa7Days.map((p) => ({ ...p }))
   },
   listAlerts(): readonly Alert[] {
-    return state.alerts.map((a) => ({ ...a }))
+    return alertResolutionsStore.listAlerts()
   },
-  confirmAlert(alertId: string): Alert | null {
-    const target = state.alerts.find((a) => a.id === alertId)
-    if (!target) return null
-    target.reviewStatus = "auto_confirmed"
-    return { ...target }
+  dismissAlert(alertId: string, reason: string): Alert | null {
+    return alertResolutionsStore.dismissAlert(alertId, {
+      by: SM_UI.userTitle,
+      reason,
+    })
   },
-  dismissAlert(alertId: string): void {
-    state.alerts = state.alerts.filter((a) => a.id !== alertId)
+  confirmAlert(alertId: string): {
+    alert: Alert
+    autoClosed: boolean
+    taskCreated: boolean
+  } | null {
+    const res = alertResolutionsStore.confirmAlert(alertId, {
+      by: SM_UI.userTitle,
+    })
+    if (!res) return null
+    if (res.shouldCloseImmediately) {
+      return { alert: res.alert, autoClosed: true, taskCreated: false }
+    }
+    if (hasOpenTaskForCell(state.tasks, res.alert.shelf, res.alert.slot)) {
+      return { alert: res.alert, autoClosed: false, taskCreated: false }
+    }
+    const shelfCode = res.alert.shelf.split(" ")[0] ?? res.alert.shelf
+    this.addTask({
+      target: `${shelfCode} — ${res.alert.slot} (${res.alert.sku})`,
+      employee: state.employees[0]?.name ?? "Nhân viên ca",
+      deadline: SM_UI.defaultTaskDeadline,
+      priority: "Gấp",
+    })
+    return { alert: res.alert, autoClosed: false, taskCreated: true }
+  },
+  overturnAlert(alertId: string, reason: string): Alert | null {
+    return alertResolutionsStore.overturnAlert(alertId, {
+      by: SM_UI.userTitle,
+      reason,
+    })
   },
   getSlotsByShelf(): Readonly<Record<string, readonly ShelfSlot[]>> {
     const out: Record<string, readonly ShelfSlot[]> = {}

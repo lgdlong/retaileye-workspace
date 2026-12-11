@@ -32,6 +32,7 @@ export function QualityPage() {
   const stores = data.stores
   const summary = data.crossCheckSummary
   const photos = data.crossCheckPhotos
+  const dismissedAlerts = data.dismissedAlerts
   const ui = data.ui
 
   const overThresholdStores = stores.filter((st) => st.dismissal > threshold)
@@ -111,6 +112,28 @@ export function QualityPage() {
             </tbody>
           </table>
         </div>
+        {dismissedAlerts.length > 0 ? (
+          <div className="border-t border-border-subtle px-5 py-3">
+            <p className="mb-2 text-[12px] font-medium text-white">
+              Cảnh báo đã bác bỏ gần đây ({dismissedAlerts.length})
+            </p>
+            <div className="flex flex-col gap-1.5">
+              {dismissedAlerts.slice(0, 5).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] bg-elevated/40 px-3 py-2 text-[12px]"
+                >
+                  <span className="font-medium text-white">
+                    {item.shelf} · {item.slot} ({item.sku})
+                  </span>
+                  <span className="text-foreground">
+                    Lý do: {item.resolutionReason || item.note} · {item.resolvedAt ?? item.time}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-4">

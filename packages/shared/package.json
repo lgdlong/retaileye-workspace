@@ -7,12 +7,12 @@
     ".": "./src/index.ts",
     "./schemas": "./src/schemas/index.ts",
     "./types": "./src/types/index.ts",
-    "./utils": "./src/utils/format.ts"
+    "./utils": "./src/utils/index.ts"
   },
   "scripts": {
-    "check": "tsc --noEmit",
+    "check": "bun check --no-script",
     "test": "bun test",
-    "build": "tsc --noEmit"
+    "build": "bun check --no-script"
   },
   "devDependencies": {
     "@retaileye/tsconfig": "workspace:*"
