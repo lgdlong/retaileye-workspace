@@ -1,0 +1,24 @@
+Contrast ratios computed with ux-audit/scripts/contrast-check.py from token hex values
+(assumes tokens reach the screen unmodified; not pixel-measured).
+
+#94989B on #293042 (muted text on card)          4.53:1  AA pass
+#94989B on #202634 (muted text on canvas)        5.20:1  AA pass
+#7F838E on #202634 (sidebar inactive label)      3.99:1  AA FAIL  <- nav labels
+#A9ACB3 on #293042 (body text on card)           5.79:1  AA pass
+#4BBF73 on #293042 (success badge text)          5.64:1  AA pass
+#CC8B37 on #293042 (warning text)                4.58:1  AA pass
+#D97E7A on #293042 (danger badge text)           4.52:1  AA pass
+#699BCF on #293042 (info badge text)             4.51:1  AA pass
+#FFFFFF on #3266BB (primary button)              5.59:1  AA pass
+
+#C9ECD5 on #4BBF73 (drawer cell label, text-white/70 over success fill)
+                                                 1.83:1  AA FAIL
+Same class of label sits on bg-warning/55 and bg-destructive/65, which are darker,
+so those cells fail by a similar margin.
+
+CORRECTION (measured again, alpha blended over card #293042):
+white/70 on success/35 (#356253) = 4.4:1
+white/70 on warning/55 (#82623B) = 3.6:1
+white/70 on destructive/65 (#9B464A) = 3.9:1
+white solid on the same fills = 6.95 / 5.64 / 6.23; on secondary #343A4B = 11.33
+So the defect is white/70, not the fills; fix uses solid white.
