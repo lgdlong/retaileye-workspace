@@ -64,10 +64,42 @@ function cloneInitialState(): ChainManagerState {
   }
 }
 
-let state: ChainManagerState = cloneInitialState()
+const STORAGE_KEY = "retaileye:mock:chain-manager:v1"
+
+function loadState(): ChainManagerState {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (!raw) return cloneInitialState()
+    const parsed = JSON.parse(raw) as Partial<ChainManagerState>
+    if (!Array.isArray(parsed.stores) || !Array.isArray(parsed.crossCheckBatches)) {
+      return cloneInitialState()
+    }
+    return {
+      ...cloneInitialState(),
+      ...parsed,
+      crossCheckBatches: parsed.crossCheckBatches.map((b) => ({
+        ...b,
+        periodLabel: periodLabelFor(b.createdAt),
+      })),
+    }
+  } catch {
+    return cloneInitialState()
+  }
+}
+
+function persistState(): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  } catch {
+    // Hết quota hoặc storage bị chặn: mock vẫn chạy trong phiên, chỉ mất khi reload.
+  }
+}
+
+let state: ChainManagerState = loadState()
 
 export function resetChainStore(): void {
   state = cloneInitialState()
+  window.localStorage.removeItem(STORAGE_KEY)
   resetSpotAuditStore()
 }
 
@@ -78,7 +110,13 @@ function pad2(n: number): string {
 export function formatDeadlineDisplay(value: string): string {
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return value
-  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+}
+
+function periodLabelFor(createdAt: string): string {
+  const d = new Date(createdAt)
+  if (Number.isNaN(d.getTime())) return "Tuần"
+  return `Tuần ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`
 }
 
 const CROSS_CHECK_SAMPLE_PER_STORE = 12
@@ -95,21 +133,30 @@ function hash(value: string): number {
 
 function settleExpiredBatches(): void {
   const now = Date.now()
-  state.crossCheckBatches = state.crossCheckBatches.map((b) =>
-    (b.status === "Mở" || b.status === "Đang chấm") && new Date(b.deadlineAt).getTime() < now
-      ? { ...b, status: "Quá hạn", completedAt: b.completedAt ?? new Date(now).toISOString() }
-      : b,
-  )
+  let changed = false
+  state.crossCheckBatches = state.crossCheckBatches.map((b) => {
+    if ((b.status === "Mở" || b.status === "Đang chấm") && new Date(b.deadlineAt).getTime() < now) {
+      changed = true
+      return { ...b, status: "Quá hạn", completedAt: b.completedAt ?? new Date(now).toISOString() }
+    }
+    return b
+  })
+  if (changed) persistState()
 }
 
 function trustSnapshots(): StoreTrustSnapshot[] {
   settleExpiredBatches()
   const closedBatchIds = state.crossCheckBatches
-    .filter((b) => b.status === "Hoàn tất" || b.status === "Quá hạn")
+    .filter((b) => b.status === "Hoàn tất" || b.status === "Đóng sớm" || b.status === "Quá hạn")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, TRUST_WINDOW_BATCHES)
     .map((b) => b.id)
-  const items = state.crossCheckItems.filter((i) => closedBatchIds.includes(i.batchId))
+  // Cộng cả đợt đang chấm để số ô mẫu nhích ngay khi chấm, không phải chờ đóng đợt.
+  const active = state.crossCheckBatches.find((b) => b.status === "Mở" || b.status === "Đang chấm")
+  const batchIds = active ? [...closedBatchIds, active.id] : closedBatchIds
+  const items = state.crossCheckItems.filter(
+    (i) => batchIds.includes(i.batchId) && i.verdict !== "Chưa chấm",
+  )
   return state.stores.map((s) => computeTrustSnapshot(s.id, items))
 }
 
@@ -135,7 +182,7 @@ function sampledItems(batch: CrossCheckBatch, batchNo: number): CrossCheckItem[]
         slotCode: slot.code,
         slotIdx,
         sku: slot.sku,
-        aiState: slot.status,
+        aiState: slot.aiStatus ?? slot.status,
         confidence: slot.confidence,
         photoCells: shelf.slots.map((s) => s.status),
         verdict: "Chưa chấm",
@@ -250,6 +297,7 @@ export const chainManagerStore = {
       coverage: input.coverage,
       dismissal: input.dismissal,
     }
+    persistState()
     return { ...state.targets }
   },
 
@@ -277,6 +325,7 @@ export const chainManagerStore = {
         ...state.randomConfig,
         peakWindows: [...state.randomConfig.peakWindows, trimmed],
       }
+      persistState()
     }
     return {
       ...state.randomConfig,
@@ -289,6 +338,7 @@ export const chainManagerStore = {
       ...state.randomConfig,
       peakWindows: state.randomConfig.peakWindows.filter((w) => w !== windowValue),
     }
+    persistState()
     return {
       ...state.randomConfig,
       peakWindows: [...state.randomConfig.peakWindows],
@@ -308,6 +358,7 @@ export const chainManagerStore = {
       photosPerWeek: input.photosPerWeek || INITIAL_RANDOM_CONFIG.photosPerWeek,
       minDuration: input.minDuration || INITIAL_RANDOM_CONFIG.minDuration,
     }
+    persistState()
     return {
       ...state.randomConfig,
       peakWindows: [...state.randomConfig.peakWindows],
@@ -325,7 +376,7 @@ export const chainManagerStore = {
     const created = new Date(createdAt)
     const batch: CrossCheckBatch = {
       id: `ccb-${state.crossCheckBatches.length + 1}`,
-      periodLabel: `Tuần ${pad2(created.getDate())}/${pad2(created.getMonth() + 1)}`,
+      periodLabel: periodLabelFor(createdAt),
       createdBy: "Chain Manager",
       assigneeId: "chain-manager",
       status: "Mở",
@@ -341,6 +392,7 @@ export const chainManagerStore = {
     const items = sampledItems(batch, state.crossCheckBatches.length + 1)
     state.crossCheckBatches = [...state.crossCheckBatches, batch]
     state.crossCheckItems = [...state.crossCheckItems, ...items]
+    persistState()
     return { ...batch }
   },
 
@@ -375,6 +427,7 @@ export const chainManagerStore = {
           }
         : b,
     )
+    persistState()
     return { ...updated }
   },
 
@@ -389,11 +442,13 @@ export const chainManagerStore = {
     ).length
     const closed: CrossCheckBatch = {
       ...batch,
-      status: scoredItems === batch.totalItems ? "Hoàn tất" : "Quá hạn",
+      // Đóng tay khi còn ô chưa chấm là "đóng sớm", không phải ca bỏ sót.
+      status: scoredItems === batch.totalItems ? "Hoàn tất" : "Đóng sớm",
       scoredItems,
       completedAt: new Date().toISOString(),
     }
     state.crossCheckBatches = state.crossCheckBatches.map((b) => (b.id === batchId ? closed : b))
+    persistState()
     return { ...closed }
   },
 }

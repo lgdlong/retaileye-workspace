@@ -148,16 +148,20 @@ describe("chain-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderChainRoute("/chain/quality")
 
-    expect(
-      await screen.findByText(/Chưa có đợt chấm chéo\. Mỗi đợt lấy 12 ô\/cửa hàng/),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/Chưa có đợt\. Mỗi cửa hàng 12 ô/)).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Tạo đợt chấm" }))
 
     await waitFor(() => {
       expect(screen.getByText("0/36 ô")).toBeInTheDocument()
     })
-    expect(screen.getAllByRole("button", { name: "Xem chi tiết" })).toHaveLength(36)
+    expect(screen.getAllByRole("button", { name: "Xem chi tiết" })).toHaveLength(20)
+    expect(screen.getByText(/1–20 \/ 36/)).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText("Số dòng mỗi trang"), "50")
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "Xem chi tiết" })).toHaveLength(36)
+    })
 
     await user.click(screen.getAllByRole("button", { name: "Xem chi tiết" })[0]!)
     const matchDrawer = await screen.findByRole("dialog")
@@ -179,14 +183,32 @@ describe("chain-manager pages (deterministic)", () => {
       expect(screen.getByText("1 lỗi cửa hàng")).toBeInTheDocument()
       expect(screen.queryByLabelText(/Lý do lệch/)).toBeNull()
     })
+    expect(screen.getByText("2/30 ô mẫu")).toBeInTheDocument()
     expect(screen.getByText("Dismiss bừa")).toBeInTheDocument()
 
+    await user.selectOptions(screen.getByLabelText("Lọc theo kết quả"), "Lệch")
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "Xem chi tiết" })).toHaveLength(1)
+    })
+
     await user.click(screen.getByRole("button", { name: "Đóng đợt" }))
+    const closeDialog = await screen.findByRole("dialog")
+    await user.click(within(closeDialog).getByRole("button", { name: "Đóng sớm" }))
 
     await waitFor(() => {
-      expect(screen.getByText("Quá hạn")).toBeInTheDocument()
+      expect(screen.getByText("Đóng sớm")).toBeInTheDocument()
     })
     expect(screen.queryByRole("button", { name: "Khớp" })).toBeNull()
     expect(screen.getByRole("button", { name: "Tạo đợt mới" })).toBeInTheDocument()
+  })
+
+  it("persists the mock chain state to localStorage and clears it on reset", () => {
+    chainManagerStore.createBatch()
+
+    const raw = window.localStorage.getItem("retaileye:mock:chain-manager:v1")
+    expect(raw).toContain("ccb-1")
+
+    resetChainStore()
+    expect(window.localStorage.getItem("retaileye:mock:chain-manager:v1")).toBeNull()
   })
 })

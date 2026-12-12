@@ -10,11 +10,20 @@ import {
   LOW_CONFIDENCE_THRESHOLD,
   MIN_TRUST_SAMPLE,
 } from "@retaileye/shared"
+import { useRouterState } from "@tanstack/react-router"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
+import type { ChainSearchParams } from "@/lib/route-search"
 import {
   useCloseCrossCheckBatchMutation,
   useCreateCrossCheckBatchMutation,
@@ -42,8 +51,15 @@ const AI_STATE_LABEL: Record<StoreSlotStatus, string> = {
   low: "Sắp hết",
   empty: "Trống",
   wrong: "Sai SKU",
-  unchecked: "Không đọc được",
+  unchecked: "Không rõ",
 }
+
+const LEGEND = [
+  { cls: "bg-success/35", label: "Đủ" },
+  { cls: "bg-warning/55", label: "Sắp hết" },
+  { cls: "bg-destructive/65", label: "Trống/Sai SKU" },
+  { cls: "bg-secondary", label: "Không rõ" },
+] as const
 
 function cellClass(status: StoreSlotStatus): string {
   if (status === "ok") return "bg-success/35"
@@ -58,9 +74,12 @@ function verdictVariant(verdict: CrossCheckItem["verdict"]): "muted" | "success"
   return "muted"
 }
 
-function batchVariant(status: CrossCheckBatch["status"]): "info" | "success" | "danger" {
+function batchVariant(
+  status: CrossCheckBatch["status"],
+): "info" | "success" | "warning" | "danger" {
   if (status === "Hoàn tất") return "success"
   if (status === "Quá hạn") return "danger"
+  if (status === "Đóng sớm") return "warning"
   return "info"
 }
 
@@ -78,33 +97,31 @@ function StoreTrustRow({
       <div className="flex items-center justify-between">
         <strong className="font-medium text-white">{store.name}</strong>
         <ChainBadge
-          label={score === null ? "—" : `${score}/100`}
-          variant={trustBadgeVariant(score)}
+          label={score === null ? `${sampleSize}/${MIN_TRUST_SAMPLE} ô mẫu` : `${score}/100`}
+          variant={score === null ? "muted" : trustBadgeVariant(score)}
         />
       </div>
       <div
         className="h-2 w-full overflow-hidden rounded-full bg-secondary"
         role="progressbar"
-        aria-valuenow={score ?? 0}
+        aria-valuenow={score ?? Math.round(Math.min(1, sampleSize / MIN_TRUST_SAMPLE) * 100)}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`Điểm tin cậy ${store.name}`}
+        aria-label={score === null ? `Mẫu chấm chéo ${store.name}` : `Điểm tin cậy ${store.name}`}
+        aria-valuetext={
+          score === null ? `${sampleSize}/${MIN_TRUST_SAMPLE} ô` : `${score}/100 điểm`
+        }
       >
         <div
           className={cn(
             "h-full rounded-full transition-all",
             score === null ? "bg-[#545968]" : trustProgressClass(score),
           )}
-          style={{ width: `${score ?? 0}%` }}
+          style={{
+            width: `${score ?? Math.round(Math.min(1, sampleSize / MIN_TRUST_SAMPLE) * 100)}%`,
+          }}
         />
       </div>
-      <span className="text-[11px] text-[#94989B]">
-        Mẫu {sampleSize}/{MIN_TRUST_SAMPLE} ô · Khớp {snapshot?.matchRate ?? "—"}% · Lỗi cửa hàng{" "}
-        {snapshot?.storeFaultCount ?? 0}
-      </span>
-      <span className="text-[11px] text-[#94989B]">
-        Bỏ qua {store.dismissal}% · Ca bỏ sót {store.missed}/tuần
-      </span>
     </div>
   )
 }
@@ -118,21 +135,62 @@ export function QualityPage() {
   const [detailOpen, setDetailOpen] = useState(false)
   // Keeps the scored item rendered while the sheet plays its exit animation.
   const [detailItem, setDetailItem] = useState<CrossCheckItem | null>(null)
+  const [confirmClose, setConfirmClose] = useState(false)
+  const [statusFilter, setStatusFilter] = useState<"all" | "todo" | "matched" | "mismatch">("all")
+  const [pageSize, setPageSize] = useState("20")
+  const [page, setPage] = useState(1)
+
+  const search = useRouterState({ select: (s) => s.location.search as ChainSearchParams })
+  const scope = search.scope && search.scope !== "all" ? search.scope : null
+  const query = (search.q ?? "").trim().toLowerCase()
+  const matchesQuery = (...values: Array<string | null | undefined>) =>
+    query.length === 0 || values.some((value) => (value ?? "").toLowerCase().includes(query))
 
   const threshold = data.targets.dismissal
-  const stores = data.stores
-  const snapshots = data.snapshots
-  const dismissedAlerts = data.dismissedAlerts
+  const stores = scope ? data.stores.filter((st) => st.id === scope) : data.stores
+  const snapshots = scope ? data.snapshots.filter((snap) => snap.storeId === scope) : data.snapshots
+  const dismissedAlerts = data.dismissedAlerts.filter((alert) =>
+    matchesQuery(alert.shelf, alert.slot, alert.sku, alert.resolutionReason, alert.note),
+  )
   const ui = data.ui
   const batch = data.batch
-  const items = data.items
-  const scoredItems = items.filter((item) => item.verdict !== "Chưa chấm").length
-  const matchItems = items.filter((item) => item.verdict === "Khớp").length
-  const mismatchItems = items.filter((item) => item.verdict === "Lệch").length
-  const faultItems = items.filter(
+  const allItems = data.items
+  const items = allItems.filter(
+    (item) =>
+      (!scope || item.storeId === scope) &&
+      matchesQuery(item.storeName, item.shelfName, item.slotCode, item.sku),
+  )
+  // Chưa chấm lên trên, đã chấm xuống dưới; trong mỗi nhóm giữ thứ tự ưu tiên ban đầu.
+  const sortedItems = [...items].sort(
+    (a, b) => Number(a.verdict !== "Chưa chấm") - Number(b.verdict !== "Chưa chấm"),
+  )
+  const visibleItems = sortedItems.filter((item) => {
+    if (statusFilter === "todo") return item.verdict === "Chưa chấm"
+    if (statusFilter === "matched") return item.verdict === "Khớp"
+    if (statusFilter === "mismatch") return item.verdict === "Lệch"
+    return true
+  })
+  const size = Number(pageSize)
+  const pageCount = Math.max(1, Math.ceil(visibleItems.length / size))
+  const currentPage = Math.min(page, pageCount)
+  const pagedItems = visibleItems.slice((currentPage - 1) * size, currentPage * size)
+  const rangeStart = visibleItems.length === 0 ? 0 : (currentPage - 1) * size + 1
+  const rangeEnd = Math.min(currentPage * size, visibleItems.length)
+  const scoredItems = allItems.filter((item) => item.verdict !== "Chưa chấm").length
+  const matchItems = allItems.filter((item) => item.verdict === "Khớp").length
+  const mismatchItems = allItems.filter((item) => item.verdict === "Lệch").length
+  const faultItems = allItems.filter(
     (item) => item.verdict === "Lệch" && isStoreFaultReason(item.mismatchReason),
   ).length
   const isBatchOpen = batch !== null && (batch.status === "Mở" || batch.status === "Đang chấm")
+  const hoursLeft = batch
+    ? Math.ceil((new Date(batch.deadlineAt).getTime() - Date.now()) / 3_600_000)
+    : 0
+  // Mã dòng ổn định theo thứ tự gốc của đợt, không đổi khi lọc theo cửa hàng/từ khoá.
+  const itemCode = (itemId: string) => {
+    const index = allItems.findIndex((item) => item.id === itemId)
+    return `CC-${String(index + 1).padStart(2, "0")}`
+  }
 
   const overThresholdStores = stores.filter((st) => st.dismissal > threshold)
   const overHeaderLabel =
@@ -147,12 +205,14 @@ export function QualityPage() {
           toast.error("Đợt trước chưa đóng")
           return
         }
+        setStatusFilter("all")
+        setPage(1)
         toast.success(`Đã tạo đợt ${created.periodLabel} · ${created.totalItems} ô`)
       },
     })
   }
 
-  const handleClose = () => {
+  const doClose = () => {
     if (!batch) return
     closeBatch.mutate(batch.id, {
       onSuccess: (closed) => {
@@ -160,9 +220,20 @@ export function QualityPage() {
           toast.error("Đợt đã đóng")
           return
         }
-        toast.success(`Đã đóng đợt · ${closed.scoredItems}/${closed.totalItems} ô chấm`)
+        toast.success(
+          `${closed.status === "Hoàn tất" ? "Đã đóng đợt" : "Đã đóng sớm"} · ${closed.scoredItems}/${closed.totalItems} ô chấm`,
+        )
       },
     })
+  }
+
+  const handleClose = () => {
+    if (!batch) return
+    if (scoredItems < batch.totalItems) {
+      setConfirmClose(true)
+      return
+    }
+    doClose()
   }
 
   const handleScore = (
@@ -275,10 +346,10 @@ export function QualityPage() {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 min-[1568px]:grid-cols-[minmax(0,1fr)_380px]">
         <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-            <h2 className="m-0 text-[13.2px] font-medium text-white">Chấm chéo chất lượng ảnh</h2>
+            <h2 className="m-0 text-[13.2px] font-medium text-white">Chấm chéo chất lượng</h2>
             <div className="flex flex-wrap items-center gap-2">
               {batch ? (
                 <>
@@ -310,10 +381,42 @@ export function QualityPage() {
           </div>
 
           {batch ? (
-            <p className="px-5 pt-3 text-[11px] text-[#94989B]">
-              Hạn chấm {formatDeadlineDisplay(batch.deadlineAt)} · 12 ô/cửa hàng, ưu tiên ô AI đọc
-              không chắc · chỉ lỗi thuộc về cửa hàng mới bị trừ điểm tin cậy
-            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 pt-3 text-[11px] text-[#A9ACB3]">
+              <span title="Ưu tiên: ô bị bác trước, rồi AI đọc không chắc">
+                Hạn {formatDeadlineDisplay(batch.deadlineAt)} ·{" "}
+                {hoursLeft > 0 ? `còn ${hoursLeft} giờ` : "đã hết hạn"}
+              </span>
+              {LEGEND.map((entry) => (
+                <span key={entry.label} className="inline-flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "inline-block size-2.5 rounded-[2px] border border-white/25",
+                      entry.cls,
+                    )}
+                  />
+                  {entry.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+
+          {batch ? (
+            <div className="flex justify-end px-5 pb-2">
+              <select
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value as typeof statusFilter)
+                  setPage(1)
+                }}
+                aria-label="Lọc theo kết quả"
+                className="h-7 rounded-[4px] border border-border bg-elevated px-2 text-[12px] text-foreground"
+              >
+                <option value="all">Tất cả trạng thái</option>
+                <option value="todo">Chưa chấm</option>
+                <option value="matched">Khớp</option>
+                <option value="mismatch">Lệch</option>
+              </select>
+            </div>
           ) : null}
 
           <div className="overflow-x-auto">
@@ -321,6 +424,9 @@ export function QualityPage() {
               <table className="w-full border-collapse tabular-nums">
                 <thead>
                   <tr>
+                    <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
+                      Mã
+                    </th>
                     <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
                       Cửa hàng
                     </th>
@@ -334,7 +440,7 @@ export function QualityPage() {
                       Sản phẩm
                     </th>
                     <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
-                      Ảnh kệ
+                      Sơ đồ kệ
                     </th>
                     <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
                       AI đọc
@@ -348,13 +454,23 @@ export function QualityPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => {
+                  {visibleItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="p-6 text-center text-[12px] text-[#A9ACB3]">
+                        Không có ô nào khớp bộ lọc hiện tại.
+                      </td>
+                    </tr>
+                  ) : null}
+                  {pagedItems.map((item) => {
                     const lowConfidence = item.confidence < LOW_CONFIDENCE_THRESHOLD
                     return (
                       <tr
                         key={item.id}
                         className="border-b border-border-subtle hover:bg-white/[0.02]"
                       >
+                        <td className="p-3 font-mono text-[12px] whitespace-nowrap text-[#A9ACB3]">
+                          {itemCode(item.id)}
+                        </td>
                         <td className="p-3 text-[13.2px] font-medium text-white">
                           {item.storeName}
                         </td>
@@ -375,9 +491,9 @@ export function QualityPage() {
                               setDetailOpen(true)
                               setReasonFor(null)
                             }}
-                            aria-label={`Mở chi tiết ô ${item.slotCode} ${item.shelfName}`}
-                            className="grid w-[92px] cursor-pointer grid-cols-6 gap-[2px] rounded-[3.2px] border border-border bg-background p-1 hover:border-white/40"
-                            title={`Ảnh kệ ${item.shelfName} · bấm để chấm chi tiết`}
+                            aria-label={`Mở chi tiết ô ${itemCode(item.id)} ${item.slotCode} ${item.shelfName}`}
+                            className="grid w-[80px] cursor-pointer grid-cols-4 gap-[2px] rounded-[3.2px] border border-border bg-background p-1 hover:border-white/40"
+                            title={`Sơ đồ kệ ${item.shelfName} · bấm để chấm chi tiết`}
                           >
                             {item.photoCells.map((cell, idx) => (
                               <div
@@ -391,12 +507,12 @@ export function QualityPage() {
                             ))}
                           </button>
                         </td>
-                        <td className="p-3 text-[13.2px]">
+                        <td className="p-3 text-[13.2px] whitespace-nowrap">
                           <span className="text-foreground">{AI_STATE_LABEL[item.aiState]}</span>
                           <span
                             className={cn(
                               "ml-1.5 text-[11px]",
-                              lowConfidence ? "text-warning" : "text-[#94989B]",
+                              lowConfidence ? "text-warning" : "text-[#A9ACB3]",
                             )}
                           >
                             {item.confidence}%
@@ -405,7 +521,7 @@ export function QualityPage() {
                         <td className="p-3 text-[13.2px]">
                           <ChainBadge label={item.verdict} variant={verdictVariant(item.verdict)} />
                           {item.mismatchReason ? (
-                            <div className="mt-1 text-[11px] text-[#94989B]">
+                            <div className="mt-1 text-[11px] text-[#A9ACB3]">
                               {item.mismatchReason}
                             </div>
                           ) : null}
@@ -426,7 +542,7 @@ export function QualityPage() {
                               Xem chi tiết
                             </Button>
                           ) : (
-                            <span className="text-[11px] text-[#94989B]">—</span>
+                            <span className="text-[11px] text-[#A9ACB3]">—</span>
                           )}
                         </td>
                       </tr>
@@ -437,18 +553,63 @@ export function QualityPage() {
             ) : (
               <div className="px-5 py-8">
                 <p className="m-0 text-center text-[12px] text-foreground">
-                  Chưa có đợt chấm chéo. Mỗi đợt lấy 12 ô/cửa hàng, ưu tiên ô AI đọc không chắc; hạn
-                  chấm 48 giờ.
+                  Chưa có đợt. Mỗi cửa hàng 12 ô · hạn 48 giờ.
                 </p>
               </div>
             )}
           </div>
+
+          {batch ? (
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle px-5 py-2 text-[11px] text-[#A9ACB3]">
+              <span className="tabular-nums">
+                {rangeStart}–{rangeEnd} / {visibleItems.length}
+              </span>
+              <select
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(event.target.value)
+                  setPage(1)
+                }}
+                aria-label="Số dòng mỗi trang"
+                className="h-7 rounded-[4px] border border-border bg-elevated px-2 text-[12px] text-foreground"
+              >
+                <option value="10">10 dòng</option>
+                <option value="20">20 dòng</option>
+                <option value="50">50 dòng</option>
+              </select>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2"
+                disabled={currentPage <= 1}
+                onClick={() => setPage(currentPage - 1)}
+              >
+                Trước
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2"
+                disabled={currentPage >= pageCount}
+                onClick={() => setPage(currentPage + 1)}
+              >
+                Sau
+              </Button>
+            </div>
+          ) : null}
         </div>
 
         <div className="rounded-[4px] bg-card shadow-[0_0_14px_0_rgba(41,48,66,0.05)]">
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
-            <h2 className="m-0 text-[13.2px] font-medium text-white">{ui.trustHeading}</h2>
-            <span className="text-[11px] text-[#94989B]">Thang 0–100</span>
+            <h2
+              className="m-0 text-[13.2px] font-medium text-white"
+              title="100 − tỷ lệ ô lỗi cửa hàng của 4 đợt gần nhất và đợt đang chấm; lỗi AI không trừ; cần 30 ô mới chấm điểm"
+            >
+              {ui.trustHeading}
+            </h2>
+            <span className="text-[11px] text-[#A9ACB3]">Cao = báo cáo đáng tin hơn</span>
           </div>
           <div className="flex flex-col gap-4 p-5">
             {stores.map((st) => (
@@ -458,13 +619,40 @@ export function QualityPage() {
                 snapshot={snapshots.find((snap) => snap.storeId === st.id)}
               />
             ))}
-            <p className="m-0 text-[11px] text-[#94989B]">
-              Điểm = 100 − tỷ lệ ô lỗi thuộc về cửa hàng trên số ô đã chấm trong 4 đợt gần nhất. Lỗi
-              AI và ô khai trung thực không bị trừ. Điểm chỉ cập nhật khi đóng đợt.
-            </p>
           </div>
         </div>
       </div>
+
+      <Dialog open={confirmClose} onOpenChange={setConfirmClose}>
+        <DialogContent className="max-w-[420px] gap-3 border-border-subtle bg-card p-5">
+          <DialogTitle className="text-[13.2px] font-medium text-white">
+            Đóng đợt khi còn {batch ? batch.totalItems - scoredItems : 0} ô chưa chấm?
+          </DialogTitle>
+          <DialogDescription className="text-[12px] text-foreground">
+            Không mở lại được. Ô còn lại không tính là bỏ sót.
+          </DialogDescription>
+          <DialogFooter className="mt-2 flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmClose(false)}
+            >
+              Chấm tiếp
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setConfirmClose(false)
+                doClose()
+              }}
+            >
+              Đóng sớm
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Sheet
         open={detailOpen}
@@ -486,7 +674,7 @@ export function QualityPage() {
                   {detailItem.shelfName} · {detailItem.slotCode}
                 </SheetTitle>
                 <SheetDescription className="mt-1">
-                  {detailItem.storeName} · {detailItem.sku}
+                  {itemCode(detailItem.id)} · {detailItem.storeName} · {detailItem.sku}
                 </SheetDescription>
               </div>
 
@@ -502,7 +690,7 @@ export function QualityPage() {
                       )}
                     >
                       <span>{AI_STATE_LABEL[cell]}</span>
-                      <span className="text-[9px] text-white/70">
+                      <span className="text-[9px]">
                         H{Math.floor(idx / 4) + 1}·C{(idx % 4) + 1}
                       </span>
                     </div>
@@ -511,13 +699,19 @@ export function QualityPage() {
               </div>
 
               <div className="flex items-center justify-between text-[12px]">
-                <span className="text-[#94989B]">AI đọc ô này</span>
+                <span className="text-[#A9ACB3]">Thực tế trên kệ</span>
+                <span className="text-white">
+                  {AI_STATE_LABEL[detailItem.photoCells[detailItem.slotIdx] ?? "unchecked"]}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[#A9ACB3]">AI đọc ô này</span>
                 <span className="text-white">
                   {AI_STATE_LABEL[detailItem.aiState]} · {detailItem.confidence}%
                 </span>
               </div>
               <div className="flex items-center justify-between text-[12px]">
-                <span className="text-[#94989B]">Kết quả hiện tại</span>
+                <span className="text-[#A9ACB3]">Kết quả hiện tại</span>
                 <ChainBadge
                   label={detailItem.verdict}
                   variant={verdictVariant(detailItem.verdict)}
@@ -526,7 +720,7 @@ export function QualityPage() {
 
               {isBatchOpen ? (
                 <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
-                  <span className="text-[11px] text-[#94989B]">Chấm ô này</span>
+                  <span className="text-[11px] text-[#A9ACB3]">Chấm ô này</span>
                   <div className="flex gap-2">
                     <Button
                       type="button"
@@ -578,7 +772,7 @@ export function QualityPage() {
                   ) : null}
                 </div>
               ) : (
-                <p className="m-0 border-t border-border-subtle pt-3 text-[11px] text-[#94989B]">
+                <p className="m-0 border-t border-border-subtle pt-3 text-[11px] text-[#A9ACB3]">
                   Đợt đã khoá, không sửa được kết quả.
                 </p>
               )}

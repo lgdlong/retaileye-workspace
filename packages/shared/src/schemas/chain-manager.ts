@@ -15,6 +15,8 @@ export const StoreSlotSchema = z.object({
   code: z.string(),
   sku: z.string(),
   status: StoreSlotStatusSchema,
+  // Kết quả AI đọc từ ảnh; khác `status` (trạng thái thật) khi AI đọc sai.
+  aiStatus: StoreSlotStatusSchema.optional(),
   facing: z.string(),
   time: z.string(),
   confidence: z.number().int().min(0).max(100),
@@ -111,7 +113,13 @@ export const CrossCheckMismatchReasonSchema = z.enum([
   "Ảnh mờ/ô không đọc được",
 ])
 
-export const CrossCheckBatchStatusSchema = z.enum(["Mở", "Đang chấm", "Hoàn tất", "Quá hạn"])
+export const CrossCheckBatchStatusSchema = z.enum([
+  "Mở",
+  "Đang chấm",
+  "Hoàn tất",
+  "Đóng sớm",
+  "Quá hạn",
+])
 
 export const CrossCheckItemSchema = z.object({
   id: z.string(),

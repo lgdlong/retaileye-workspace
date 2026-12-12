@@ -18,11 +18,24 @@ const SLOT_CONFIDENCE: Record<StoreSlot["status"], number> = {
   unchecked: 50,
 }
 
+// Vài ô AI đọc sai có chủ đích (đọc thiếu hàng, đọc lỏng) để màn chấm chéo
+// có ca thật: "trạng thái kệ" khác "AI đọc" và người chấm bắt được.
+const AI_MISREADS: Record<string, { aiStatus: StoreSlot["status"]; confidence: number }> = {
+  "ck-q1|Kệ 1 (mát)|2": { aiStatus: "ok", confidence: 62 },
+  "ck-q1|Kệ 2 (khô)|2": { aiStatus: "ok", confidence: 68 },
+  "ck-q3|Kệ 1 (mát)|2": { aiStatus: "ok", confidence: 47 },
+  "ck-td|Kệ 2 (khô)|5": { aiStatus: "low", confidence: 58 },
+}
+
 export function makeSlots(keName: string, storeId: string): StoreSlot[] {
-  return makeBaseSlots(keName, storeId).map((slot, idx) => ({
-    ...slot,
-    confidence: Math.max(40, SLOT_CONFIDENCE[slot.status] - (idx % 3) * 3),
-  }))
+  return makeBaseSlots(keName, storeId).map((slot, idx) => {
+    const misread = AI_MISREADS[`${storeId}|${keName}|${idx}`]
+    if (misread) return { ...slot, aiStatus: misread.aiStatus, confidence: misread.confidence }
+    return {
+      ...slot,
+      confidence: Math.max(40, SLOT_CONFIDENCE[slot.status] - (idx % 3) * 3),
+    }
+  })
 }
 
 function makeBaseSlots(keName: string, storeId: string): Omit<StoreSlot, "confidence">[] {
