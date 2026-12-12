@@ -55,7 +55,7 @@ export function Topbar({
             onKeyDown={search.onKeyDown}
             placeholder={search.placeholder}
             aria-label={search.ariaLabel ?? "Tìm kiếm toàn cục"}
-            className="w-full pl-[32px]"
+            className="w-full pl-[32px] placeholder:text-[#94989B]"
           />
         </div>
 

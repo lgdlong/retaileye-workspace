@@ -19,7 +19,8 @@ import { useChainCompareQuery } from "../api/use-chain-queries"
 import type { ChainSearchParams } from "@/lib/route-search"
 import { ChainBadge } from "./chain-badge"
 
-function trustBadgeVariant(score: number): "success" | "warning" | "danger" {
+function trustBadgeVariant(score: number | null): "success" | "warning" | "danger" | "muted" {
+  if (score === null) return "muted"
   if (score >= 80) return "success"
   if (score >= 60) return "warning"
   return "danger"
@@ -270,7 +271,7 @@ export function ComparePage() {
                           className="cursor-pointer bg-transparent p-0"
                         >
                           <ChainBadge
-                            label={`${st.trust}/100`}
+                            label={st.trust === null ? "—" : `${st.trust}/100`}
                             variant={trustBadgeVariant(st.trust)}
                           />
                         </button>
@@ -421,12 +422,18 @@ export function ComparePage() {
             <div className="flex flex-col gap-2">
               <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
                 <span className="text-[#94989B]">Điểm tổng hợp</span>
-                <span className="text-right font-medium text-white">{trustStore.trust} / 100</span>
+                <span className="text-right font-medium text-white">
+                  {trustStore.trust === null ? "—" : `${trustStore.trust} / 100`}
+                </span>
               </div>
               <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
                 <span className="text-[#94989B]">Chấm chéo khớp</span>
                 <span className="text-right font-medium text-white">
-                  {trustStore.trust >= 80 ? "Khớp cao" : "Có sai lệch"}
+                  {trustStore.trust === null
+                    ? "Chưa đủ mẫu chấm chéo"
+                    : trustStore.trust >= 80
+                      ? "Khớp cao"
+                      : "Có sai lệch"}
                 </span>
               </div>
               <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
