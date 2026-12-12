@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "turbo dev",
+    "mobile": "bun run --cwd apps/mobile start",
     "build": "turbo build",
     "check": "turbo check",
     "test": "turbo test",
