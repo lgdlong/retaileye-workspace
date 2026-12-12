@@ -168,7 +168,7 @@ function withComputedTrust(stores: ChainStore[]): ChainStore[] {
   }))
 }
 
-function sampledItems(batch: CrossCheckBatch, batchNo: number): CrossCheckItem[] {
+function sampledItems(batch: CrossCheckBatch, batchNo: number, perStore: number): CrossCheckItem[] {
   const items: CrossCheckItem[] = []
   for (const store of state.stores) {
     const pool: CrossCheckItem[] = store.shelves.flatMap((shelf, shelfIdx) =>
@@ -209,7 +209,7 @@ function sampledItems(batch: CrossCheckBatch, batchNo: number): CrossCheckItem[]
           a.item.confidence - b.item.confidence ||
           a.tie - b.tie,
       )
-      .slice(0, CROSS_CHECK_SAMPLE_PER_STORE)
+      .slice(0, perStore)
       .map((entry) => entry.item)
     items.push(...sampled)
   }
@@ -365,12 +365,16 @@ export const chainManagerStore = {
     }
   },
 
-  createBatch(): CrossCheckBatch | null {
+  createBatch(input?: { itemsPerStore?: number }): CrossCheckBatch | null {
     settleExpiredBatches()
     const active = state.crossCheckBatches.find(
       (b) => b.status === "Mở" || b.status === "Đang chấm",
     )
     if (active) return null
+    const perStore = Math.min(
+      24,
+      Math.max(1, Math.floor(input?.itemsPerStore ?? CROSS_CHECK_SAMPLE_PER_STORE)),
+    )
 
     const createdAt = new Date().toISOString()
     const created = new Date(createdAt)
@@ -386,10 +390,10 @@ export const chainManagerStore = {
       ).toISOString(),
       completedAt: null,
       isAnonymous: false,
-      totalItems: state.stores.length * CROSS_CHECK_SAMPLE_PER_STORE,
+      totalItems: state.stores.length * perStore,
       scoredItems: 0,
     }
-    const items = sampledItems(batch, state.crossCheckBatches.length + 1)
+    const items = sampledItems(batch, state.crossCheckBatches.length + 1, perStore)
     state.crossCheckBatches = [...state.crossCheckBatches, batch]
     state.crossCheckItems = [...state.crossCheckItems, ...items]
     persistState()

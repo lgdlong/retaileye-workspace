@@ -1,3 +1,4 @@
+import { MIN_TRUST_SAMPLE } from "@retaileye/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createMemoryHistory,
@@ -151,6 +152,9 @@ describe("chain-manager pages (deterministic)", () => {
     expect(await screen.findByText(/Chưa có đợt\. Mỗi cửa hàng 12 ô/)).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Tạo đợt chấm" }))
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Tạo đợt" }),
+    )
 
     await waitFor(() => {
       expect(screen.getByText("0/36 ô")).toBeInTheDocument()
@@ -200,6 +204,46 @@ describe("chain-manager pages (deterministic)", () => {
     })
     expect(screen.queryByRole("button", { name: "Khớp" })).toBeNull()
     expect(screen.getByRole("button", { name: "Tạo đợt mới" })).toBeInTheDocument()
+  })
+
+  it("creates a batch with the configured sample per store", async () => {
+    const user = userEvent.setup()
+    renderChainRoute("/chain/quality")
+
+    await user.click(await screen.findByRole("button", { name: "Tạo đợt chấm" }))
+    const dialog = await screen.findByRole("dialog")
+    const perStore = within(dialog).getByLabelText("Số ô mỗi cửa hàng")
+    await user.clear(perStore)
+    await user.type(perStore, "4")
+    expect(within(dialog).getByText("3 cửa hàng × 4 ô = 12 ô · hạn 48 giờ")).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole("button", { name: "Tạo đợt" }))
+    await waitFor(() => {
+      expect(screen.getByText("0/12 ô")).toBeInTheDocument()
+    })
+    expect(screen.getAllByRole("button", { name: "Xem chi tiết" })).toHaveLength(12)
+    expect(screen.getByText(/1–12 \/ 12/)).toBeInTheDocument()
+  })
+
+  it("shows the trust score with an explicit unit once 30 cells are scored", async () => {
+    chainManagerStore.createBatch({ itemsPerStore: 24 })
+    for (let round = 0; round < 4; round++) {
+      const { items, batch } = chainManagerStore.getQualityData()
+      for (const item of items) {
+        if (item.storeId === "ck-q1" && item.verdict === "Chưa chấm") {
+          chainManagerStore.scoreItem({ itemId: item.id, verdict: "Khớp" })
+        }
+      }
+      const q1 = chainManagerStore
+        .getQualityData()
+        .snapshots.find((snap) => snap.storeId === "ck-q1")
+      if (q1 && q1.sampleSize >= MIN_TRUST_SAMPLE) break
+      if (batch) chainManagerStore.closeBatch(batch.id)
+      chainManagerStore.createBatch({ itemsPerStore: 24 })
+    }
+
+    renderChainRoute("/chain/quality")
+    expect(await screen.findByText("100 điểm")).toBeInTheDocument()
   })
 
   it("persists the mock chain state to localStorage and clears it on reset", () => {

@@ -69,7 +69,7 @@ export function useSaveRandomConfigMutation() {
 export function useCreateCrossCheckBatchMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => chainManagerStore.createBatch(),
+    mutationFn: async (input?: { itemsPerStore?: number }) => chainManagerStore.createBatch(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: chainManagerKeys.all })
     },

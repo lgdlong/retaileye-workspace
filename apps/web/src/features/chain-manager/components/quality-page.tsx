@@ -97,7 +97,7 @@ function StoreTrustRow({
       <div className="flex items-center justify-between">
         <strong className="font-medium text-white">{store.name}</strong>
         <ChainBadge
-          label={score === null ? `${sampleSize}/${MIN_TRUST_SAMPLE} ô mẫu` : `${score}/100`}
+          label={score === null ? `${sampleSize}/${MIN_TRUST_SAMPLE} ô mẫu` : `${score} điểm`}
           variant={score === null ? "muted" : trustBadgeVariant(score)}
         />
       </div>
@@ -139,6 +139,8 @@ export function QualityPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "todo" | "matched" | "mismatch">("all")
   const [pageSize, setPageSize] = useState("20")
   const [page, setPage] = useState(1)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [perStoreInput, setPerStoreInput] = useState("12")
 
   const search = useRouterState({ select: (s) => s.location.search as ChainSearchParams })
   const scope = search.scope && search.scope !== "all" ? search.scope : null
@@ -198,18 +200,28 @@ export function QualityPage() {
       ? `${overThresholdStores.map((s) => s.name).join(", ")} vượt ngưỡng`
       : "Tất cả đạt ngưỡng"
 
+  const perStore = Math.min(24, Math.max(1, Math.floor(Number(perStoreInput) || 12)))
+
   const handleCreate = () => {
-    createBatch.mutate(undefined, {
-      onSuccess: (created) => {
-        if (!created) {
-          toast.error("Đợt trước chưa đóng")
-          return
-        }
-        setStatusFilter("all")
-        setPage(1)
-        toast.success(`Đã tạo đợt ${created.periodLabel} · ${created.totalItems} ô`)
+    setCreateOpen(true)
+  }
+
+  const doCreate = () => {
+    createBatch.mutate(
+      { itemsPerStore: perStore },
+      {
+        onSuccess: (created) => {
+          if (!created) {
+            toast.error("Đợt trước chưa đóng")
+            return
+          }
+          setCreateOpen(false)
+          setStatusFilter("all")
+          setPage(1)
+          toast.success(`Đã tạo đợt ${created.periodLabel} · ${created.totalItems} ô`)
+        },
       },
-    })
+    )
   }
 
   const doClose = () => {
@@ -622,6 +634,41 @@ export function QualityPage() {
           </div>
         </div>
       </div>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-w-[420px] gap-3 border-border-subtle bg-card p-5">
+          <DialogTitle className="text-[13.2px] font-medium text-white">
+            Tạo đợt chấm chéo
+          </DialogTitle>
+          <DialogDescription className="text-[12px] text-foreground">
+            Rút ngẫu nhiên ô từ ảnh chụp trong kỳ, ưu tiên ô bị bác bỏ.
+          </DialogDescription>
+          <div className="flex items-center justify-between gap-3 text-[12px] text-foreground">
+            <label htmlFor="crossCheckPerStore">Số ô mỗi cửa hàng</label>
+            <input
+              id="crossCheckPerStore"
+              type="number"
+              min={1}
+              max={24}
+              value={perStoreInput}
+              onChange={(event) => setPerStoreInput(event.target.value)}
+              className="h-8 w-20 appearance-none rounded-[4px] border border-border bg-elevated px-2 text-center text-[12px] text-foreground tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
+          </div>
+          <p className="m-0 text-[11px] text-[#A9ACB3]">
+            {data.stores.length} cửa hàng × {perStore} ô = {data.stores.length * perStore} ô · hạn
+            48 giờ
+          </p>
+          <DialogFooter className="mt-2 flex gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => setCreateOpen(false)}>
+              Huỷ
+            </Button>
+            <Button type="button" size="sm" onClick={doCreate}>
+              Tạo đợt
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={confirmClose} onOpenChange={setConfirmClose}>
         <DialogContent className="max-w-[420px] gap-3 border-border-subtle bg-card p-5">
