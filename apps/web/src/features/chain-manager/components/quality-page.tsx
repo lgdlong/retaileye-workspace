@@ -200,7 +200,13 @@ export function QualityPage() {
       ? `${overThresholdStores.map((s) => s.name).join(", ")} vượt ngưỡng`
       : "Tất cả đạt ngưỡng"
 
-  const perStore = Math.min(24, Math.max(1, Math.floor(Number(perStoreInput) || 12)))
+  const maxPerStore = Math.max(
+    1,
+    Math.min(
+      ...data.stores.map((st) => st.shelves.reduce((n, shelf) => n + shelf.slots.length, 0)),
+    ),
+  )
+  const perStore = Math.min(maxPerStore, Math.max(1, Math.floor(Number(perStoreInput) || 12)))
 
   const handleCreate = () => {
     setCreateOpen(true)
@@ -565,7 +571,7 @@ export function QualityPage() {
             ) : (
               <div className="px-5 py-8">
                 <p className="m-0 text-center text-[12px] text-foreground">
-                  Chưa có đợt. Mỗi cửa hàng 12 ô · hạn 48 giờ.
+                  Chưa có đợt. Mặc định 12 ô/cửa hàng · hạn 48 giờ.
                 </p>
               </div>
             )}
@@ -649,9 +655,16 @@ export function QualityPage() {
               id="crossCheckPerStore"
               type="number"
               min={1}
-              max={24}
+              max={maxPerStore}
               value={perStoreInput}
-              onChange={(event) => setPerStoreInput(event.target.value)}
+              onChange={(event) => {
+                const raw = event.target.value
+                setPerStoreInput(
+                  raw === ""
+                    ? ""
+                    : String(Math.min(maxPerStore, Math.max(1, Math.floor(Number(raw) || 1)))),
+                )
+              }}
               className="h-8 w-20 appearance-none rounded-[4px] border border-border bg-elevated px-2 text-center text-[12px] text-foreground tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
           </div>

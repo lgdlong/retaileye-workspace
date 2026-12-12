@@ -371,9 +371,12 @@ export const chainManagerStore = {
       (b) => b.status === "Mở" || b.status === "Đang chấm",
     )
     if (active) return null
+    const poolCap = Math.min(
+      ...state.stores.map((s) => s.shelves.reduce((n, shelf) => n + shelf.slots.length, 0)),
+    )
     const perStore = Math.min(
-      24,
       Math.max(1, Math.floor(input?.itemsPerStore ?? CROSS_CHECK_SAMPLE_PER_STORE)),
+      poolCap,
     )
 
     const createdAt = new Date().toISOString()
@@ -390,10 +393,11 @@ export const chainManagerStore = {
       ).toISOString(),
       completedAt: null,
       isAnonymous: false,
-      totalItems: state.stores.length * perStore,
+      totalItems: 0,
       scoredItems: 0,
     }
     const items = sampledItems(batch, state.crossCheckBatches.length + 1, perStore)
+    batch.totalItems = items.length
     state.crossCheckBatches = [...state.crossCheckBatches, batch]
     state.crossCheckItems = [...state.crossCheckItems, ...items]
     persistState()

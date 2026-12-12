@@ -149,7 +149,7 @@ describe("chain-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderChainRoute("/chain/quality")
 
-    expect(await screen.findByText(/Chưa có đợt\. Mỗi cửa hàng 12 ô/)).toBeInTheDocument()
+    expect(await screen.findByText(/Chưa có đợt\. Mặc định 12 ô\/cửa hàng/)).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Tạo đợt chấm" }))
     await user.click(
@@ -213,6 +213,11 @@ describe("chain-manager pages (deterministic)", () => {
     await user.click(await screen.findByRole("button", { name: "Tạo đợt chấm" }))
     const dialog = await screen.findByRole("dialog")
     const perStore = within(dialog).getByLabelText("Số ô mỗi cửa hàng")
+    await user.clear(perStore)
+    await user.type(perStore, "99")
+    expect(perStore).toHaveValue(36)
+    expect(within(dialog).getByText("3 cửa hàng × 36 ô = 108 ô · hạn 48 giờ")).toBeInTheDocument()
+
     await user.clear(perStore)
     await user.type(perStore, "4")
     expect(within(dialog).getByText("3 cửa hàng × 4 ô = 12 ô · hạn 48 giờ")).toBeInTheDocument()
