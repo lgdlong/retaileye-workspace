@@ -178,12 +178,12 @@ export function StoreDetailPage() {
             Điểm tin cậy
           </span>
           <span className="text-[26.4px] leading-[1.2] font-medium text-white">
-            {store.trust}/100
+            {store.trust === null ? "—" : `${store.trust}/100`}
           </span>
           <span
             className={cn(
               "text-[11px] font-medium",
-              store.trust >= 80 ? "text-success" : "text-warning",
+              store.trust !== null && store.trust >= 80 ? "text-success" : "text-warning",
             )}
           >
             Bác bỏ {store.dismissal}% · Bỏ sót {store.missed} ca

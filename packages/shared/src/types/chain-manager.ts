@@ -3,9 +3,10 @@ import type {
   ChainScopeSchema,
   ChainStoreSchema,
   ChainTargetsSchema,
-  CrossCheckPhotoSchema,
-  CrossCheckSummarySchema,
-  CrossCheckThumbCellSchema,
+  CrossCheckBatchSchema,
+  CrossCheckBatchStatusSchema,
+  CrossCheckItemSchema,
+  CrossCheckMismatchReasonSchema,
   CrossCheckVerdictSchema,
   HeatCellSchema,
   Osa4WeekPointSchema,
@@ -17,6 +18,7 @@ import type {
   StoreShelfSchema,
   StoreSlotSchema,
   StoreSlotStatusSchema,
+  StoreTrustSnapshotSchema,
   TopSkuSchema,
 } from "../schemas/chain-manager"
 
@@ -35,6 +37,8 @@ export type SpotAuditStatus = z.infer<typeof SpotAuditStatusSchema>
 export type SpotAudit = z.infer<typeof SpotAuditSchema>
 export type RandomConfig = z.infer<typeof RandomConfigSchema>
 export type CrossCheckVerdict = z.infer<typeof CrossCheckVerdictSchema>
-export type CrossCheckThumbCell = z.infer<typeof CrossCheckThumbCellSchema>
-export type CrossCheckPhoto = z.infer<typeof CrossCheckPhotoSchema>
-export type CrossCheckSummary = z.infer<typeof CrossCheckSummarySchema>
+export type CrossCheckMismatchReason = z.infer<typeof CrossCheckMismatchReasonSchema>
+export type CrossCheckBatchStatus = z.infer<typeof CrossCheckBatchStatusSchema>
+export type CrossCheckItem = z.infer<typeof CrossCheckItemSchema>
+export type CrossCheckBatch = z.infer<typeof CrossCheckBatchSchema>
+export type StoreTrustSnapshot = z.infer<typeof StoreTrustSnapshotSchema>

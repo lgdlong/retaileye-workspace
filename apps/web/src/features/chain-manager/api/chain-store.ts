@@ -1,19 +1,21 @@
 import type {
   ChainStore,
   ChainTargets,
-  CrossCheckPhoto,
-  CrossCheckSummary,
+  CrossCheckBatch,
+  CrossCheckItem,
+  CrossCheckMismatchReason,
+  CrossCheckVerdict,
   HeatCell,
   Osa4WeekPoint,
   RandomConfig,
   RecurringZone,
   SpotAudit,
+  StoreTrustSnapshot,
   TopSku,
 } from "@retaileye/shared"
+import { computeTrustSnapshot, TRUST_WINDOW_BATCHES } from "@retaileye/shared"
 import { alertResolutionsStore } from "@/mock-data/alert-resolutions"
 import {
-  INITIAL_CROSS_CHECK_PHOTOS,
-  INITIAL_CROSS_CHECK_SUMMARY,
   INITIAL_OSA_4_WEEKS,
   INITIAL_RANDOM_CONFIG,
   INITIAL_RECURRING_ZONES,
@@ -23,6 +25,7 @@ import {
   INITIAL_TOP_ZONE_HEAT,
 } from "@/mock-data/chain-manager/seed"
 import { resetSpotAuditStore, spotAuditStore } from "@/mock-data/spot-audit"
+import { STORE_ID as STORE_MANAGER_STORE_ID } from "@/mock-data/store-manager/ui"
 import {
   compareUi,
   qualityUi,
@@ -40,8 +43,8 @@ interface ChainManagerState {
   recurringZones: RecurringZone[]
   topZoneHeat: HeatCell[]
   randomConfig: RandomConfig
-  crossCheckSummary: CrossCheckSummary
-  crossCheckPhotos: CrossCheckPhoto[]
+  crossCheckBatches: CrossCheckBatch[]
+  crossCheckItems: CrossCheckItem[]
 }
 
 function cloneInitialState(): ChainManagerState {
@@ -56,8 +59,8 @@ function cloneInitialState(): ChainManagerState {
       ...INITIAL_RANDOM_CONFIG,
       peakWindows: [...INITIAL_RANDOM_CONFIG.peakWindows],
     },
-    crossCheckSummary: { ...INITIAL_CROSS_CHECK_SUMMARY },
-    crossCheckPhotos: structuredClone(INITIAL_CROSS_CHECK_PHOTOS),
+    crossCheckBatches: [],
+    crossCheckItems: [],
   }
 }
 
@@ -78,11 +81,99 @@ export function formatDeadlineDisplay(value: string): string {
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
+const CROSS_CHECK_SAMPLE_PER_STORE = 12
+const CROSS_CHECK_DEADLINE_HOURS = 48
+
+function hash(value: string): number {
+  let h = 2166136261
+  for (let i = 0; i < value.length; i++) {
+    h ^= value.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+function settleExpiredBatches(): void {
+  const now = Date.now()
+  state.crossCheckBatches = state.crossCheckBatches.map((b) =>
+    (b.status === "Mở" || b.status === "Đang chấm") && new Date(b.deadlineAt).getTime() < now
+      ? { ...b, status: "Quá hạn", completedAt: b.completedAt ?? new Date(now).toISOString() }
+      : b,
+  )
+}
+
+function trustSnapshots(): StoreTrustSnapshot[] {
+  settleExpiredBatches()
+  const closedBatchIds = state.crossCheckBatches
+    .filter((b) => b.status === "Hoàn tất" || b.status === "Quá hạn")
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, TRUST_WINDOW_BATCHES)
+    .map((b) => b.id)
+  const items = state.crossCheckItems.filter((i) => closedBatchIds.includes(i.batchId))
+  return state.stores.map((s) => computeTrustSnapshot(s.id, items))
+}
+
+function withComputedTrust(stores: ChainStore[]): ChainStore[] {
+  const snapshots = trustSnapshots()
+  return stores.map((s) => ({
+    ...s,
+    trust: snapshots.find((snap) => snap.storeId === s.id)?.trustScore ?? null,
+  }))
+}
+
+function sampledItems(batch: CrossCheckBatch, batchNo: number): CrossCheckItem[] {
+  const items: CrossCheckItem[] = []
+  for (const store of state.stores) {
+    const pool: CrossCheckItem[] = store.shelves.flatMap((shelf, shelfIdx) =>
+      shelf.slots.map((slot, slotIdx) => ({
+        id: `${batch.id}-${store.id}-${shelfIdx}-${slotIdx}`,
+        batchId: batch.id,
+        captureId: `cap-${store.id}-${shelfIdx}`,
+        storeId: store.id,
+        storeName: store.name,
+        shelfName: shelf.name,
+        slotCode: slot.code,
+        slotIdx,
+        sku: slot.sku,
+        aiState: slot.status,
+        confidence: slot.confidence,
+        photoCells: shelf.slots.map((s) => s.status),
+        verdict: "Chưa chấm",
+        mismatchReason: null,
+        scoredAt: null,
+        isControlItem: false,
+        expectedVerdict: null,
+      })),
+    )
+    // Store-manager mock chỉ có một cửa hàng, nên cảnh báo bị dismiss ánh xạ thẳng sang ô của cửa hàng đó.
+    const dismissedKeys =
+      store.id === STORE_MANAGER_STORE_ID
+        ? new Set(alertResolutionsStore.listDismissedAlerts().map((a) => `${a.shelf}|${a.slot}`))
+        : new Set<string>()
+    const sampled = pool
+      .map((item) => ({
+        item,
+        dismissed: dismissedKeys.has(`${item.shelfName}|${item.slotCode}`),
+        tie: hash(`${item.id}-${batchNo}`),
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.dismissed) - Number(a.dismissed) ||
+          a.item.confidence - b.item.confidence ||
+          a.tie - b.tie,
+      )
+      .slice(0, CROSS_CHECK_SAMPLE_PER_STORE)
+      .map((entry) => entry.item)
+    items.push(...sampled)
+  }
+  return items
+}
+
 export const chainManagerStore = {
   getCompareData() {
     return {
       targets: { ...state.targets },
-      stores: state.stores,
+      stores: withComputedTrust(state.stores),
       osa4Weeks: state.osa4Weeks,
       ui: compareUi(state.stores, state.targets),
     }
@@ -119,7 +210,7 @@ export const chainManagerStore = {
 
   getStoreDetailData() {
     return {
-      stores: state.stores,
+      stores: withComputedTrust(state.stores),
       targets: { ...state.targets },
       ui: storeDetailUi(state.stores),
     }
@@ -132,11 +223,21 @@ export const chainManagerStore = {
   },
 
   getQualityData() {
+    settleExpiredBatches()
+    const latest = state.crossCheckBatches[state.crossCheckBatches.length - 1]
+    const batch = latest ?? null
+    const items = batch ? state.crossCheckItems.filter((item) => item.batchId === batch.id) : []
     return {
       targets: { ...state.targets },
-      stores: state.stores,
-      crossCheckSummary: { ...state.crossCheckSummary },
-      crossCheckPhotos: state.crossCheckPhotos,
+      stores: withComputedTrust(state.stores),
+      batch: batch
+        ? {
+            ...batch,
+            scoredItems: items.filter((item) => item.verdict !== "Chưa chấm").length,
+          }
+        : null,
+      items,
+      snapshots: trustSnapshots(),
       dismissedAlerts: alertResolutionsStore.listDismissedAlerts(),
       ui: qualityUi(state.stores),
     }
@@ -213,17 +314,86 @@ export const chainManagerStore = {
     }
   },
 
-  markMismatch(photoId: string): CrossCheckPhoto | null {
-    const target = state.crossCheckPhotos.find((p) => p.id === photoId)
-    if (!target || target.verdict === "Lệch") return null
-    state.crossCheckPhotos = state.crossCheckPhotos.map((p) =>
-      p.id === photoId ? { ...p, verdict: "Lệch" } : p,
+  createBatch(): CrossCheckBatch | null {
+    settleExpiredBatches()
+    const active = state.crossCheckBatches.find(
+      (b) => b.status === "Mở" || b.status === "Đang chấm",
     )
-    state.crossCheckSummary = {
-      ...state.crossCheckSummary,
-      mismatch: state.crossCheckSummary.mismatch + 1,
-      match: Math.max(0, state.crossCheckSummary.match - 1),
+    if (active) return null
+
+    const createdAt = new Date().toISOString()
+    const created = new Date(createdAt)
+    const batch: CrossCheckBatch = {
+      id: `ccb-${state.crossCheckBatches.length + 1}`,
+      periodLabel: `Tuần ${pad2(created.getDate())}/${pad2(created.getMonth() + 1)}`,
+      createdBy: "Chain Manager",
+      assigneeId: "chain-manager",
+      status: "Mở",
+      createdAt,
+      deadlineAt: new Date(
+        created.getTime() + CROSS_CHECK_DEADLINE_HOURS * 3600 * 1000,
+      ).toISOString(),
+      completedAt: null,
+      isAnonymous: false,
+      totalItems: state.stores.length * CROSS_CHECK_SAMPLE_PER_STORE,
+      scoredItems: 0,
     }
-    return { ...target, verdict: "Lệch" }
+    const items = sampledItems(batch, state.crossCheckBatches.length + 1)
+    state.crossCheckBatches = [...state.crossCheckBatches, batch]
+    state.crossCheckItems = [...state.crossCheckItems, ...items]
+    return { ...batch }
+  },
+
+  scoreItem(input: {
+    itemId: string
+    verdict: Exclude<CrossCheckVerdict, "Chưa chấm">
+    reason?: CrossCheckMismatchReason | null
+  }): CrossCheckItem | null {
+    const item = state.crossCheckItems.find((i) => i.id === input.itemId)
+    if (!item) return null
+    settleExpiredBatches()
+    const batch = state.crossCheckBatches.find((b) => b.id === item.batchId)
+    if (!batch) return null
+    if (batch.status !== "Mở" && batch.status !== "Đang chấm") return null
+    if (input.verdict === "Lệch" && !input.reason) return null
+
+    const updated: CrossCheckItem = {
+      ...item,
+      verdict: input.verdict,
+      mismatchReason: input.verdict === "Lệch" ? (input.reason ?? null) : null,
+      scoredAt: new Date().toISOString(),
+    }
+    state.crossCheckItems = state.crossCheckItems.map((i) => (i.id === item.id ? updated : i))
+    state.crossCheckBatches = state.crossCheckBatches.map((b) =>
+      b.id === batch.id
+        ? {
+            ...b,
+            status: "Đang chấm",
+            scoredItems: state.crossCheckItems.filter(
+              (i) => i.batchId === b.id && i.verdict !== "Chưa chấm",
+            ).length,
+          }
+        : b,
+    )
+    return { ...updated }
+  },
+
+  closeBatch(batchId: string): CrossCheckBatch | null {
+    settleExpiredBatches()
+    const batch = state.crossCheckBatches.find((b) => b.id === batchId)
+    if (!batch) return null
+    if (batch.status !== "Mở" && batch.status !== "Đang chấm") return null
+
+    const scoredItems = state.crossCheckItems.filter(
+      (i) => i.batchId === batchId && i.verdict !== "Chưa chấm",
+    ).length
+    const closed: CrossCheckBatch = {
+      ...batch,
+      status: scoredItems === batch.totalItems ? "Hoàn tất" : "Quá hạn",
+      scoredItems,
+      completedAt: new Date().toISOString(),
+    }
+    state.crossCheckBatches = state.crossCheckBatches.map((b) => (b.id === batchId ? closed : b))
+    return { ...closed }
   },
 }

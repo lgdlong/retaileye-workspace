@@ -10,7 +10,7 @@ import {
 } from "./seed"
 
 const CHAIN_NAME = "Circle K"
-const STORE_ID = "ck-q1"
+export const STORE_ID = "ck-q1"
 const STORE_NAME =
   INITIAL_STORES.find((s) => s.id === STORE_ID)?.name ?? INITIAL_STORES[0]?.name ?? "Circle K Q1"
 const FIRST_DAY = INITIAL_OSA_7_DAYS[0]?.day ?? "06/03"

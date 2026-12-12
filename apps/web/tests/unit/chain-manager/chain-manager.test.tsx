@@ -6,11 +6,18 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it } from "vitest"
 import { Toaster } from "@/components/ui/sonner"
-import { ComparePage, QualityPage, resetChainStore, SpotAuditPage } from "@/features/chain-manager"
+import {
+  chainManagerStore,
+  ComparePage,
+  QualityPage,
+  resetChainStore,
+  SpotAuditPage,
+} from "@/features/chain-manager"
+import { alertResolutionsStore, resetAlertResolutions } from "@/mock-data/alert-resolutions"
 import { validateChainSearch } from "@/lib/route-search"
 
 function renderChainRoute(initialPath: string) {
@@ -53,6 +60,30 @@ function renderChainRoute(initialPath: string) {
 describe("chain-manager pages (deterministic)", () => {
   beforeEach(() => {
     resetChainStore()
+    resetAlertResolutions()
+  })
+
+  it("prioritises ck-q1 cells whose alert was dismissed when sampling a batch", () => {
+    expect(chainManagerStore.createBatch()).not.toBeNull()
+    const sampled = new Set(
+      chainManagerStore
+        .getQualityData()
+        .items.map((item) => `${item.storeId}|${item.shelfName}|${item.slotCode}`),
+    )
+    const candidate = alertResolutionsStore
+      .listAlerts()
+      .find((alert) => !sampled.has(`ck-q1|${alert.shelf}|${alert.slot}`))
+    expect(candidate).toBeDefined()
+
+    alertResolutionsStore.dismissAlert(candidate!.id, { by: "Test", reason: "Dismiss bừa" })
+    resetChainStore()
+    expect(chainManagerStore.createBatch()).not.toBeNull()
+
+    const firstCkQ1 = chainManagerStore
+      .getQualityData()
+      .items.find((item) => item.storeId === "ck-q1")
+    expect(firstCkQ1?.shelfName).toBe(candidate!.shelf)
+    expect(firstCkQ1?.slotCode).toBe(candidate!.slot)
   })
 
   it("filters C1 compare table by chain scope search param", async () => {
@@ -113,26 +144,44 @@ describe("chain-manager pages (deterministic)", () => {
     })
   })
 
-  it("updates cross-check summary and verdict when marking a photo as mismatch on C5", async () => {
+  it("creates a cross-check batch, scores both verdicts with a mismatch reason and closes it", async () => {
     const user = userEvent.setup()
     renderChainRoute("/chain/quality")
 
-    const markBtns = await screen.findAllByRole("button", { name: "Đánh dấu lệch" })
-    expect(markBtns).toHaveLength(6)
-    expect(screen.getByText("6 ảnh khớp")).toBeInTheDocument()
-    expect(screen.getByText("3 ảnh lệch")).toBeInTheDocument()
+    expect(
+      await screen.findByText(/Chưa có đợt chấm chéo\. Mỗi đợt lấy 12 ô\/cửa hàng/),
+    ).toBeInTheDocument()
 
-    const firstMarkBtn = markBtns[0]
-    expect(firstMarkBtn).toBeDefined()
-    await user.click(firstMarkBtn!)
+    await user.click(screen.getByRole("button", { name: "Tạo đợt chấm" }))
 
     await waitFor(() => {
-      expect(screen.getByText("5 ảnh khớp")).toBeInTheDocument()
-      expect(screen.getByText("4 ảnh lệch")).toBeInTheDocument()
-      const rows = screen.getAllByRole("row")
-      const updatedRow = rows.find((r) => within(r).queryByText("Kệ 3 (mát) · H2·C2"))
-      expect(updatedRow).toBeDefined()
-      expect(within(updatedRow!).getByText("Đã đánh dấu lệch")).toBeInTheDocument()
+      expect(screen.getByText("0/36 ô")).toBeInTheDocument()
     })
+    expect(screen.getAllByRole("button", { name: "Khớp" })).toHaveLength(36)
+
+    await user.click(screen.getAllByRole("button", { name: "Khớp" })[0]!)
+    await waitFor(() => {
+      expect(screen.getByText("1/36 ô")).toBeInTheDocument()
+      expect(screen.getByText("1 khớp")).toBeInTheDocument()
+    })
+
+    await user.click(screen.getAllByRole("button", { name: "Lệch" })[0]!)
+    const reasonSelect = screen.getByLabelText(/Lý do lệch/)
+    await user.selectOptions(reasonSelect, "Dismiss bừa")
+
+    await waitFor(() => {
+      expect(screen.getByText("1 lệch")).toBeInTheDocument()
+      expect(screen.getByText("1 lỗi cửa hàng")).toBeInTheDocument()
+      expect(screen.queryByLabelText(/Lý do lệch/)).toBeNull()
+    })
+    expect(screen.getByText("Dismiss bừa")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Đóng đợt" }))
+
+    await waitFor(() => {
+      expect(screen.getByText("Quá hạn")).toBeInTheDocument()
+    })
+    expect(screen.queryByRole("button", { name: "Khớp" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Tạo đợt mới" })).toBeInTheDocument()
   })
 })

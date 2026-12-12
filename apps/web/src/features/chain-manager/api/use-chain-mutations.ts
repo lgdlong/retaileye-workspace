@@ -1,3 +1,4 @@
+import type { CrossCheckMismatchReason, CrossCheckVerdict } from "@retaileye/shared"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { chainManagerStore } from "./chain-store"
 import { chainManagerKeys } from "./keys"
@@ -65,12 +66,36 @@ export function useSaveRandomConfigMutation() {
   })
 }
 
-export function useMarkMismatchMutation() {
+export function useCreateCrossCheckBatchMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (photoId: string) => chainManagerStore.markMismatch(photoId),
+    mutationFn: async () => chainManagerStore.createBatch(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: chainManagerKeys.all })
+    },
+  })
+}
+
+export function useScoreCrossCheckItemMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: {
+      itemId: string
+      verdict: Exclude<CrossCheckVerdict, "Chưa chấm">
+      reason?: CrossCheckMismatchReason | null
+    }) => chainManagerStore.scoreItem(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: chainManagerKeys.quality() })
+    },
+  })
+}
+
+export function useCloseCrossCheckBatchMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (batchId: string) => chainManagerStore.closeBatch(batchId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: chainManagerKeys.all })
     },
   })
 }

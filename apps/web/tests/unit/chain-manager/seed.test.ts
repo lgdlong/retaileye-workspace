@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { chainManagerStore, resetChainStore } from "@/features/chain-manager"
 import {
-  INITIAL_CROSS_CHECK_PHOTOS,
-  INITIAL_CROSS_CHECK_SUMMARY,
   INITIAL_OSA_4_WEEKS,
   INITIAL_RANDOM_CONFIG,
   INITIAL_RECURRING_ZONES,
@@ -24,6 +22,10 @@ describe("chain-manager seed & store", () => {
       expect(store.shelves).toHaveLength(3)
       for (const shelf of store.shelves) {
         expect(shelf.slots).toHaveLength(12)
+        for (const slot of shelf.slots) {
+          expect(slot.confidence).toBeGreaterThanOrEqual(40)
+          expect(slot.confidence).toBeLessThanOrEqual(100)
+        }
       }
     }
     expect(INITIAL_TARGETS).toEqual({
@@ -38,13 +40,11 @@ describe("chain-manager seed & store", () => {
     expect(INITIAL_TOP_ZONE_HEAT).toHaveLength(12)
     expect(INITIAL_SPOT_AUDIT_HISTORY).toHaveLength(9)
     expect(INITIAL_RANDOM_CONFIG.peakWindows).toEqual(["11:30-13:00", "17:00-19:00"])
-    expect(INITIAL_CROSS_CHECK_PHOTOS).toHaveLength(9)
-    expect(INITIAL_CROSS_CHECK_SUMMARY).toEqual({ total: 9, mismatch: 3, match: 6 })
   })
 
-  it("preserves store trust scores and store-specific slot variants", () => {
+  it("keeps trust unset until cross-check batches are scored, and preserves slot variants", () => {
     const stores = chainManagerStore.getStores()
-    expect(stores.map((s) => s.trust)).toEqual([92, 84, 61])
+    expect(stores.map((s) => s.trust)).toEqual([null, null, null])
 
     const q1 = stores.find((s) => s.id === "ck-q1")
     const q3 = stores.find((s) => s.id === "ck-q3")
