@@ -13,6 +13,7 @@ import {
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import {
   useCloseCrossCheckBatchMutation,
@@ -114,6 +115,9 @@ export function QualityPage() {
   const scoreItem = useScoreCrossCheckItemMutation()
   const closeBatch = useCloseCrossCheckBatchMutation()
   const [reasonFor, setReasonFor] = useState<string | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  // Keeps the scored item rendered while the sheet plays its exit animation.
+  const [detailItem, setDetailItem] = useState<CrossCheckItem | null>(null)
 
   const threshold = data.targets.dismissal
   const stores = data.stores
@@ -175,6 +179,7 @@ export function QualityPage() {
             return
           }
           setReasonFor(null)
+          setDetailOpen(false)
           toast.success(
             verdict === "Khớp"
               ? `Đã chấm Khớp · ${item.slotCode}`
@@ -320,7 +325,13 @@ export function QualityPage() {
                       Cửa hàng
                     </th>
                     <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
+                      Kệ
+                    </th>
+                    <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
                       Ô
+                    </th>
+                    <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
+                      Sản phẩm
                     </th>
                     <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
                       Ảnh kệ
@@ -347,14 +358,26 @@ export function QualityPage() {
                         <td className="p-3 text-[13.2px] font-medium text-white">
                           {item.storeName}
                         </td>
-                        <td className="p-3 text-[13.2px] text-foreground">
-                          {item.shelfName} · {item.slotCode}{" "}
-                          <span className="text-[#94989B]">({item.sku})</span>
+                        <td className="p-3 text-[13.2px] whitespace-nowrap text-foreground">
+                          {item.shelfName}
+                        </td>
+                        <td className="p-3 text-[13.2px] whitespace-nowrap text-white">
+                          {item.slotCode}
+                        </td>
+                        <td className="p-3 text-[13.2px] whitespace-nowrap text-foreground">
+                          {item.sku}
                         </td>
                         <td className="p-3">
-                          <div
-                            className="grid w-[92px] grid-cols-6 gap-[2px] rounded-[3.2px] border border-border bg-background p-1"
-                            title={`Ảnh kệ ${item.shelfName} · ô đang chấm có viền`}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDetailItem(item)
+                              setDetailOpen(true)
+                              setReasonFor(null)
+                            }}
+                            aria-label={`Mở chi tiết ô ${item.slotCode} ${item.shelfName}`}
+                            className="grid w-[92px] cursor-pointer grid-cols-6 gap-[2px] rounded-[3.2px] border border-border bg-background p-1 hover:border-white/40"
+                            title={`Ảnh kệ ${item.shelfName} · bấm để chấm chi tiết`}
                           >
                             {item.photoCells.map((cell, idx) => (
                               <div
@@ -366,7 +389,7 @@ export function QualityPage() {
                                 )}
                               />
                             ))}
-                          </div>
+                          </button>
                         </td>
                         <td className="p-3 text-[13.2px]">
                           <span className="text-foreground">{AI_STATE_LABEL[item.aiState]}</span>
@@ -389,51 +412,19 @@ export function QualityPage() {
                         </td>
                         <td className="p-3 text-[13.2px]">
                           {isBatchOpen ? (
-                            <div className="flex flex-col gap-1.5">
-                              <div className="flex gap-1.5">
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant={item.verdict === "Khớp" ? "default" : "outline"}
-                                  className="h-6 px-2 text-[11px]"
-                                  onClick={() => handleScore(item, "Khớp", null)}
-                                >
-                                  Khớp
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant={item.verdict === "Lệch" ? "destructive" : "outline"}
-                                  className="h-6 px-2 text-[11px]"
-                                  onClick={() => setReasonFor(item.id)}
-                                >
-                                  Lệch
-                                </Button>
-                              </div>
-                              {reasonFor === item.id ? (
-                                <select
-                                  value={item.mismatchReason ?? ""}
-                                  onChange={(event) =>
-                                    handleScore(
-                                      item,
-                                      "Lệch",
-                                      event.target.value as CrossCheckMismatchReason,
-                                    )
-                                  }
-                                  aria-label={`Lý do lệch ${item.shelfName} ${item.slotCode}`}
-                                  className="h-7 max-w-[210px] rounded-[4px] border border-border bg-elevated px-2 text-[11px] text-foreground"
-                                >
-                                  <option value="" disabled>
-                                    Chọn lý do lệch
-                                  </option>
-                                  {CROSS_CHECK_REASONS.map((reason) => (
-                                    <option key={reason} value={reason}>
-                                      {reason}
-                                    </option>
-                                  ))}
-                                </select>
-                              ) : null}
-                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-6 px-2 text-[11px] whitespace-nowrap"
+                              onClick={() => {
+                                setDetailItem(item)
+                                setDetailOpen(true)
+                                setReasonFor(null)
+                              }}
+                            >
+                              Xem chi tiết
+                            </Button>
                           ) : (
                             <span className="text-[11px] text-[#94989B]">—</span>
                           )}
@@ -474,6 +465,127 @@ export function QualityPage() {
           </div>
         </div>
       </div>
+
+      <Sheet
+        open={detailOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDetailOpen(false)
+            setReasonFor(null)
+          }
+        }}
+      >
+        <SheetContent
+          side="right"
+          className="w-full gap-0 overflow-y-auto p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[460px]"
+        >
+          {detailItem ? (
+            <div className="flex flex-col gap-4 p-5">
+              <div>
+                <SheetTitle>
+                  {detailItem.shelfName} · {detailItem.slotCode}
+                </SheetTitle>
+                <SheetDescription className="mt-1">
+                  {detailItem.storeName} · {detailItem.sku}
+                </SheetDescription>
+              </div>
+
+              <div className="rounded-[4px] border border-border bg-background p-3">
+                <div className="grid grid-cols-4 gap-2">
+                  {detailItem.photoCells.map((cell, idx) => (
+                    <div
+                      key={`${detailItem.id}-detail-${idx}`}
+                      className={cn(
+                        "flex aspect-square flex-col items-center justify-center gap-1 rounded-[3px] text-[10px] text-white",
+                        cellClass(cell),
+                        idx === detailItem.slotIdx && "ring-2 ring-white",
+                      )}
+                    >
+                      <span>{AI_STATE_LABEL[cell]}</span>
+                      <span className="text-[9px] text-white/70">
+                        H{Math.floor(idx / 4) + 1}·C{(idx % 4) + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[#94989B]">AI đọc ô này</span>
+                <span className="text-white">
+                  {AI_STATE_LABEL[detailItem.aiState]} · {detailItem.confidence}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[#94989B]">Kết quả hiện tại</span>
+                <ChainBadge
+                  label={detailItem.verdict}
+                  variant={verdictVariant(detailItem.verdict)}
+                />
+              </div>
+
+              {isBatchOpen ? (
+                <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
+                  <span className="text-[11px] text-[#94989B]">Chấm ô này</span>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className={cn(
+                        "border-success/60 text-success hover:bg-success/15 hover:text-success",
+                        detailItem.verdict === "Khớp" && "bg-success/15",
+                      )}
+                      onClick={() => handleScore(detailItem, "Khớp", null)}
+                    >
+                      Khớp
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className={cn(
+                        "border-destructive/60 text-destructive hover:bg-destructive/15 hover:text-destructive",
+                        detailItem.verdict === "Lệch" && "bg-destructive/15",
+                      )}
+                      onClick={() => setReasonFor(detailItem.id)}
+                    >
+                      Lệch
+                    </Button>
+                  </div>
+                  {reasonFor === detailItem.id ? (
+                    <select
+                      value={detailItem.mismatchReason ?? ""}
+                      onChange={(event) =>
+                        handleScore(
+                          detailItem,
+                          "Lệch",
+                          event.target.value as CrossCheckMismatchReason,
+                        )
+                      }
+                      aria-label={`Lý do lệch ${detailItem.shelfName} ${detailItem.slotCode}`}
+                      className="h-8 rounded-[4px] border border-border bg-elevated px-2 text-[12px] text-foreground"
+                    >
+                      <option value="" disabled>
+                        Chọn lý do lệch
+                      </option>
+                      {CROSS_CHECK_REASONS.map((reason) => (
+                        <option key={reason} value={reason}>
+                          {reason}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="m-0 border-t border-border-subtle pt-3 text-[11px] text-[#94989B]">
+                  Đợt đã khoá, không sửa được kết quả.
+                </p>
+              )}
+            </div>
+          ) : null}
+        </SheetContent>
+      </Sheet>
     </>
   )
 }

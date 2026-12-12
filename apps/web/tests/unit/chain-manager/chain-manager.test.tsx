@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it } from "vitest"
 import { Toaster } from "@/components/ui/sonner"
@@ -157,16 +157,21 @@ describe("chain-manager pages (deterministic)", () => {
     await waitFor(() => {
       expect(screen.getByText("0/36 ô")).toBeInTheDocument()
     })
-    expect(screen.getAllByRole("button", { name: "Khớp" })).toHaveLength(36)
+    expect(screen.getAllByRole("button", { name: "Xem chi tiết" })).toHaveLength(36)
 
-    await user.click(screen.getAllByRole("button", { name: "Khớp" })[0]!)
+    await user.click(screen.getAllByRole("button", { name: "Xem chi tiết" })[0]!)
+    const matchDrawer = await screen.findByRole("dialog")
+    await user.click(within(matchDrawer).getByRole("button", { name: "Khớp" }))
     await waitFor(() => {
       expect(screen.getByText("1/36 ô")).toBeInTheDocument()
       expect(screen.getByText("1 khớp")).toBeInTheDocument()
     })
+    expect(screen.queryByRole("dialog")).toBeNull()
 
-    await user.click(screen.getAllByRole("button", { name: "Lệch" })[0]!)
-    const reasonSelect = screen.getByLabelText(/Lý do lệch/)
+    await user.click(screen.getAllByRole("button", { name: "Xem chi tiết" })[0]!)
+    const mismatchDrawer = await screen.findByRole("dialog")
+    await user.click(within(mismatchDrawer).getByRole("button", { name: "Lệch" }))
+    const reasonSelect = within(mismatchDrawer).getByLabelText(/Lý do lệch/)
     await user.selectOptions(reasonSelect, "Dismiss bừa")
 
     await waitFor(() => {
