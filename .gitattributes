@@ -1,0 +1,3 @@
+# Normalize text to LF in the repo and in every checkout, so Windows machines
+# stop reporting phantom modifications from core.autocrlf conversion.
+* text=auto eol=lf

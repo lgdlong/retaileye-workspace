@@ -66,7 +66,7 @@ export function compareUi(stores: ChainStore[], targets: ChainTargets) {
 
 export function qualityUi(stores: ChainStore[]) {
   return {
-    trustHeading: `Điểm tin cậy ${stores.length} cửa hàng`,
+    trustHeading: "Điểm tin cậy cửa hàng",
   }
 }
 

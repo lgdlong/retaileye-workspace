@@ -1,8 +1,6 @@
 import type {
   ChainStore,
   ChainTargets,
-  CrossCheckPhoto,
-  CrossCheckSummary,
   HeatCell,
   Osa4WeekPoint,
   RandomConfig,
@@ -12,7 +10,35 @@ import type {
   TopSku,
 } from "@retaileye/shared"
 
+const SLOT_CONFIDENCE: Record<StoreSlot["status"], number> = {
+  ok: 92,
+  low: 80,
+  empty: 68,
+  wrong: 73,
+  unchecked: 50,
+}
+
+// Vài ô AI đọc sai có chủ đích (đọc thiếu hàng, đọc lỏng) để màn chấm chéo
+// có ca thật: "trạng thái kệ" khác "AI đọc" và người chấm bắt được.
+const AI_MISREADS: Record<string, { aiStatus: StoreSlot["status"]; confidence: number }> = {
+  "ck-q1|Kệ 1 (mát)|2": { aiStatus: "ok", confidence: 62 },
+  "ck-q1|Kệ 2 (khô)|2": { aiStatus: "ok", confidence: 68 },
+  "ck-q3|Kệ 1 (mát)|2": { aiStatus: "ok", confidence: 47 },
+  "ck-td|Kệ 2 (khô)|5": { aiStatus: "low", confidence: 58 },
+}
+
 export function makeSlots(keName: string, storeId: string): StoreSlot[] {
+  return makeBaseSlots(keName, storeId).map((slot, idx) => {
+    const misread = AI_MISREADS[`${storeId}|${keName}|${idx}`]
+    if (misread) return { ...slot, aiStatus: misread.aiStatus, confidence: misread.confidence }
+    return {
+      ...slot,
+      confidence: Math.max(40, SLOT_CONFIDENCE[slot.status] - (idx % 3) * 3),
+    }
+  })
+}
+
+function makeBaseSlots(keName: string, storeId: string): Omit<StoreSlot, "confidence">[] {
   if (keName === "Kệ 1 (mát)") {
     const q3Issue = storeId === "ck-q3"
     return [
@@ -128,7 +154,7 @@ export const INITIAL_STORES: ChainStore[] = [
     dismissal: 4,
     dismissCount: "4 / 100",
     dismissReason: "Hàng đã có sẵn (3)",
-    trust: 92,
+    trust: null,
     shelves: [
       {
         name: "Kệ 1 (mát)",
@@ -168,7 +194,7 @@ export const INITIAL_STORES: ChainStore[] = [
     dismissal: 9,
     dismissCount: "9 / 100",
     dismissReason: "hệ thống nhận diện sai (5)",
-    trust: 84,
+    trust: null,
     shelves: [
       {
         name: "Kệ 1 (mát)",
@@ -208,7 +234,7 @@ export const INITIAL_STORES: ChainStore[] = [
     dismissal: 22,
     dismissCount: "22 / 100",
     dismissReason: "hệ thống nhận diện sai (14)",
-    trust: 61,
+    trust: null,
     shelves: [
       {
         name: "Kệ 1 (mát)",
@@ -524,93 +550,3 @@ export const INITIAL_RANDOM_CONFIG: RandomConfig = {
   photosPerWeek: 6,
   minDuration: 60,
 }
-
-export const INITIAL_CROSS_CHECK_SUMMARY: CrossCheckSummary = {
-  total: 9,
-  mismatch: 3,
-  match: 6,
-}
-
-export const INITIAL_CROSS_CHECK_PHOTOS: CrossCheckPhoto[] = [
-  {
-    id: "cc-1",
-    store: "Circle K Thủ Đức",
-    slot: "Kệ 3 (mát) · H2·C2",
-    sku: "Sting 330ml",
-    aiState: "Đủ",
-    verdict: "Khớp",
-    thumbPattern: ["ok", "ok", "ok", "ok", "warn", "ok"],
-  },
-  {
-    id: "cc-2",
-    store: "Circle K Thủ Đức",
-    slot: "Kệ 2 (khô) · H2·C2",
-    sku: "Revive",
-    aiState: "Trống",
-    verdict: "Lệch",
-    thumbPattern: ["ok", "err", "ok", "ok", "err", "ok"],
-  },
-  {
-    id: "cc-3",
-    store: "Circle K Q3",
-    slot: "Kệ 1 (mát) · H1·C3",
-    sku: "Number 1",
-    aiState: "Sắp hết",
-    verdict: "Khớp",
-    thumbPattern: ["ok", "ok", "warn", "ok", "ok", "ok"],
-  },
-  {
-    id: "cc-4",
-    store: "Circle K Q1",
-    slot: "Kệ 3 (mát) · H2·C2",
-    sku: "Sting 330ml",
-    aiState: "Trống",
-    verdict: "Khớp",
-    thumbPattern: ["ok", "ok", "ok", "ok", "err", "ok"],
-  },
-  {
-    id: "cc-5",
-    store: "Circle K Thủ Đức",
-    slot: "Kệ 1 (mát) · H3·C4",
-    sku: "Aquafina 500ml",
-    aiState: "Đủ",
-    verdict: "Lệch",
-    thumbPattern: ["ok", "ok", "ok", "warn", "ok", "err"],
-  },
-  {
-    id: "cc-6",
-    store: "Circle K Q1",
-    slot: "Kệ 2 (khô) · H2·C4",
-    sku: "Aquafina 500ml",
-    aiState: "Đủ",
-    verdict: "Khớp",
-    thumbPattern: ["ok", "err", "ok", "ok", "ok", "err"],
-  },
-  {
-    id: "cc-7",
-    store: "Circle K Q3",
-    slot: "Kệ 2 (khô) · H3·C3",
-    sku: "Aquafina 500ml",
-    aiState: "Sắp hết",
-    verdict: "Khớp",
-    thumbPattern: ["ok", "ok", "warn", "ok", "err", "ok"],
-  },
-  {
-    id: "cc-8",
-    store: "Circle K Thủ Đức",
-    slot: "Kệ 3 (mát) · H3·C3",
-    sku: "Revive",
-    aiState: "Đủ",
-    verdict: "Khớp",
-    thumbPattern: ["err", "ok", "ok", "ok", "warn", "ok"],
-  },
-  {
-    id: "cc-9",
-    store: "Circle K Q1",
-    slot: "Kệ 1 (mát) · H1·C2",
-    sku: "Sting 330ml",
-    aiState: "Trống",
-    verdict: "Lệch",
-    thumbPattern: ["ok", "ok", "err", "ok", "ok", "err"],
-  },
-]

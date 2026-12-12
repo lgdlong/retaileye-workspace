@@ -15,8 +15,11 @@ export const StoreSlotSchema = z.object({
   code: z.string(),
   sku: z.string(),
   status: StoreSlotStatusSchema,
+  // Kết quả AI đọc từ ảnh; khác `status` (trạng thái thật) khi AI đọc sai.
+  aiStatus: StoreSlotStatusSchema.optional(),
   facing: z.string(),
   time: z.string(),
+  confidence: z.number().int().min(0).max(100),
 })
 
 export const StoreShelfSchema = z.object({
@@ -38,7 +41,7 @@ export const ChainStoreSchema = z.object({
   dismissal: z.number(),
   dismissCount: z.string(),
   dismissReason: z.string(),
-  trust: z.number(),
+  trust: z.number().nullable(),
   shelves: z.array(StoreShelfSchema),
 })
 
@@ -99,22 +102,65 @@ export const RandomConfigSchema = z.object({
   minDuration: z.number().int(),
 })
 
-export const CrossCheckVerdictSchema = z.enum(["Khớp", "Lệch"])
+export const CrossCheckVerdictSchema = z.enum(["Chưa chấm", "Khớp", "Lệch"])
 
-export const CrossCheckThumbCellSchema = z.enum(["ok", "warn", "err"])
+export const CrossCheckMismatchReasonSchema = z.enum([
+  "Chụp lại màn hình/ảnh in",
+  "Đặt bao bì gần giống",
+  "Che khuất ô",
+  "Dismiss bừa",
+  "AI đọc sai",
+  "Ảnh mờ/ô không đọc được",
+])
 
-export const CrossCheckPhotoSchema = z.object({
+export const CrossCheckBatchStatusSchema = z.enum([
+  "Mở",
+  "Đang chấm",
+  "Hoàn tất",
+  "Đóng sớm",
+  "Quá hạn",
+])
+
+export const CrossCheckItemSchema = z.object({
   id: z.string(),
-  store: z.string(),
-  slot: z.string(),
+  batchId: z.string(),
+  captureId: z.string(),
+  storeId: z.string(),
+  storeName: z.string(),
+  shelfName: z.string(),
+  slotCode: z.string(),
+  slotIdx: z.number().int(),
   sku: z.string(),
-  aiState: z.string(),
+  aiState: StoreSlotStatusSchema,
+  confidence: z.number().int().min(0).max(100),
+  photoCells: z.array(StoreSlotStatusSchema),
   verdict: CrossCheckVerdictSchema,
-  thumbPattern: z.array(CrossCheckThumbCellSchema),
+  mismatchReason: CrossCheckMismatchReasonSchema.nullable().default(null),
+  scoredAt: z.string().nullable().default(null),
+  isControlItem: z.boolean().default(false),
+  expectedVerdict: CrossCheckVerdictSchema.nullable().default(null),
 })
 
-export const CrossCheckSummarySchema = z.object({
-  total: z.number().int(),
-  mismatch: z.number().int(),
-  match: z.number().int(),
+export const CrossCheckBatchSchema = z.object({
+  id: z.string(),
+  periodLabel: z.string(),
+  createdBy: z.string(),
+  assigneeId: z.string(),
+  status: CrossCheckBatchStatusSchema,
+  createdAt: z.string(),
+  deadlineAt: z.string(),
+  completedAt: z.string().nullable().default(null),
+  isAnonymous: z.boolean().default(false),
+  totalItems: z.number().int(),
+  scoredItems: z.number().int(),
+})
+
+export const StoreTrustSnapshotSchema = z.object({
+  storeId: z.string(),
+  sampleSize: z.number().int(),
+  matchCount: z.number().int(),
+  storeFaultCount: z.number().int(),
+  matchRate: z.number().nullable(),
+  storeFaultRate: z.number().nullable(),
+  trustScore: z.number().nullable(),
 })
