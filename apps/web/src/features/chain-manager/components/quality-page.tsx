@@ -149,6 +149,8 @@ export function QualityPage() {
   const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
   const [perStoreInput, setPerStoreInput] = useState("12")
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  const [alertQuery, setAlertQuery] = useState("")
 
   const search = useRouterState({ select: (s) => s.location.search as ChainSearchParams })
   const scope = search.scope && search.scope !== "all" ? search.scope : null
@@ -159,8 +161,13 @@ export function QualityPage() {
   const threshold = data.targets.dismissal
   const stores = scope ? data.stores.filter((st) => st.id === scope) : data.stores
   const snapshots = scope ? data.snapshots.filter((snap) => snap.storeId === scope) : data.snapshots
-  const dismissedAlerts = data.dismissedAlerts.filter((alert) =>
-    matchesQuery(alert.shelf, alert.slot, alert.sku, alert.resolutionReason, alert.note),
+  const alertSearch = alertQuery.trim().toLowerCase()
+  const filteredAlerts = data.dismissedAlerts.filter(
+    (alert) =>
+      alertSearch.length === 0 ||
+      [alert.shelf, alert.slot, alert.sku, alert.resolutionReason, alert.resolvedBy].some((value) =>
+        (value ?? "").toLowerCase().includes(alertSearch),
+      ),
   )
   const ui = data.ui
   const batch = data.batch
@@ -294,10 +301,23 @@ export function QualityPage() {
           <h2 className="m-0 text-[13.2px] font-medium text-white">
             Tỷ lệ bác bỏ cảnh báo theo cửa hàng (ngưỡng {threshold}%)
           </h2>
-          <ChainBadge
-            label={overHeaderLabel}
-            variant={overThresholdStores.length > 0 ? "warning" : "success"}
-          />
+          <div className="flex items-center gap-2">
+            <ChainBadge
+              label={overHeaderLabel}
+              variant={overThresholdStores.length > 0 ? "warning" : "success"}
+            />
+            {data.dismissedAlerts.length > 0 ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-[11px]"
+                onClick={() => setAlertsOpen(true)}
+              >
+                Cảnh báo đã bác ({data.dismissedAlerts.length})
+              </Button>
+            ) : null}
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse tabular-nums">
@@ -348,28 +368,6 @@ export function QualityPage() {
             </tbody>
           </table>
         </div>
-        {dismissedAlerts.length > 0 ? (
-          <div className="border-t border-border-subtle px-5 py-3">
-            <p className="mb-2 text-[12px] font-medium text-white">
-              Cảnh báo đã bác bỏ gần đây ({dismissedAlerts.length})
-            </p>
-            <div className="flex flex-col gap-1.5">
-              {dismissedAlerts.slice(0, 5).map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] bg-elevated/40 px-3 py-2 text-[12px]"
-                >
-                  <span className="font-medium text-white">
-                    {item.shelf} · {item.slot} ({item.sku})
-                  </span>
-                  <span className="text-foreground">
-                    Lý do: {item.resolutionReason || item.note} · {item.resolvedAt ?? item.time}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 min-[1568px]:grid-cols-[minmax(0,1fr)_380px]">
@@ -721,6 +719,63 @@ export function QualityPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Sheet open={alertsOpen} onOpenChange={setAlertsOpen}>
+        <SheetContent
+          side="right"
+          className="w-full gap-0 overflow-y-auto p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[460px]"
+        >
+          <div className="flex flex-col gap-3 p-5">
+            <div>
+              <SheetTitle>Cảnh báo đã bác bỏ ({data.dismissedAlerts.length})</SheetTitle>
+              <SheetDescription className="mt-1">
+                Danh sách đầy đủ · bấm một dòng để xem chi tiết
+              </SheetDescription>
+            </div>
+            <input
+              type="search"
+              value={alertQuery}
+              onChange={(event) => setAlertQuery(event.target.value)}
+              placeholder="Tìm kệ, ô, SKU, lý do"
+              aria-label="Tìm cảnh báo đã bác bỏ"
+              className="h-8 w-full rounded-[4px] border border-border bg-elevated px-2 text-[12px] text-foreground placeholder:text-[#94989B]"
+            />
+            {filteredAlerts.length === 0 ? (
+              <p className="m-0 py-6 text-center text-[12px] text-[#A9ACB3]">
+                Không có cảnh báo nào khớp bộ lọc.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                {filteredAlerts.map((alert) => (
+                  <details
+                    key={alert.id}
+                    className="rounded-[4px] bg-elevated/40 px-3 py-2 text-[12px]"
+                  >
+                    <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-white">
+                        {alert.shelf} · {alert.slot} ({alert.sku})
+                      </span>
+                      <span className="text-[#A9ACB3]">
+                        {alert.resolutionReason || alert.note} · {alert.resolvedAt ?? alert.time}
+                      </span>
+                    </summary>
+                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
+                      <dt className="text-[#A9ACB3]">Loại</dt>
+                      <dd className="m-0 text-foreground">{alert.type}</dd>
+                      <dt className="text-[#A9ACB3]">Người bác</dt>
+                      <dd className="m-0 text-foreground">{alert.resolvedBy ?? "—"}</dd>
+                      <dt className="text-[#A9ACB3]">Độ tin cậy</dt>
+                      <dd className="m-0 text-foreground tabular-nums">{alert.confidence}%</dd>
+                      <dt className="text-[#A9ACB3]">Ghi chú</dt>
+                      <dd className="m-0 text-foreground">{alert.note}</dd>
+                    </dl>
+                  </details>
+                ))}
+              </div>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <Sheet
         open={detailOpen}
