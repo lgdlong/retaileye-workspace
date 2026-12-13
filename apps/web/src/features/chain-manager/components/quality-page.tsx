@@ -4,6 +4,7 @@ import {
   type CrossCheckBatch,
   type CrossCheckItem,
   type CrossCheckMismatchReason,
+  type CrossCheckStoreClaim,
   type StoreSlotStatus,
   type StoreTrustSnapshot,
   isStoreFaultReason,
@@ -32,6 +33,7 @@ import {
 import { useChainQualityQuery } from "../api/use-chain-queries"
 import { formatDeadlineDisplay } from "../api/chain-store"
 import { ChainBadge } from "./chain-badge"
+import { ShelfPhoto } from "./shelf-photo"
 
 function trustBadgeVariant(score: number | null): "success" | "warning" | "danger" | "muted" {
   if (score === null) return "muted"
@@ -52,6 +54,12 @@ const AI_STATE_LABEL: Record<StoreSlotStatus, string> = {
   empty: "Trống",
   wrong: "Sai SKU",
   unchecked: "Không rõ",
+}
+
+const CLAIM_ACTION_LABEL: Record<CrossCheckStoreClaim["action"], string> = {
+  confirm: "Đồng ý cảnh báo",
+  dismiss: "Bỏ qua cảnh báo",
+  complete: "Đã châm hàng",
 }
 
 const LEGEND = [
@@ -738,8 +746,27 @@ export function QualityPage() {
                 </SheetDescription>
               </div>
 
+              {detailItem.beforeImageUrl ? (
+                <img
+                  src={detailItem.beforeImageUrl}
+                  alt={`Ảnh before ${detailItem.shelfName} ${detailItem.slotCode}`}
+                  className="w-full rounded-[4px] border border-border"
+                />
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  <ShelfPhoto
+                    cells={detailItem.photoCells}
+                    label={`Ảnh before mô phỏng ${detailItem.shelfName} · ${detailItem.storeName}`}
+                  />
+                  <span className="text-[11px] text-[#A9ACB3]">Ảnh before (mô phỏng)</span>
+                </div>
+              )}
+
               <div className="rounded-[4px] border border-border bg-background p-3">
-                <div className="grid grid-cols-4 gap-2">
+                <span className="text-[11px] text-[#A9ACB3]">
+                  Sơ đồ kệ · trạng thái thật (mô phỏng)
+                </span>
+                <div className="mt-2 grid grid-cols-4 gap-2">
                   {detailItem.photoCells.map((cell, idx) => (
                     <div
                       key={`${detailItem.id}-detail-${idx}`}
@@ -758,14 +785,35 @@ export function QualityPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="text-[#A9ACB3]">Thực tế trên kệ</span>
-                <span className="text-white">
-                  {AI_STATE_LABEL[detailItem.photoCells[detailItem.slotIdx] ?? "unchecked"]}
+              <div className="flex items-start justify-between gap-3 text-[12px]">
+                <span className="shrink-0 text-[#A9ACB3]">Cửa hàng báo cáo</span>
+                <span
+                  className={cn(
+                    "text-right",
+                    detailItem.storeClaim ? "text-white" : "text-[#A9ACB3]",
+                  )}
+                >
+                  {detailItem.storeClaim
+                    ? `${CLAIM_ACTION_LABEL[detailItem.storeClaim.action]} · ${AI_STATE_LABEL[detailItem.storeClaim.state]}`
+                    : "Không có dữ liệu báo cáo"}
                 </span>
               </div>
+              {detailItem.storeClaim?.reason || detailItem.storeClaim?.by ? (
+                <div className="flex items-start justify-between gap-3 text-[12px]">
+                  <span className="shrink-0 text-[#A9ACB3]">Lý do / người xử lý</span>
+                  <span className="text-right text-white">
+                    {[
+                      detailItem.storeClaim.reason,
+                      detailItem.storeClaim.by,
+                      detailItem.storeClaim.at,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between text-[12px]">
-                <span className="text-[#A9ACB3]">AI đọc ô này</span>
+                <span className="text-[#A9ACB3]">AI đọc (tham khảo)</span>
                 <span className="text-white">
                   {AI_STATE_LABEL[detailItem.aiState]} · {detailItem.confidence}%
                 </span>

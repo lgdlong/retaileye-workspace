@@ -16,6 +16,8 @@ function item(overrides: Partial<CrossCheckItem>): CrossCheckItem {
     aiState: "ok",
     confidence: 90,
     photoCells: ["ok"],
+    beforeImageUrl: null,
+    storeClaim: null,
     verdict: "Khớp",
     mismatchReason: null,
     scoredAt: "2026-03-12T09:00:00.000Z",

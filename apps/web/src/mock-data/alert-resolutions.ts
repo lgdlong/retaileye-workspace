@@ -13,7 +13,7 @@ function currentHhmm(): string {
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
 }
 
-function shelfMatches(alertShelf: string, staffShelf: string): boolean {
+export function shelfMatches(alertShelf: string, staffShelf: string): boolean {
   if (alertShelf === staffShelf) return true
   return alertShelf.startsWith(`${staffShelf} `) || staffShelf.startsWith(`${alertShelf} `)
 }

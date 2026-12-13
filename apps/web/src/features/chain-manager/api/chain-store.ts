@@ -1,20 +1,23 @@
 import type {
+  Alert,
   ChainStore,
   ChainTargets,
   CrossCheckBatch,
   CrossCheckItem,
   CrossCheckMismatchReason,
+  CrossCheckStoreClaim,
   CrossCheckVerdict,
   HeatCell,
   Osa4WeekPoint,
   RandomConfig,
   RecurringZone,
   SpotAudit,
+  StoreSlotStatus,
   StoreTrustSnapshot,
   TopSku,
 } from "@retaileye/shared"
 import { computeTrustSnapshot, TRUST_WINDOW_BATCHES } from "@retaileye/shared"
-import { alertResolutionsStore } from "@/mock-data/alert-resolutions"
+import { alertResolutionsStore, shelfMatches } from "@/mock-data/alert-resolutions"
 import {
   INITIAL_OSA_4_WEEKS,
   INITIAL_RANDOM_CONFIG,
@@ -64,7 +67,7 @@ function cloneInitialState(): ChainManagerState {
   }
 }
 
-const STORAGE_KEY = "retaileye:mock:chain-manager:v1"
+const STORAGE_KEY = "retaileye:mock:chain-manager:v2"
 
 function loadState(): ChainManagerState {
   try {
@@ -168,41 +171,66 @@ function withComputedTrust(stores: ChainStore[]): ChainStore[] {
   }))
 }
 
+const ALERT_TYPE_STATE: Record<Alert["type"], StoreSlotStatus> = {
+  Trống: "empty",
+  "Sắp hết": "low",
+  "Sai SKU": "wrong",
+}
+
+/** Lời khai của cửa hàng cho một ô: việc Store Manager đã làm với cảnh báo, kèm lý do. */
+function storeClaimFromAlert(alert: Alert): CrossCheckStoreClaim {
+  const base = {
+    reason: alert.resolutionReason ?? null,
+    by: alert.resolvedBy ?? null,
+    at: alert.resolvedAt ?? null,
+    afterImageUrl: null,
+  }
+  if (alert.reviewStatus === "dismissed") {
+    return { action: "dismiss", state: "ok", ...base }
+  }
+  if (alert.resolutionStatus === "Đã châm") {
+    return { action: "complete", state: "ok", ...base }
+  }
+  return { action: "confirm", state: ALERT_TYPE_STATE[alert.type], ...base }
+}
+
 function sampledItems(batch: CrossCheckBatch, batchNo: number, perStore: number): CrossCheckItem[] {
   const items: CrossCheckItem[] = []
+  const alerts = alertResolutionsStore.listAlerts()
   for (const store of state.stores) {
-    const pool: CrossCheckItem[] = store.shelves.flatMap((shelf, shelfIdx) =>
-      shelf.slots.map((slot, slotIdx) => ({
-        id: `${batch.id}-${store.id}-${shelfIdx}-${slotIdx}`,
-        batchId: batch.id,
-        captureId: `cap-${store.id}-${shelfIdx}`,
-        storeId: store.id,
-        storeName: store.name,
-        shelfName: shelf.name,
-        slotCode: slot.code,
-        slotIdx,
-        sku: slot.sku,
-        aiState: slot.aiStatus ?? slot.status,
-        confidence: slot.confidence,
-        photoCells: shelf.slots.map((s) => s.status),
-        verdict: "Chưa chấm",
-        mismatchReason: null,
-        scoredAt: null,
-        isControlItem: false,
-        expectedVerdict: null,
-      })),
+    // Mock chỉ có dữ liệu xử lý cảnh báo của cửa hàng Store Manager; cửa hàng khác chưa có lời khai.
+    const storeAlerts = store.id === STORE_MANAGER_STORE_ID ? alerts : []
+    const pool = store.shelves.flatMap((shelf, shelfIdx) =>
+      shelf.slots.map((slot, slotIdx) => {
+        const alert = storeAlerts.find(
+          (a) => a.slot === slot.code && shelfMatches(a.shelf, shelf.name),
+        )
+        const item: CrossCheckItem = {
+          id: `${batch.id}-${store.id}-${shelfIdx}-${slotIdx}`,
+          batchId: batch.id,
+          captureId: `cap-${store.id}-${shelfIdx}`,
+          storeId: store.id,
+          storeName: store.name,
+          shelfName: shelf.name,
+          slotCode: slot.code,
+          slotIdx,
+          sku: slot.sku,
+          aiState: slot.aiStatus ?? slot.status,
+          confidence: slot.confidence,
+          photoCells: shelf.slots.map((s) => s.status),
+          beforeImageUrl: null,
+          storeClaim: alert ? storeClaimFromAlert(alert) : null,
+          verdict: "Chưa chấm",
+          mismatchReason: null,
+          scoredAt: null,
+          isControlItem: false,
+          expectedVerdict: null,
+        }
+        return { item, dismissed: alert?.reviewStatus === "dismissed" }
+      }),
     )
-    // Store-manager mock chỉ có một cửa hàng, nên cảnh báo bị dismiss ánh xạ thẳng sang ô của cửa hàng đó.
-    const dismissedKeys =
-      store.id === STORE_MANAGER_STORE_ID
-        ? new Set(alertResolutionsStore.listDismissedAlerts().map((a) => `${a.shelf}|${a.slot}`))
-        : new Set<string>()
     const sampled = pool
-      .map((item) => ({
-        item,
-        dismissed: dismissedKeys.has(`${item.shelfName}|${item.slotCode}`),
-        tie: hash(`${item.id}-${batchNo}`),
-      }))
+      .map((entry) => ({ ...entry, tie: hash(`${entry.item.id}-${batchNo}`) }))
       .sort(
         (a, b) =>
           Number(b.dismissed) - Number(a.dismissed) ||

@@ -58,16 +58,18 @@ describe("store-manager pages (deterministic)", () => {
     await user.click(screen.getByRole("button", { name: "Xác nhận bỏ qua" }))
 
     expect(screen.getByRole("dialog")).toBeInTheDocument()
-    expect(storeManagerStore.listAlerts()).toHaveLength(12)
+    expect(storeManagerStore.listAlerts()).toHaveLength(15)
 
     await user.type(screen.getByLabelText("Ghi chú thêm"), "Đã kiểm tra lại trên kệ")
     await user.click(screen.getByRole("button", { name: "Xác nhận bỏ qua" }))
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-      expect(storeManagerStore.listAlerts()).toHaveLength(12)
-      const dismissed = storeManagerStore.listAlerts().find((a) => a.resolutionStatus === "Bỏ qua")
-      expect(dismissed?.resolutionReason).toBe("Đã kiểm tra lại trên kệ")
+      expect(storeManagerStore.listAlerts()).toHaveLength(15)
+      const dismissed = storeManagerStore
+        .listAlerts()
+        .find((a) => a.resolutionReason === "Đã kiểm tra lại trên kệ")
+      expect(dismissed?.resolutionStatus).toBe("Bỏ qua")
       expect(dismissed?.reviewStatus).toBe("dismissed")
     })
   })

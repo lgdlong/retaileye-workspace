@@ -25,7 +25,7 @@ describe("store-manager seed & store", () => {
     expect(INITIAL_EMPLOYEES).toHaveLength(6)
     expect(INITIAL_SHELVES).toHaveLength(3)
     expect(INITIAL_OSA_7_DAYS).toHaveLength(7)
-    expect(INITIAL_ALERTS).toHaveLength(12)
+    expect(INITIAL_ALERTS).toHaveLength(15)
     expect(Object.keys(INITIAL_M3_SLOTS_BY_SHELF)).toHaveLength(3)
     expect(INITIAL_M3_SLOTS_BY_SHELF["Kệ 1 (mát)"]).toHaveLength(12)
     expect(INITIAL_M3_SLOTS_BY_SHELF["Kệ 2 (khô)"]).toHaveLength(12)

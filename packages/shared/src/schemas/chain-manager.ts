@@ -121,6 +121,15 @@ export const CrossCheckBatchStatusSchema = z.enum([
   "Quá hạn",
 ])
 
+export const CrossCheckStoreClaimSchema = z.object({
+  action: z.enum(["confirm", "dismiss", "complete"]),
+  state: StoreSlotStatusSchema,
+  reason: z.string().nullable().default(null),
+  by: z.string().nullable().default(null),
+  at: z.string().nullable().default(null),
+  afterImageUrl: z.string().nullable().default(null),
+})
+
 export const CrossCheckItemSchema = z.object({
   id: z.string(),
   batchId: z.string(),
@@ -134,6 +143,8 @@ export const CrossCheckItemSchema = z.object({
   aiState: StoreSlotStatusSchema,
   confidence: z.number().int().min(0).max(100),
   photoCells: z.array(StoreSlotStatusSchema),
+  beforeImageUrl: z.string().nullable().default(null),
+  storeClaim: CrossCheckStoreClaimSchema.nullable().default(null),
   verdict: CrossCheckVerdictSchema,
   mismatchReason: CrossCheckMismatchReasonSchema.nullable().default(null),
   scoredAt: z.string().nullable().default(null),

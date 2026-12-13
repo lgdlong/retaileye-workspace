@@ -71,20 +71,11 @@ describe("chain-manager pages (deterministic)", () => {
         .getQualityData()
         .items.map((item) => `${item.storeId}|${item.shelfName}|${item.slotCode}`),
     )
-    const candidate = alertResolutionsStore
-      .listAlerts()
-      .find((alert) => !sampled.has(`ck-q1|${alert.shelf}|${alert.slot}`))
-    expect(candidate).toBeDefined()
-
-    alertResolutionsStore.dismissAlert(candidate!.id, { by: "Test", reason: "Dismiss bừa" })
-    resetChainStore()
-    expect(chainManagerStore.createBatch()).not.toBeNull()
-
-    const firstCkQ1 = chainManagerStore
-      .getQualityData()
-      .items.find((item) => item.storeId === "ck-q1")
-    expect(firstCkQ1?.shelfName).toBe(candidate!.shelf)
-    expect(firstCkQ1?.slotCode).toBe(candidate!.slot)
+    const dismissed = alertResolutionsStore.listDismissedAlerts()
+    expect(dismissed.length).toBeGreaterThan(0)
+    for (const alert of dismissed) {
+      expect(sampled.has(`ck-q1|${alert.shelf}|${alert.slot}`)).toBe(true)
+    }
   })
 
   it("filters C1 compare table by chain scope search param", async () => {
@@ -254,10 +245,10 @@ describe("chain-manager pages (deterministic)", () => {
   it("persists the mock chain state to localStorage and clears it on reset", () => {
     chainManagerStore.createBatch()
 
-    const raw = window.localStorage.getItem("retaileye:mock:chain-manager:v1")
+    const raw = window.localStorage.getItem("retaileye:mock:chain-manager:v2")
     expect(raw).toContain("ccb-1")
 
     resetChainStore()
-    expect(window.localStorage.getItem("retaileye:mock:chain-manager:v1")).toBeNull()
+    expect(window.localStorage.getItem("retaileye:mock:chain-manager:v2")).toBeNull()
   })
 })
