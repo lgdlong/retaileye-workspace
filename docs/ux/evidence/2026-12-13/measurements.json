@@ -1,0 +1,55 @@
+{
+  "viewport": { "w": 1440, "h": 900 },
+  "sheet": { "w": 460, "h": 900, "scrollHeight": 952, "clientHeight": 900 },
+  "scoreButtons": { "y": 904, "belowFoldBy": 4 },
+  "type": {
+    "sheetTitle": "16px/500",
+    "subtitle": "12px/400 #A9ACB3",
+    "captions": "11px/400 #A9ACB3",
+    "gridState": "10px/400 #FFFFFF",
+    "gridCode": "9px/400 #FFFFFF",
+    "infoRows": "12px/400 (label #A9ACB3, value #FFFFFF)",
+    "verdictBadge": "11px/500 #94989B"
+  },
+  "infoRowsMeasured": [
+    {
+      "label": "Cửa hàng báo cáo",
+      "labelX": 1001,
+      "valueX": 1295,
+      "valueW": 125,
+      "gapPx": 219,
+      "value": "Bỏ qua cảnh báo · Đủ"
+    },
+    {
+      "label": "Lý do / người xử lý",
+      "labelX": 1001,
+      "valueX": 1129,
+      "valueW": 291,
+      "gapPx": 23,
+      "value": "Ảnh mờ, không đọc được · Trần Minh Quân · 08:50"
+    },
+    {
+      "label": "AI đọc (tham khảo)",
+      "labelX": 1001,
+      "valueX": 1334,
+      "valueW": 86,
+      "gapPx": 219,
+      "value": "Không rõ · 47%"
+    },
+    {
+      "label": "Kết quả hiện tại",
+      "labelX": 1001,
+      "valueX": 1338,
+      "valueW": 82,
+      "gapPx": 250,
+      "value": "Chưa chấm"
+    }
+  ],
+  "contrastWhiteOnCellBgPixelSampled": {
+    "success/35": 7.6,
+    "warning/55": 6.0,
+    "destructive/65": 6.5,
+    "secondary": 11.3,
+    "verdict": "AA pass at any size; not a finding"
+  }
+}
