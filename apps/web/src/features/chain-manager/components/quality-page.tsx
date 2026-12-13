@@ -62,6 +62,16 @@ const CLAIM_ACTION_LABEL: Record<CrossCheckStoreClaim["action"], string> = {
   complete: "Đã châm hàng",
 }
 
+/** Một sự kiện = một dòng: nhãn cột cố định, giá trị căn trái ngay sau nhãn. */
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[96px_1fr] items-start gap-2 text-[12px]">
+      <dt className="text-[#A9ACB3]">{label}</dt>
+      <dd className="m-0 text-white">{value}</dd>
+    </div>
+  )
+}
+
 const LEGEND = [
   { cls: "bg-success/35", label: "Đủ" },
   { cls: "bg-warning/55", label: "Sắp hết" },
@@ -467,7 +477,7 @@ export function QualityPage() {
                       Sơ đồ kệ
                     </th>
                     <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
-                      AI đọc
+                      Kết quả từ AI
                     </th>
                     <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
                       Kết quả
@@ -797,8 +807,9 @@ export function QualityPage() {
                   {detailItem.shelfName} · {detailItem.slotCode}
                 </SheetTitle>
                 <SheetDescription className="mt-1">
-                  {itemCode(detailItem.id)} · {detailItem.storeName} · {detailItem.sku}
+                  {itemCode(detailItem.id)} · {detailItem.storeName}
                 </SheetDescription>
+                <p className="m-0 mt-1 text-[12px] text-white">{detailItem.sku}</p>
               </div>
 
               {detailItem.beforeImageUrl ? (
@@ -818,21 +829,19 @@ export function QualityPage() {
               )}
 
               <div className="rounded-[4px] border border-border bg-background p-3">
-                <span className="text-[11px] text-[#A9ACB3]">
-                  Sơ đồ kệ · trạng thái thật (mô phỏng)
-                </span>
+                <span className="text-[11px] text-[#A9ACB3]">Sơ đồ kệ</span>
                 <div className="mt-2 grid grid-cols-4 gap-2">
                   {detailItem.photoCells.map((cell, idx) => (
                     <div
                       key={`${detailItem.id}-detail-${idx}`}
                       className={cn(
-                        "flex aspect-square flex-col items-center justify-center gap-1 rounded-[3px] text-[10px] text-white",
+                        "flex aspect-square flex-col items-center justify-center gap-1 rounded-[3px] text-[11px] text-white",
                         cellClass(cell),
                         idx === detailItem.slotIdx && "ring-2 ring-white",
                       )}
                     >
                       <span>{AI_STATE_LABEL[cell]}</span>
-                      <span className="text-[9px]">
+                      <span className="text-[10px]">
                         H{Math.floor(idx / 4) + 1}·C{(idx % 4) + 1}
                       </span>
                     </div>
@@ -840,77 +849,86 @@ export function QualityPage() {
                 </div>
               </div>
 
-              <div className="flex items-start justify-between gap-3 text-[12px]">
-                <span className="shrink-0 text-[#A9ACB3]">Cửa hàng báo cáo</span>
-                <span
-                  className={cn(
-                    "text-right",
-                    detailItem.storeClaim ? "text-white" : "text-[#A9ACB3]",
-                  )}
-                >
-                  {detailItem.storeClaim
-                    ? `${CLAIM_ACTION_LABEL[detailItem.storeClaim.action]} · ${AI_STATE_LABEL[detailItem.storeClaim.state]}`
-                    : "Không có dữ liệu báo cáo"}
-                </span>
-              </div>
-              {detailItem.storeClaim?.reason || detailItem.storeClaim?.by ? (
-                <div className="flex items-start justify-between gap-3 text-[12px]">
-                  <span className="shrink-0 text-[#A9ACB3]">Lý do / người xử lý</span>
-                  <span className="text-right text-white">
-                    {[
-                      detailItem.storeClaim.reason,
-                      detailItem.storeClaim.by,
-                      detailItem.storeClaim.at,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </div>
-              ) : null}
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="text-[#A9ACB3]">AI đọc (tham khảo)</span>
-                <span className="text-white">
-                  {AI_STATE_LABEL[detailItem.aiState]} · {detailItem.confidence}%
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="text-[#A9ACB3]">Kết quả hiện tại</span>
-                <ChainBadge
-                  label={detailItem.verdict}
-                  variant={verdictVariant(detailItem.verdict)}
-                />
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] text-[#A9ACB3]">Cửa hàng báo cáo</span>
+                {detailItem.storeClaim ? (
+                  <dl className="m-0 flex flex-col gap-1">
+                    <InfoRow
+                      label="Việc đã làm"
+                      value={CLAIM_ACTION_LABEL[detailItem.storeClaim.action]}
+                    />
+                    <InfoRow
+                      label="Trạng thái"
+                      value={AI_STATE_LABEL[detailItem.storeClaim.state]}
+                    />
+                    {detailItem.storeClaim.reason ? (
+                      <InfoRow label="Lý do" value={detailItem.storeClaim.reason} />
+                    ) : null}
+                    {detailItem.storeClaim.by ? (
+                      <InfoRow label="Người xử lý" value={detailItem.storeClaim.by} />
+                    ) : null}
+                    {detailItem.storeClaim.at ? (
+                      <InfoRow label="Thời gian" value={detailItem.storeClaim.at} />
+                    ) : null}
+                  </dl>
+                ) : (
+                  <span className="text-[12px] text-[#A9ACB3]">Không có dữ liệu báo cáo</span>
+                )}
               </div>
 
-              {isBatchOpen ? (
-                <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
-                  <span className="text-[11px] text-[#A9ACB3]">Chấm ô này</span>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className={cn(
-                        "border-success/60 text-success hover:bg-success/15 hover:text-success",
-                        detailItem.verdict === "Khớp" && "bg-success/15",
-                      )}
-                      onClick={() => handleScore(detailItem, "Khớp", null)}
-                    >
-                      Khớp
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className={cn(
-                        "border-destructive/60 text-destructive hover:bg-destructive/15 hover:text-destructive",
-                        detailItem.verdict === "Lệch" && "bg-destructive/15",
-                      )}
-                      onClick={() => setReasonFor(detailItem.id)}
-                    >
-                      Lệch
-                    </Button>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] text-[#A9ACB3]">Kết quả từ AI</span>
+                <dl className="m-0 flex flex-col gap-1">
+                  <InfoRow label="Trạng thái" value={AI_STATE_LABEL[detailItem.aiState]} />
+                  <InfoRow label="Độ tin cậy" value={`${detailItem.confidence}%`} />
+                </dl>
+              </div>
+
+              <div className="sticky bottom-0 -mx-5 -mb-5 mt-2 border-t border-border-subtle bg-card px-5 py-3">
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-[12px]">
+                      <span className="text-[#A9ACB3]">Kết quả</span>
+                      <ChainBadge
+                        label={detailItem.verdict}
+                        variant={verdictVariant(detailItem.verdict)}
+                      />
+                      {detailItem.mismatchReason ? (
+                        <span className="text-[11px] text-[#A9ACB3]">
+                          {detailItem.mismatchReason}
+                        </span>
+                      ) : null}
+                    </div>
+                    {isBatchOpen ? (
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className={cn(
+                            "border-success/60 text-success hover:bg-success/15 hover:text-success",
+                            detailItem.verdict === "Khớp" && "bg-success/15",
+                          )}
+                          onClick={() => handleScore(detailItem, "Khớp", null)}
+                        >
+                          Khớp
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className={cn(
+                            "border-destructive/60 text-destructive hover:bg-destructive/15 hover:text-destructive",
+                            detailItem.verdict === "Lệch" && "bg-destructive/15",
+                          )}
+                          onClick={() => setReasonFor(detailItem.id)}
+                        >
+                          Lệch
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
-                  {reasonFor === detailItem.id ? (
+                  {isBatchOpen && reasonFor === detailItem.id ? (
                     <select
                       value={detailItem.mismatchReason ?? ""}
                       onChange={(event) =>
@@ -933,12 +951,13 @@ export function QualityPage() {
                       ))}
                     </select>
                   ) : null}
+                  {isBatchOpen ? null : (
+                    <p className="m-0 text-[11px] text-[#A9ACB3]">
+                      Đợt đã khoá, không sửa được kết quả.
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <p className="m-0 border-t border-border-subtle pt-3 text-[11px] text-[#A9ACB3]">
-                  Đợt đã khoá, không sửa được kết quả.
-                </p>
-              )}
+              </div>
             </div>
           ) : null}
         </SheetContent>
