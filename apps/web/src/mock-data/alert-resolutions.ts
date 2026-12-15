@@ -3,6 +3,7 @@ import {
   type Alert,
   type AlertResolutionStatus,
   type AlertType,
+  type ManagerAlertUpdate,
 } from "@retaileye/shared"
 import { INITIAL_ALERTS } from "./store-manager/seed"
 
@@ -133,10 +134,7 @@ export const alertResolutionsStore = {
     return { ...created }
   },
 
-  confirmAlert(
-    alertId: string,
-    input: { by: string },
-  ): { alert: Alert; shouldCloseImmediately: boolean } | null {
+  acceptAlert(alertId: string, input: { by: string }): { alert: Alert; closed: boolean } | null {
     const target = alertsState.find((a) => a.id === alertId)
     if (!target) return null
     target.reviewStatus = "confirmed"
@@ -144,9 +142,21 @@ export const alertResolutionsStore = {
     target.resolvedAt = currentHhmm()
     if (target.afterCapturePassed) {
       target.resolutionStatus = "Đã châm"
-      return { alert: { ...target }, shouldCloseImmediately: true }
+      return { alert: { ...target }, closed: true }
     }
-    return { alert: { ...target }, shouldCloseImmediately: false }
+    return { alert: { ...target }, closed: false }
+  },
+
+  updateAlert(alertId: string, input: { by: string } & ManagerAlertUpdate): Alert | null {
+    const target = alertsState.find((a) => a.id === alertId)
+    if (!target) return null
+    target.type = input.type
+    target.resolutionStatus = input.resolutionStatus
+    target.reviewStatus = input.resolutionStatus === "Bỏ qua" ? "dismissed" : "confirmed"
+    target.resolvedBy = input.by
+    target.resolvedAt = currentHhmm()
+    target.resolutionReason = input.reason?.trim() || null
+    return { ...target }
   },
 
   dismissAlert(alertId: string, input: { by: string; reason: string }): Alert | null {

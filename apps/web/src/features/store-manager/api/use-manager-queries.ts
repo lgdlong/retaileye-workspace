@@ -21,8 +21,6 @@ function getAlertsPayload() {
   return {
     alerts: storeManagerStore.listAlerts(),
     defaultAlertId: SM_UI.defaultAlertId,
-    defaultPlanogramVersion: SM_UI.defaultPlanogramVersion,
-    planogramVersions: SM_UI.planogramVersions,
     today: SM_UI.today,
     shell: {
       brandSubtitle: SM_UI.brandSubtitle,

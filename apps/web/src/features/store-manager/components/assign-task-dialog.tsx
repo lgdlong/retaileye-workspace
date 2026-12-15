@@ -1,4 +1,4 @@
-import type { TaskPriority } from "@retaileye/shared"
+import { findOpenTaskForCell, type TaskPriority } from "@retaileye/shared"
 import { createContext, type ReactNode, useCallback, useContext, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -21,8 +21,14 @@ import {
 import { useAddTaskMutation } from "../api/use-manager-mutations"
 import { useEmployeesQuery, useTasksQuery } from "../api/use-manager-queries"
 
+export interface AssignContext {
+  alertId?: string
+  shelf?: string
+  slot?: string
+}
+
 interface AssignDialogContextValue {
-  openAssign: (target: string) => void
+  openAssign: (target: string, context?: AssignContext) => void
 }
 
 const AssignDialogContext = createContext<AssignDialogContextValue | null>(null)
@@ -35,15 +41,38 @@ export function useAssignDialog(): AssignDialogContextValue {
   return ctx
 }
 
+function toDateTimeInput(value: string): string {
+  const match = value.match(/^(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})$/)
+  if (!match) return ""
+  const day = match[1] ?? "1"
+  const month = match[2] ?? "1"
+  const hour = match[3] ?? "0"
+  const minute = match[4] ?? "00"
+  const year = new Date().getFullYear()
+  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T${hour.padStart(2, "0")}:${minute}`
+}
+
+function fromDateTimeInput(value: string): string {
+  const match = value.match(/^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (!match) return value
+  const month = match[1] ?? "01"
+  const day = match[2] ?? "01"
+  const hour = match[3] ?? "00"
+  const minute = match[4] ?? "00"
+  return `${day}/${month} ${hour}:${minute}`
+}
+
 export function AssignTaskDialogProvider({ children }: { children: ReactNode }) {
   const { data: tasksData } = useTasksQuery()
   const defaultTarget = tasksData.defaultTargetShelf
   const [open, setOpen] = useState(false)
   const [target, setTarget] = useState(defaultTarget)
+  const [context, setContext] = useState<AssignContext>({})
 
   const openAssign = useCallback(
-    (nextTarget: string) => {
+    (nextTarget: string, nextContext?: AssignContext) => {
       setTarget(nextTarget || defaultTarget)
+      setContext(nextContext ?? {})
       setOpen(true)
     },
     [defaultTarget],
@@ -52,7 +81,14 @@ export function AssignTaskDialogProvider({ children }: { children: ReactNode }) 
   return (
     <AssignDialogContext.Provider value={{ openAssign }}>
       {children}
-      <AssignTaskDialog open={open} target={target} onOpenChange={setOpen} />
+      <AssignTaskDialog
+        open={open}
+        target={target}
+        alertId={context.alertId}
+        shelf={context.shelf}
+        slot={context.slot}
+        onOpenChange={setOpen}
+      />
     </AssignDialogContext.Provider>
   )
 }
@@ -61,9 +97,19 @@ export interface AssignTaskDialogProps {
   open: boolean
   target: string
   onOpenChange: (open: boolean) => void
+  alertId?: string
+  shelf?: string
+  slot?: string
 }
 
-export function AssignTaskDialog({ open, target, onOpenChange }: AssignTaskDialogProps) {
+export function AssignTaskDialog({
+  open,
+  target,
+  onOpenChange,
+  alertId,
+  shelf,
+  slot,
+}: AssignTaskDialogProps) {
   const { data: employees = [] } = useEmployeesQuery()
   const { data: tasksData } = useTasksQuery()
   const { tasks, defaultDeadline } = tasksData
@@ -71,31 +117,40 @@ export function AssignTaskDialog({ open, target, onOpenChange }: AssignTaskDialo
 
   const defaultEmployee = employees[0]?.name ?? ""
   const [employee, setEmployee] = useState(defaultEmployee)
-  const [deadline, setDeadline] = useState<string>(defaultDeadline)
+  const [deadline, setDeadline] = useState<string>(() => toDateTimeInput(defaultDeadline))
   const [priority, setPriority] = useState<TaskPriority>("Bình thường")
   const [note, setNote] = useState("")
+  const existingTask = shelf && slot ? findOpenTaskForCell(tasks, shelf, slot) : undefined
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       setNote("")
+      setDeadline(toDateTimeInput(defaultDeadline))
     }
     onOpenChange(nextOpen)
   }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (!deadline) {
+      toast.error("Vui lòng chọn hạn hoàn thành")
+      return
+    }
     const selectedEmp = employee || defaultEmployee
     addTask.mutate(
       {
         target,
         employee: selectedEmp,
-        deadline: deadline.trim() || defaultDeadline,
+        deadline: fromDateTimeInput(deadline),
         priority,
+        note: note.trim() || undefined,
+        alertId,
+        shelf,
+        slot,
       },
       {
         onSuccess: () => {
-          onOpenChange(false)
-          setNote("")
+          handleOpenChange(false)
           toast.success(`Đã giao việc cho ${selectedEmp}`)
         },
       },
@@ -114,6 +169,13 @@ export function AssignTaskDialog({ open, target, onOpenChange }: AssignTaskDialo
               <span className="text-[11px] text-[#94989B] uppercase">Đối tượng</span>
               <strong className="text-[13.2px] font-medium text-white">{target}</strong>
             </div>
+
+            {existingTask ? (
+              <div className="rounded-[3.2px] border border-warning/35 bg-warning/10 px-3 py-2 text-[11.5px] text-warning">
+                Ô này đã có việc đang mở ({existingTask.employee} · {existingTask.deadline}). Giao
+                thêm sẽ tạo việc trùng nếu không cần thiết.
+              </div>
+            ) : null}
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="assignEmployee" className="text-[12px] font-medium text-foreground">
@@ -145,7 +207,7 @@ export function AssignTaskDialog({ open, target, onOpenChange }: AssignTaskDialo
                 </Label>
                 <Input
                   id="assignDeadline"
-                  type="text"
+                  type="datetime-local"
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
                   required
@@ -188,7 +250,9 @@ export function AssignTaskDialog({ open, target, onOpenChange }: AssignTaskDialo
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Hủy
             </Button>
-            <Button type="submit">Giao</Button>
+            <Button type="submit" disabled={addTask.isPending}>
+              {addTask.isPending ? "Đang giao…" : "Giao"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

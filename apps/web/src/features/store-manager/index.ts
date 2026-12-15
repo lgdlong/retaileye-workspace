@@ -1,10 +1,12 @@
 export { storeManagerKeys } from "./api/keys"
 export { resetStore, storeManagerStore } from "./api/store"
 export {
+  useAcceptAlertMutation,
   useAddScheduleMutation,
   useAddTaskMutation,
   useDismissAlertMutation,
   useOverturnAlertMutation,
+  useUpdateAlertMutation,
   usePublishPlanogramMutation,
   useSubmitRestockMutation,
   useUpdatePlanogramCellMutation,

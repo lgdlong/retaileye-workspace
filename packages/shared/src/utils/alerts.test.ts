@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test"
 import {
   countsAsChecked,
   deriveQueueTab,
+  findOpenTaskForCell,
   hasOpenTaskForCell,
   isAuditAttentionAlert,
   isLowConfidence,
@@ -52,5 +53,24 @@ describe("alerts utils", () => {
     expect(hasOpenTaskForCell(tasks, "K2 Sữa tươi", "H1·C3")).toBe(true)
     expect(hasOpenTaskForCell(tasks, "K1 Nước ngọt", "H2·C1")).toBe(false)
     expect(hasOpenTaskForCell(tasks, "K2 Sữa tươi", "H1·C4")).toBe(false)
+  })
+
+  it("does not cross-match different Kệ shelves with the same slot", () => {
+    const tasks = [{ target: "Kệ 1 (mát) · H1·C2 — Sting 330ml", status: "Đang mở" as const }]
+    expect(hasOpenTaskForCell(tasks, "Kệ 3 (mát)", "H1·C2")).toBe(false)
+    expect(hasOpenTaskForCell(tasks, "Kệ 1 (mát)", "H1·C2")).toBe(true)
+  })
+
+  it("matches structured shelf and slot before target text", () => {
+    const tasks = [
+      {
+        target: "Kệ 3 (mát) · H2·C2 — Sting 330ml",
+        status: "Đang mở" as const,
+        shelf: "Kệ 3 (mát)",
+        slot: "H2·C2",
+      },
+    ]
+    expect(findOpenTaskForCell(tasks, "Kệ 3 (mát)", "H2·C2")).toBe(tasks[0])
+    expect(hasOpenTaskForCell(tasks, "Kệ 3 (mát)", "H2·C1")).toBe(false)
   })
 })

@@ -2,10 +2,13 @@ import {
   type Alert,
   countsAsChecked,
   deriveQueueTab,
+  findOpenTaskForCell,
   isAuditAttentionAlert,
+  type StoreSlotStatus,
 } from "@retaileye/shared"
 import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
+import { ShelfPhoto } from "@/components/shelf-photo"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,23 +19,51 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import { useConfirmAlertMutation, useOverturnAlertMutation } from "../api/use-manager-mutations"
-import { useManagerAlertsQuery } from "../api/use-manager-queries"
+import { useAcceptAlertMutation, useOverturnAlertMutation } from "../api/use-manager-mutations"
+import {
+  useManagerAlertsQuery,
+  usePlanogramQuery,
+  useShelfAnalysisQuery,
+  useTasksQuery,
+} from "../api/use-manager-queries"
 import { useAssignDialog } from "./assign-task-dialog"
 import { DismissAlertDialog } from "./dismiss-alert-dialog"
 import { StatusBadge } from "./status-badge"
+import { UpdateAlertDialog } from "./update-alert-dialog"
 
 const FILTER_PILLS = ["Tất cả", "Trống", "Sắp hết", "Sai SKU"] as const
 type FilterPill = (typeof FILTER_PILLS)[number]
 type QueueTab = "needs_action" | "resolved"
+
+const ALERT_TO_SLOT_STATUS: Record<Alert["type"], StoreSlotStatus> = {
+  Trống: "empty",
+  "Sắp hết": "low",
+  "Sai SKU": "wrong",
+}
+
+const SLOT_STATUS_LABEL: Record<StoreSlotStatus, string> = {
+  ok: "Đủ",
+  low: "Sắp hết",
+  empty: "Trống",
+  wrong: "Sai SKU",
+  unchecked: "Không rõ",
+}
+
+const SLOT_STATUS_CLASS: Record<StoreSlotStatus, string> = {
+  ok: "bg-success/35",
+  low: "bg-warning/55",
+  empty: "bg-destructive/65",
+  wrong: "bg-destructive/65",
+  unchecked: "bg-secondary",
+}
+
+const SLOT_STATUS_LEGEND = [
+  { cls: "bg-success/35", label: "Đủ" },
+  { cls: "bg-warning/55", label: "Sắp hết" },
+  { cls: "bg-destructive/65", label: "Trống/Sai SKU" },
+  { cls: "bg-secondary", label: "Không rõ" },
+] as const
 
 function filterAlerts(
   alerts: readonly Alert[],
@@ -57,17 +88,23 @@ function filterAlerts(
 export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
   const { openAssign } = useAssignDialog()
   const { data: alertsData } = useManagerAlertsQuery()
-  const { alerts, defaultAlertId, defaultPlanogramVersion, planogramVersions, today } = alertsData
-  const confirmAlert = useConfirmAlertMutation()
+  const { data: planogramData } = usePlanogramQuery()
+  const { data: tasksData } = useTasksQuery()
+  const { data: shelfAnalysisData } = useShelfAnalysisQuery()
+  const { alerts, defaultAlertId, today } = alertsData
+  const { grid: planogramGrid, publishedVersion: planogramVersion } = planogramData
+  const { tasks } = tasksData
+  const { slotsByShelf } = shelfAnalysisData
+  const acceptAlert = useAcceptAlertMutation()
   const overturnAlert = useOverturnAlertMutation()
 
   const [activeTab, setActiveTab] = useState<QueueTab>("needs_action")
   const [auditOnly, setAuditOnly] = useState(true)
   const [activeFilter, setActiveFilter] = useState<FilterPill>("Tất cả")
   const [search, setSearch] = useState(searchQuery)
-  const [version, setVersion] = useState<string>(defaultPlanogramVersion)
   const [selectedId, setSelectedId] = useState<string>(defaultAlertId)
   const [dismissTarget, setDismissTarget] = useState<Alert | null>(null)
+  const [updateTarget, setUpdateTarget] = useState<Alert | null>(null)
   const [overturnTarget, setOverturnTarget] = useState<Alert | null>(null)
   const [overturnReason, setOverturnReason] = useState("")
 
@@ -100,13 +137,25 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
   )
 
   const selected = filtered.find((a) => a.id === selectedId) ?? filtered[0] ?? null
+  const planogramByCode = useMemo(
+    () => new Map(planogramGrid.map((cell) => [cell.code, cell])),
+    [planogramGrid],
+  )
+  const selectedPlanogramCell = selected ? planogramByCode.get(selected.slot) : undefined
+  const linkedTask = selected
+    ? findOpenTaskForCell(tasks, selected.shelf, selected.slot)
+    : undefined
+  const photoCells = useMemo<StoreSlotStatus[]>(() => {
+    if (!selected) return Array.from({ length: 12 }, () => "unchecked")
+    const shelfSlots = slotsByShelf[selected.shelf]
+    return Array.from({ length: 12 }, (_, i) => {
+      if (i === selected.slotIdx) return ALERT_TO_SLOT_STATUS[selected.type]
+      const code = `H${Math.floor(i / 4) + 1}·C${(i % 4) + 1}`
+      return shelfSlots?.find((slot) => slot.code === code)?.status ?? "unchecked"
+    })
+  }, [selected, slotsByShelf])
 
-  const handleRowKeyDown = (e: React.KeyboardEvent, alertId: string) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault()
-      setSelectedId(alertId)
-    }
-  }
+  const currentFacing = selected?.facing.split("/")[0]?.trim() || selected?.facing
 
   const handleOverturnSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -190,19 +239,6 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
             aria-label="Tìm cảnh báo"
             className="w-[200px] bg-card"
           />
-
-          <Select value={version} onValueChange={setVersion}>
-            <SelectTrigger aria-label="Chọn phiên bản Planogram" className="w-[185px] bg-card">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {planogramVersions.map((v) => (
-                <SelectItem key={v.value} value={v.value}>
-                  {v.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
       </div>
 
@@ -226,6 +262,10 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
             </button>
           )
         })}
+      </div>
+
+      <div className="sr-only" aria-live="polite">
+        {selected ? `Đang xem cảnh báo ${selected.shelf} ${selected.slot}` : ""}
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_420px] items-start gap-4">
@@ -263,21 +303,32 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                     return (
                       <tr
                         key={a.id}
-                        tabIndex={0}
-                        role="button"
                         onClick={() => setSelectedId(a.id)}
-                        onKeyDown={(e) => handleRowKeyDown(e, a.id)}
                         className={cn(
                           "cursor-pointer hover:bg-white/[0.02]",
                           isSelected && "bg-primary/10",
                         )}
                       >
-                        <td className="border-b border-border-subtle p-3 text-[13.2px] font-normal">
-                          <strong className="font-medium text-white">{a.shelf}</strong>
-                          <br />
-                          <span className="text-[11px] text-[#94989B]">
-                            {a.slot} · {a.time}
-                          </span>
+                        <td
+                          className={cn(
+                            "border-b border-border-subtle p-3 text-[13.2px] font-normal",
+                            isSelected && "border-l-2 border-l-primary",
+                          )}
+                        >
+                          <button
+                            type="button"
+                            aria-current={isSelected ? "true" : undefined}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setSelectedId(a.id)
+                            }}
+                            className="cursor-pointer text-left"
+                          >
+                            <strong className="font-medium text-white">{a.shelf}</strong>
+                            <span className="block text-[11px] text-[#94989B]">
+                              {a.slot} · {a.time}
+                            </span>
+                          </button>
                         </td>
                         <td className="border-b border-border-subtle p-3 text-[13.2px] font-normal">
                           {a.sku}
@@ -289,7 +340,13 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                           {a.confidence}%
                         </td>
                         <td className="border-b border-border-subtle p-3 text-[13.2px] font-normal">
-                          <StatusBadge label={a.resolutionStatus} />
+                          <StatusBadge
+                            label={
+                              a.resolutionStatus === "hệ thống nhận diện sai"
+                                ? "Hệ thống nhận diện sai"
+                                : a.resolutionStatus
+                            }
+                          />
                         </td>
                       </tr>
                     )
@@ -308,156 +365,237 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
 
         <aside
           aria-label="Chi tiết cảnh báo"
-          className="flex max-h-[calc(100vh-150px)] w-[420px] flex-col gap-4 overflow-y-auto rounded-[4px] border-l border-border bg-card p-5"
+          className="flex max-h-[calc(100vh-215px)] w-[420px] flex-col overflow-hidden rounded-[4px] border-l border-border bg-card"
         >
           {selected ? (
             <>
-              <div className="flex items-center justify-between">
-                <strong className="text-[15px] font-medium text-white">
-                  {selected.shelf} · {selected.slot}
-                </strong>
-                <StatusBadge label={selected.type} />
-              </div>
-
-              <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-background p-3">
-                <div className="flex justify-between text-[11px] text-[#94989B]">
-                  <span>
-                    Ảnh chụp lúc {selected.time} · {today}
-                  </span>
-                  <span>Planogram {version}</span>
+              <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
+                <div className="flex items-center justify-between">
+                  <strong className="text-[15px] font-medium text-white">
+                    {selected.shelf} · {selected.slot}
+                  </strong>
+                  <StatusBadge label={selected.type} />
                 </div>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {Array.from({ length: 12 }, (_, i) => {
-                    const r = Math.floor(i / 4) + 1
-                    const c = (i % 4) + 1
-                    const code = `H${r}·C${c}`
-                    const isTarget = i === selected.slotIdx
-                    if (isTarget) {
-                      const highlightClass =
-                        selected.type === "Trống"
-                          ? "border-2 border-destructive bg-destructive/16 text-white"
-                          : selected.type === "Sắp hết"
-                            ? "border-2 border-warning bg-warning/16 text-white"
-                            : "border-2 border-info bg-info/16 text-white"
+
+                <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-background p-3">
+                  <div className="flex justify-between text-[11px] text-[#94989B]">
+                    <span>
+                      Ảnh mô phỏng lúc {selected.time} · {today}
+                    </span>
+                  </div>
+                  <ShelfPhoto cells={photoCells} label={`Ảnh mô phỏng ${selected.shelf}`} />
+                  <span className="text-[11px] text-[#94989B]">Chưa có ảnh thật.</span>
+                </div>
+
+                <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-background p-3">
+                  <div className="flex justify-between text-[11px] text-[#94989B]">
+                    <span>Sơ đồ đối chiếu</span>
+                    <span>Planogram v{planogramVersion}</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {Array.from({ length: 12 }, (_, i) => {
+                      const r = Math.floor(i / 4) + 1
+                      const c = (i % 4) + 1
+                      const code = `H${r}·C${c}`
+                      const planogramCell = planogramByCode.get(code)
+                      const status = photoCells[i] ?? "unchecked"
+                      const isTarget = i === selected.slotIdx || code === selected.slot
                       return (
                         <div
                           key={code}
+                          title={`${code} · ${SLOT_STATUS_LABEL[status]}${
+                            planogramCell
+                              ? ` · ${planogramCell.sku} · ${planogramCell.min}/${planogramCell.cap}`
+                              : ""
+                          }`}
                           className={cn(
-                            "flex h-[52px] flex-col items-center justify-center rounded-[3px] p-1 text-center text-[10.56px]",
-                            highlightClass,
+                            "flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-[3px] border border-white/25 px-1.5 py-1.5 text-center leading-tight",
+                            SLOT_STATUS_CLASS[status],
+                            isTarget && "ring-2 ring-white",
                           )}
                         >
-                          <strong className="font-medium">{code}</strong>
-                          <span>{selected.type}</span>
+                          <span className="text-[10px] font-medium text-white">
+                            {code}
+                            {isTarget ? ` · ${SLOT_STATUS_LABEL[status]}` : ""}
+                          </span>
+                          {planogramCell ? (
+                            <>
+                              <span className="w-full truncate text-[10px] text-white">
+                                {planogramCell.sku}
+                              </span>
+                              <span className="text-[9.5px] text-white/90">
+                                {planogramCell.min}/{planogramCell.cap}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[9.5px] text-white/90">Chưa có planogram</span>
+                          )}
                         </div>
                       )
-                    }
-                    return (
-                      <div
-                        key={code}
-                        className="flex h-[52px] flex-col items-center justify-center rounded-[3px] border border-success/35 bg-success/8 p-1 text-center text-[10.56px] text-foreground"
-                      >
-                        <span>{code}</span>
-                        <span>Đạt</span>
+                    })}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#A9ACB3]">
+                    {SLOT_STATUS_LEGEND.map((entry) => (
+                      <span key={entry.label} className="inline-flex items-center gap-1.5">
+                        <span
+                          className={cn(
+                            "inline-block size-2.5 rounded-[2px] border border-white/25",
+                            entry.cls,
+                          )}
+                        />
+                        {entry.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">SKU dự kiến</span>
+                    <span className="text-right font-medium text-white">{selected.sku}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">SKU planogram</span>
+                    <span className="text-right font-medium text-white">
+                      {selectedPlanogramCell?.sku ?? "Chưa có trong planogram"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Số lượng hiện tại</span>
+                    <span className="text-right font-medium text-white">{currentFacing}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Tối thiểu / sức chứa</span>
+                    <span className="text-right font-medium text-white">
+                      {selectedPlanogramCell
+                        ? `${selectedPlanogramCell.min} / ${selectedPlanogramCell.cap}`
+                        : "—"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Trạng thái xử lý</span>
+                    <span className="text-right font-medium text-white">
+                      {selected.resolutionStatus === "hệ thống nhận diện sai"
+                        ? "Hệ thống nhận diện sai"
+                        : selected.resolutionStatus}
+                    </span>
+                  </div>
+                  {selected.reviewStatus === "confirmed" ||
+                  selected.reviewStatus === "pending_review" ? (
+                    <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                      <span className="text-[#94989B]">Xác nhận</span>
+                      <span className="text-right font-medium text-white">
+                        {selected.reviewStatus === "confirmed" ? "Đã chấp nhận" : "Chờ xác nhận"}
+                      </span>
+                    </div>
+                  ) : null}
+                  {selected.resolvedBy ? (
+                    <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                      <span className="text-[#94989B]">Người xử lý</span>
+                      <span className="text-right font-normal text-white">
+                        {selected.resolvedBy}
+                        {selected.resolvedAt ? ` · ${selected.resolvedAt}` : ""}
+                      </span>
+                    </div>
+                  ) : null}
+                  {selected.resolutionReason ? (
+                    <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                      <span className="text-[#94989B]">Lý do</span>
+                      <span className="max-w-[240px] text-right font-normal text-white">
+                        {selected.resolutionReason}
+                      </span>
+                    </div>
+                  ) : null}
+                  {!countsAsChecked(selected) ? (
+                    <div className="rounded-[3.2px] border border-warning/35 bg-warning/10 px-2.5 py-1.5 text-[11.5px] text-warning">
+                      Ô này không tính là đã kiểm trong OSA.
+                    </div>
+                  ) : null}
+                  {linkedTask ? (
+                    <div className="rounded-[3.2px] border border-info/35 bg-info/10 px-2.5 py-2 text-[11.5px] text-foreground">
+                      <div className="flex justify-between gap-2">
+                        <span className="font-medium text-white">Việc đang mở</span>
+                        <span>
+                          {linkedTask.employee} · {linkedTask.deadline}
+                        </span>
                       </div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                  <span className="text-[#94989B]">SKU dự kiến</span>
-                  <span className="text-right font-medium text-white">{selected.sku}</span>
-                </div>
-                <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                  <span className="text-[#94989B]">Số lượng hiện tại / chuẩn</span>
-                  <span className="text-right font-medium text-white">{selected.facing}</span>
-                </div>
-                <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                  <span className="text-[#94989B]">Trạng thái xử lý</span>
-                  <span className="text-right font-medium text-white">
-                    {selected.resolutionStatus}
-                  </span>
-                </div>
-                {selected.resolvedBy ? (
+                      <span className="mt-1 block text-[11px] text-[#94989B]">
+                        Ưu tiên: {linkedTask.priority}
+                      </span>
+                      {linkedTask.note ? (
+                        <p className="m-0 mt-1 text-[11px] text-[#A9ACB3]">{linkedTask.note}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                    <span className="text-[#94989B]">Người xử lý</span>
-                    <span className="text-right font-normal text-white">
-                      {selected.resolvedBy}
-                      {selected.resolvedAt ? ` · ${selected.resolvedAt}` : ""}
-                    </span>
-                  </div>
-                ) : null}
-                {selected.resolutionReason ? (
-                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                    <span className="text-[#94989B]">Lý do</span>
+                    <span className="text-[#94989B]">Ghi chú AI</span>
                     <span className="max-w-[240px] text-right font-normal text-white">
-                      {selected.resolutionReason}
+                      {selected.note}
                     </span>
                   </div>
-                ) : null}
-                {!countsAsChecked(selected) ? (
-                  <div className="rounded-[3.2px] border border-warning/35 bg-warning/10 px-2.5 py-1.5 text-[11.5px] text-warning">
-                    Ô này không tính là đã kiểm trong OSA.
+                </div>
+
+                <div>
+                  <div className="mb-1 flex justify-between">
+                    <span className="text-[12px] text-[#94989B]">Độ tin cậy AI</span>
+                    <span className="font-medium text-white">{selected.confidence}%</span>
                   </div>
-                ) : null}
-                <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                  <span className="text-[#94989B]">Ghi chú AI</span>
-                  <span className="max-w-[240px] text-right font-normal text-white">
-                    {selected.note}
-                  </span>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className={cn(
+                        "h-full rounded-full",
+                        selected.confidence < 50
+                          ? "bg-destructive"
+                          : selected.confidence < 75
+                            ? "bg-warning"
+                            : "bg-success",
+                      )}
+                      style={{ width: `${selected.confidence}%` }}
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <div className="mb-1 flex justify-between">
-                  <span className="text-[12px] text-[#94989B]">Độ tin cậy AI</span>
-                  <span className="font-medium text-white">{selected.confidence}%</span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className={cn(
-                      "h-full rounded-full",
-                      selected.confidence < 50
-                        ? "bg-destructive"
-                        : selected.confidence < 75
-                          ? "bg-warning"
-                          : "bg-success",
-                    )}
-                    style={{ width: `${selected.confidence}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {selected.reviewStatus === "pending_review" ? (
+              <div className="flex flex-wrap gap-2 border-t border-border-subtle bg-card px-5 py-3">
+                {deriveQueueTab(selected) === "needs_action" &&
+                selected.reviewStatus !== "confirmed" ? (
                   <Button
                     type="button"
-                    disabled={confirmAlert.isPending}
+                    disabled={acceptAlert.isPending}
                     onClick={() => {
-                      confirmAlert.mutate(selected.id, {
+                      acceptAlert.mutate(selected.id, {
                         onSuccess: (res) => {
                           if (!res) return
-                          if (res.autoClosed) {
-                            toast.success("Đã xác nhận & đóng task ngay (đã có after-photo đạt)")
-                          } else if (res.taskCreated) {
-                            toast.success("Đã xác nhận & tạo task châm hàng mới")
-                          } else {
-                            toast.success("Đã xác nhận (gắn vào task đang mở của ô)")
-                          }
+                          toast.success(
+                            res.closed
+                              ? "Đã chấp nhận & đóng cảnh báo"
+                              : "Đã chấp nhận cảnh báo — vẫn cần xử lý",
+                          )
                         },
                       })
                     }}
                   >
-                    Xác nhận
+                    Chấp nhận cảnh báo
                   </Button>
+                ) : selected.reviewStatus === "confirmed" ? (
+                  <span className="inline-flex items-center rounded-[3.2px] border border-success/40 bg-success/10 px-2.5 py-1 text-[11.5px] font-medium text-success">
+                    {deriveQueueTab(selected) === "needs_action"
+                      ? "Đã chấp nhận · vẫn cần xử lý"
+                      : "Đã chấp nhận cảnh báo"}
+                  </span>
                 ) : null}
+                <Button type="button" variant="outline" onClick={() => setUpdateTarget(selected)}>
+                  Cập nhật cảnh báo
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() =>
-                    openAssign(`${selected.shelf} · ${selected.slot} — ${selected.sku}`)
+                    openAssign(`${selected.shelf} · ${selected.slot} — ${selected.sku}`, {
+                      alertId: selected.id,
+                      shelf: selected.shelf,
+                      slot: selected.slot,
+                    })
                   }
                 >
                   Giao việc
@@ -497,6 +635,14 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
         alert={dismissTarget}
         onOpenChange={(open) => {
           if (!open) setDismissTarget(null)
+        }}
+      />
+
+      <UpdateAlertDialog
+        open={updateTarget !== null}
+        alert={updateTarget}
+        onOpenChange={(open) => {
+          if (!open) setUpdateTarget(null)
         }}
       />
 
