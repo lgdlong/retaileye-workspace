@@ -1,6 +1,6 @@
-import { Eye } from "@phosphor-icons/react"
 import { Link, type LinkProps, useRouterState } from "@tanstack/react-router"
 import type { ComponentType } from "react"
+import { BrandMark } from "@/components/brand-mark"
 import { cn } from "@/lib/utils"
 
 export interface SidebarNavBadge {
@@ -37,7 +37,7 @@ export function SidebarNav({ brandSubtitle, groups, footerText }: SidebarNavProp
     >
       <div className="flex h-[65.45px] min-h-[65.45px] items-center gap-[10px] border-b border-border-subtle px-[26px]">
         <div className="flex size-[30px] shrink-0 items-center justify-center rounded-[4px] bg-primary-soft text-primary">
-          <Eye size={18} aria-hidden="true" />
+          <BrandMark className="size-[22px]" />
         </div>
         <div className="flex flex-col leading-[1.25]">
           <span className="text-[16px] font-medium text-white">RetailEye</span>

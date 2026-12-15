@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router"
-import { Activity, LogIn } from "lucide-react"
+import { LogIn } from "lucide-react"
+import { BrandMark } from "@/components/brand-mark"
 
 export const Route = createFileRoute("/_marketing")({
   component: MarketingLayout,
@@ -11,7 +12,7 @@ function MarketingLayout() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
           <Link to="/" className="inline-flex items-center gap-2 text-white no-underline">
-            <Activity className="h-5 w-5 text-primary" />
+            <BrandMark className="h-5 w-5 text-primary" />
             <span className="text-[16px] font-medium tracking-tight">RetailEye</span>
           </Link>
           <nav className="flex items-center gap-4">
