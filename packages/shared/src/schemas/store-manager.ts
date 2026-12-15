@@ -45,6 +45,19 @@ export const AlertResolutionStatusSchema = z.enum([
   "Lật lại",
 ])
 
+export const ManagerAlertUpdateSchema = z
+  .object({
+    type: AlertTypeSchema,
+    resolutionStatus: AlertResolutionStatusSchema,
+    reason: z.string().trim().optional(),
+  })
+  .refine(
+    (value) =>
+      !["hệ thống nhận diện sai", "Bỏ qua", "Lật lại"].includes(value.resolutionStatus) ||
+      Boolean(value.reason),
+    { message: "Vui lòng nhập lý do", path: ["reason"] },
+  )
+
 export const AlertSchema = z.object({
   id: z.string().min(1),
   shelf: z.string().min(1),
@@ -97,6 +110,10 @@ export const TaskSchema = z.object({
   deadline: z.string().min(1),
   priority: TaskPrioritySchema,
   status: TaskStatusSchema,
+  note: z.string().optional(),
+  alertId: z.string().optional(),
+  shelf: z.string().optional(),
+  slot: z.string().optional(),
 })
 
 export const RestockStatusSchema = z.enum(["Chờ gửi", "Đã ghi nhận"])

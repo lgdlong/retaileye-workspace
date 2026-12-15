@@ -42,13 +42,33 @@ export function isAuditAttentionAlert(
   )
 }
 
+type TaskCellMatch = Pick<Task, "target" | "status"> & Partial<Pick<Task, "shelf" | "slot">>
+
+function shelfCode(shelf: string): string {
+  const words = shelf.trim().split(/\s+/)
+  if (words[0] === "Kệ" && words[1]) return `${words[0]} ${words[1]}`
+  return words[0] ?? shelf
+}
+
+export function findOpenTaskForCell<T extends TaskCellMatch>(
+  tasks: readonly T[],
+  shelf: string,
+  slot: string,
+): T | undefined {
+  const code = shelfCode(shelf)
+  return tasks.find((t) => {
+    if (t.status !== "Đang mở") return false
+    if (t.shelf !== undefined || t.slot !== undefined) {
+      return t.shelf === shelf && t.slot === slot
+    }
+    return t.target.includes(slot) && t.target.includes(code)
+  })
+}
+
 export function hasOpenTaskForCell(
-  tasks: readonly Pick<Task, "target" | "status">[],
+  tasks: readonly TaskCellMatch[],
   shelf: string,
   slot: string,
 ): boolean {
-  const shelfCode = shelf.split(" ")[0] ?? shelf
-  return tasks.some(
-    (t) => t.status === "Đang mở" && t.target.includes(slot) && t.target.includes(shelfCode),
-  )
+  return findOpenTaskForCell(tasks, shelf, slot) !== undefined
 }

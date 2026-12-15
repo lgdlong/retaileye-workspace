@@ -10,6 +10,7 @@ import type {
   AuthSessionSchema,
   EmployeeSummarySchema,
   LoginRequestSchema,
+  ManagerAlertUpdateSchema,
   OsaDayPointSchema,
   PaginationMetaSchema,
   PlanogramCellSchema,
@@ -62,6 +63,7 @@ export type AlertType = z.infer<typeof AlertTypeSchema>
 export type AlertReviewStatus = z.infer<typeof AlertReviewStatusSchema>
 export type AlertResolutionStatus = z.infer<typeof AlertResolutionStatusSchema>
 export type Alert = z.infer<typeof AlertSchema>
+export type ManagerAlertUpdate = z.infer<typeof ManagerAlertUpdateSchema>
 export type RepeatError = z.infer<typeof RepeatErrorSchema>
 export type ShiftStatus = z.infer<typeof ShiftStatusSchema>
 export type Shift = z.infer<typeof ShiftSchema>
