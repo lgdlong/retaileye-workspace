@@ -98,6 +98,7 @@ export function CaptureScreen() {
     setManualOpen(false)
     setChipHint(false)
     setUserOverrodeShelf(false)
+    setQrMatched(false)
   }, [])
   useFocusCleanup(cleanupOnBlur)
 
@@ -137,6 +138,7 @@ export function CaptureScreen() {
     }
   }, [params.shelfId, autoShelf, shelves, selectedShelfId, userOverrodeShelf])
   const selectedShelf = shelves.find((s) => s.id === selectedShelfId)
+  const isShelfConfirmed = qrMatched || userOverrodeShelf
 
   function handleBarcodeScanned(result: BarcodeScanningResult) {
     if (isCapturing || uploadMutation.isPending) return
@@ -150,14 +152,13 @@ export function CaptureScreen() {
       }
       return
     }
+    if (qrMatched && matched.id === selectedShelfId) return
     setQrBlockedMessage(null)
-    if (matched.id !== selectedShelfId) {
-      setSelectedShelfId(matched.id)
-      setUserOverrodeShelf(true)
-      setQrMatched(true)
-      setChipHint(false)
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    }
+    setSelectedShelfId(matched.id)
+    setUserOverrodeShelf(true)
+    setQrMatched(true)
+    setChipHint(false)
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
   }
 
   async function uploadPhoto(uri: string, shelfId: string) {
@@ -174,6 +175,7 @@ export function CaptureScreen() {
       await deleteRetryPhoto(retryPhotoUri)
       setRetryPhotoUri(null)
       setQrMatched(false)
+      setUserOverrodeShelf(false)
       router.replace({
         pathname: "/(app)/analysis/[captureId]",
         params: {
@@ -191,7 +193,7 @@ export function CaptureScreen() {
 
   async function handleCapturePress() {
     if (isCapturing || uploadMutation.isPending) return
-    if (!selectedShelfId) {
+    if (!selectedShelfId || !isShelfConfirmed) {
       setChipHint(true)
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
       return
@@ -277,9 +279,11 @@ export function CaptureScreen() {
 
         <View style={styles.contextPill}>
           <Text style={styles.contextText} numberOfLines={1}>
-            {selectedShelf
-              ? `${selectedShelf.id} · ${selectedShelf.floor}`
-              : "Chọn kệ hoặc quét QR"}
+            {isShelfConfirmed && selectedShelf
+              ? qrMatched
+                ? `QR xác nhận · ${selectedShelf.id} · ${selectedShelf.floor}`
+                : `${selectedShelf.id} · ${selectedShelf.floor}`
+              : "Quét QR hoặc chọn kệ"}
           </Text>
           {qrMatched ? (
             <View style={styles.qrBadge}>
@@ -385,6 +389,12 @@ export function CaptureScreen() {
           </View>
         ) : null}
 
+        {!isShelfConfirmed ? (
+          <Text style={styles.confirmHint}>
+            Quét QR trên kệ hoặc chọn kệ bên dưới để bật nút chụp
+          </Text>
+        ) : null}
+
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -425,7 +435,7 @@ export function CaptureScreen() {
 
         <View style={styles.shutterRow}>
           <Pressable
-            style={[styles.shutterOuter, isBusy && styles.shutterDisabled]}
+            style={[styles.shutterOuter, (isBusy || !isShelfConfirmed) && styles.shutterDisabled]}
             onPress={() => void handleCapturePress()}
             disabled={isBusy}
             accessibilityRole="button"
@@ -590,6 +600,17 @@ const styles = StyleSheet.create({
     gap: 14,
     backgroundColor: "rgba(14, 18, 27, 0.55)",
     paddingTop: 12,
+  },
+  confirmHint: {
+    color: "#FFFFFF",
+    fontSize: 12.5,
+    fontWeight: "400",
+    textAlign: "center",
+    backgroundColor: "rgba(204, 139, 55, 0.9)",
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    overflow: "hidden",
   },
   retryBanner: {
     backgroundColor: "rgba(217, 83, 79, 0.9)",
