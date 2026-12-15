@@ -25,9 +25,9 @@ import {
   INITIAL_SHELVES,
   INITIAL_SHIFTS,
   INITIAL_SKUS,
-  INITIAL_TASKS,
 } from "@/mock-data/store-manager/seed"
 import { SM_UI } from "@/mock-data/store-manager/ui"
+import { mockTaskStore, resetMockTasks } from "@/mock-data/tasks"
 
 interface StoreManagerState {
   skus: string[]
@@ -37,7 +37,6 @@ interface StoreManagerState {
   m3SlotsByShelf: Record<string, ShelfSlot[]>
   repeatErrors: RepeatError[]
   shifts: Shift[]
-  tasks: Task[]
   restockRequests: RestockRequest[]
   m7Grid: PlanogramCell[]
   m7PublishedVersion: number
@@ -57,7 +56,6 @@ function createInitialState(): StoreManagerState {
     m3SlotsByShelf,
     repeatErrors: INITIAL_REPEAT_ERRORS.map((r) => ({ ...r })),
     shifts: INITIAL_SHIFTS.map((s) => ({ ...s })),
-    tasks: INITIAL_TASKS.map((t) => ({ ...t })),
     restockRequests: INITIAL_RESTOCK_REQUESTS.map((r) => ({ ...r })),
     m7Grid: INITIAL_M7_GRID.map((c) => ({ ...c })),
     m7PublishedVersion: 3,
@@ -70,6 +68,7 @@ let state: StoreManagerState = createInitialState()
 export function resetStore(): void {
   state = createInitialState()
   resetAlertResolutions()
+  resetMockTasks()
 }
 
 export const storeManagerStore = {
@@ -125,7 +124,7 @@ export const storeManagerStore = {
     return state.shifts.map((s) => ({ ...s }))
   },
   listTasks(): readonly Task[] {
-    return state.tasks.map((t) => ({ ...t }))
+    return mockTaskStore.listTasks()
   },
   addTask(input: {
     target: string
@@ -137,20 +136,10 @@ export const storeManagerStore = {
     shelf?: string
     slot?: string
   }): Task {
-    const created: Task = {
-      id: `t-${Date.now()}`,
-      target: input.target,
-      employee: input.employee,
+    return mockTaskStore.addTask({
+      ...input,
       deadline: input.deadline.trim() || SM_UI.defaultTaskDeadline,
-      priority: input.priority,
-      status: "Đang mở",
-    }
-    if (input.note?.trim()) created.note = input.note.trim()
-    if (input.alertId) created.alertId = input.alertId
-    if (input.shelf) created.shelf = input.shelf
-    if (input.slot) created.slot = input.slot
-    state.tasks = [created, ...state.tasks]
-    return { ...created }
+    })
   },
   listRestockRequests(): readonly RestockRequest[] {
     return state.restockRequests.map((r) => ({ ...r }))

@@ -1,7 +1,7 @@
 import type { StaffShift } from "@retaileye/shared"
 import { useRouter } from "expo-router"
 import { Camera, LogOut, User, Zap } from "lucide-react-native"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useMobileLogout } from "@/features/auth"
@@ -43,9 +43,28 @@ export function ShiftsScreen() {
   const [spotError, setSpotError] = useState<string | null>(null)
 
   const currentStaff = storeQuery.data?.staff ?? ""
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  function formatCountdown(deadlineIso: string | null | undefined): string | null {
+    if (!deadlineIso) return null
+    const target = new Date(deadlineIso).getTime()
+    if (Number.isNaN(target)) return null
+    const diffSec = Math.max(0, Math.floor((target - nowMs) / 1000))
+    if (diffSec === 0) return "Hết hạn"
+    const hrs = Math.floor(diffSec / 3600)
+    const mins = Math.floor((diffSec % 3600) / 60)
+    return hrs > 0 ? `còn ${hrs}g${String(mins).padStart(2, "0")}p` : `còn ${mins}p`
+  }
+
   const visibleSpotAudits = (spotAuditsQuery.data ?? []).filter(
     (t) => t.status === "Mở" || t.status === "Đã nhận",
   )
+  const spotCards = segment === "today" ? visibleSpotAudits : []
 
   const closeSheets = useCallback(() => {
     setAccountSheetOpen(false)
@@ -140,13 +159,108 @@ export function ShiftsScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
+        {spotError ? <Text style={styles.spotErrorText}>{spotError}</Text> : null}
+        {!shiftsQuery.isLoading
+          ? spotCards.map((task) => {
+              const shelfLabel =
+                task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
+              const isOpen = task.status === "Mở"
+              const isMine = task.assignee === currentStaff
+              const rawFirstShelf = task.shelves?.[0] ?? task.shelf
+              const firstShelfId = rawFirstShelf
+                .replace(/\s*\(.*\)$/, "")
+                .split(",")[0]
+                ?.trim()
+              const totalShelves = task.shelves?.length ?? 0
+              const capturedCount = task.capturedShelves?.length ?? 0
+              const countdown = formatCountdown(task.deadlineIso)
+              const acceptTask = () => {
+                setSpotError(null)
+                acceptMutation.mutate(task.id, {
+                  onSuccess: (res) => {
+                    if (!res.ok) {
+                      setSpotError(res.reason)
+                      return
+                    }
+                    router.push({
+                      pathname: "/(app)/capture",
+                      params: {
+                        taskId: task.id,
+                        ...(firstShelfId ? { shelfId: firstShelfId } : {}),
+                      },
+                    })
+                  },
+                })
+              }
+              return (
+                <Pressable
+                  key={task.id}
+                  style={[styles.card, styles.cardUrgent]}
+                  disabled={isOpen || !isMine}
+                  onPress={() => {
+                    if (isOpen || !isMine) return
+                    router.push({
+                      pathname: "/(app)/capture",
+                      params: {
+                        taskId: task.id,
+                        ...(firstShelfId ? { shelfId: firstShelfId } : {}),
+                      },
+                    })
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Đột xuất ${shelfLabel}`}
+                >
+                  <View style={styles.cardHeader}>
+                    <View style={styles.titleRow}>
+                      <Zap size={16} color="#CC8B37" strokeWidth={2} />
+                      <Text style={styles.cardTitle}>Đột xuất · {countdown ?? task.deadline}</Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.pill,
+                        {
+                          backgroundColor: isOpen
+                            ? "rgba(63, 128, 234, 0.18)"
+                            : "rgba(204, 139, 55, 0.18)",
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.pillText, { color: isOpen ? "#3F80EA" : "#CC8B37" }]}>
+                        {isOpen ? "Chưa chụp" : "Đang làm"}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.cardShelves}>{shelfLabel}</Text>
+                  <Text style={styles.cardProgress}>
+                    {capturedCount}/{totalShelves} kệ chụp
+                  </Text>
+                  {isOpen ? (
+                    <Pressable
+                      style={styles.spotAcceptBtn}
+                      disabled={acceptMutation.isPending}
+                      onPress={(e) => {
+                        e.stopPropagation()
+                        acceptTask()
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Nhận nhiệm vụ ${task.id}`}
+                    >
+                      <Text style={styles.spotAcceptBtnText}>Nhận</Text>
+                    </Pressable>
+                  ) : !isMine ? (
+                    <Text style={styles.cardProgress}>Người nhận: {task.assignee ?? "—"}</Text>
+                  ) : null}
+                </Pressable>
+              )
+            })
+          : null}
         {shiftsQuery.isLoading ? (
           <View style={styles.skeletonGroup}>
             {[1, 2, 3].map((idx) => (
               <View key={idx} style={styles.skeletonCard} />
             ))}
           </View>
-        ) : list.length === 0 ? (
+        ) : list.length === 0 && spotCards.length === 0 ? (
           <View style={styles.emptyBox}>
             <Text style={styles.emptyTitle}>Hôm nay chưa có ca nào được giao</Text>
             <Pressable
@@ -203,98 +317,6 @@ export function ShiftsScreen() {
             )
           })
         )}
-
-        {visibleSpotAudits.length > 0 ? (
-          <View style={styles.spotSection}>
-            <Text style={styles.spotSectionTitle}>Nhiệm vụ đột xuất</Text>
-            {spotError ? <Text style={styles.spotErrorText}>{spotError}</Text> : null}
-            {visibleSpotAudits.map((task) => {
-              const shelfLabel =
-                task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
-              const isOpen = task.status === "Mở"
-              const isMine = task.assignee === currentStaff
-              const rawFirstShelf = task.shelves?.[0] ?? task.shelf
-              const firstShelfId = rawFirstShelf
-                .replace(/\s*\(.*\)$/, "")
-                .split(",")[0]
-                ?.trim()
-              return (
-                <View key={task.id} style={styles.spotCard}>
-                  <View style={styles.cardHeader}>
-                    <Text style={[styles.cardTitle, { flex: 1 }]}>{shelfLabel}</Text>
-                    <View
-                      style={[
-                        styles.pill,
-                        {
-                          backgroundColor: isOpen
-                            ? "rgba(63, 128, 234, 0.18)"
-                            : "rgba(204, 139, 55, 0.18)",
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.pillText, { color: isOpen ? "#3F80EA" : "#CC8B37" }]}>
-                        {task.status}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text style={styles.cardProgress}>
-                    Khung {task.timeSlot} · Hạn {task.deadline}
-                  </Text>
-                  {isOpen ? (
-                    <Pressable
-                      style={styles.spotAcceptBtn}
-                      disabled={acceptMutation.isPending}
-                      onPress={() => {
-                        setSpotError(null)
-                        acceptMutation.mutate(task.id, {
-                          onSuccess: (res) => {
-                            if (!res.ok) {
-                              setSpotError(res.reason)
-                              return
-                            }
-                            router.push({
-                              pathname: "/(app)/capture",
-                              params: {
-                                taskId: task.id,
-                                ...(firstShelfId ? { shelfId: firstShelfId } : {}),
-                              },
-                            })
-                          },
-                        })
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Nhận nhiệm vụ ${task.id}`}
-                    >
-                      <Text style={styles.spotAcceptBtnText}>Nhận</Text>
-                    </Pressable>
-                  ) : (
-                    <View style={styles.spotFooter}>
-                      <Text style={styles.cardProgress}>Người nhận: {task.assignee ?? "—"}</Text>
-                      {isMine ? (
-                        <Pressable
-                          style={styles.spotAcceptBtn}
-                          onPress={() => {
-                            router.push({
-                              pathname: "/(app)/capture",
-                              params: {
-                                taskId: task.id,
-                                ...(firstShelfId ? { shelfId: firstShelfId } : {}),
-                              },
-                            })
-                          }}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Chụp kiểm tra ${task.id}`}
-                        >
-                          <Text style={styles.spotAcceptBtnText}>Chụp kiểm tra</Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  )}
-                </View>
-              )
-            })}
-          </View>
-        ) : null}
       </ScrollView>
 
       <StaffSheet
@@ -509,29 +531,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  spotSection: {
-    marginTop: 14,
-    gap: 10,
-  },
-  spotSectionTitle: {
-    color: "#A9ACB3",
-    fontSize: 13,
-    fontWeight: "500",
-  },
   spotErrorText: {
     color: "#D9534F",
     fontSize: 12,
-  },
-  spotCard: {
-    backgroundColor: "#293042",
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "rgba(63, 128, 234, 0.45)",
-    padding: 14,
-    gap: 8,
-  },
-  spotFooter: {
-    gap: 8,
   },
   spotAcceptBtn: {
     marginTop: 4,

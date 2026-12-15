@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/bottom-sheet"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
-import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
+import { STAFF_UI } from "@/mock-data/staff/ui"
 import { staffStore } from "../api/staff-store"
 import { useAlertsQuery, useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
 import { parseStaffTaskQueue } from "../lib/task-queue"
@@ -27,6 +27,8 @@ import { staffButton } from "./staff-button"
 interface StaffSearchState {
   shelf?: string
   mode?: "qr" | "camera"
+  shiftId?: string
+  taskId?: string
   alert?: string
   queue?: string
   back?: "s3" | "s4"
@@ -58,7 +60,6 @@ export function StaffShell() {
   const { data: shelfData } = useShelfCellsQuery(currentShelfId)
   const shelfCaptured = Boolean(staffStore.listCapturedShelves()[currentShelfId])
 
-  const [bellOpen, setBellOpen] = useState(false)
   const [avatarOpen, setAvatarOpen] = useState(false)
   const [guardDismissed, setGuardDismissed] = useState(false)
 
@@ -69,6 +70,7 @@ export function StaffShell() {
   const isTasks = pathname.startsWith("/staff/tasks")
   const isRefillRun = pathname.startsWith("/staff/refill-run")
 
+  const hasAlertParam = isAlerts && typeof search.alert === "string" && search.alert.length > 0
   const selectedAlert =
     isAlerts && typeof search.alert === "string"
       ? alertsData.alerts.find((a) => a.id === search.alert)
@@ -79,8 +81,8 @@ export function StaffShell() {
       : []
 
   const showBack =
-    isCapture || isAnalysis || isRefillRun || Boolean(selectedAlert) || activeTaskQueue.length > 0
-  const showBottomTabs = isShifts || (isAlerts && !selectedAlert)
+    isCapture || isAnalysis || isRefillRun || hasAlertParam || activeTaskQueue.length > 0
+  const showBottomTabs = isShifts || (isAlerts && !hasAlertParam)
 
   const activeTaskItem =
     activeTaskQueue.length > 0
@@ -91,14 +93,18 @@ export function StaffShell() {
   if (isShifts) {
     title = "Ca kiểm tra"
   } else if (isCapture) {
-    title = "Quét QR & Chụp"
+    title = "Chụp kệ"
   } else if (isAnalysis) {
     // Ngày cập nhật planogram không phục vụ quyết định nào trên màn này.
     title = `${currentShelfId} · ${shellData.storeInfo.planogram.replace(/\s*\([^)]*\)\s*$/, "")}`
   } else if (isRefillRun) {
     title = "Lượt châm của ca"
   } else if (isAlerts) {
-    title = selectedAlert ? `${selectedAlert.shelf} · ${selectedAlert.pos}` : "Cần xử lý"
+    title = selectedAlert
+      ? `${selectedAlert.shelf} · ${selectedAlert.pos}`
+      : hasAlertParam
+        ? "Chi tiết ô lỗi"
+        : "Cần xử lý"
   } else if (isTasks) {
     title = activeTaskItem ? `${activeTaskItem.shelf} · ${activeTaskItem.pos}` : "Xác nhận châm"
   }
@@ -113,11 +119,18 @@ export function StaffShell() {
       return
     }
     if (isAnalysis) {
-      // Mock quay về S2 ở BƯỚC CAMERA (s2Mode="B"), không phải bước QR.
-      void navigate({ to: "/staff/capture", search: { shelf: currentShelfId, mode: "camera" } })
+      void navigate({
+        to: "/staff/capture",
+        search: {
+          shelf: currentShelfId,
+          mode: "camera",
+          ...(search.shiftId ? { shiftId: search.shiftId } : {}),
+          ...(search.taskId ? { taskId: search.taskId } : {}),
+        },
+      })
       return
     }
-    if (isAlerts && selectedAlert) {
+    if (isAlerts && hasAlertParam) {
       // Mock chỉ xoá alert đang xem, giữ tab/chip/từ khoá.
       void navigate({
         to: "/staff/alerts",
@@ -193,7 +206,12 @@ export function StaffShell() {
                   onClick={() => {
                     void navigate({
                       to: "/staff/capture",
-                      search: { shelf: currentShelfId, mode: "camera" },
+                      search: {
+                        shelf: currentShelfId,
+                        mode: "camera",
+                        ...(search.shiftId ? { shiftId: search.shiftId } : {}),
+                        ...(search.taskId ? { taskId: search.taskId } : {}),
+                      },
                     })
                   }}
                   aria-label="Chụp lại kệ"
@@ -279,43 +297,14 @@ export function StaffShell() {
         </div>
       </div>
 
-      {/* Bell Notifications Sheet */}
-      <BottomSheet open={bellOpen} onOpenChange={setBellOpen}>
-        <BottomSheetContent>
-          <BottomSheetHeader>
-            <BottomSheetTitle>Thông báo · {shellData.storeInfo.store}</BottomSheetTitle>
-            <BottomSheetDescription className="sr-only">
-              Danh sách thông báo cửa hàng
-            </BottomSheetDescription>
-          </BottomSheetHeader>
-          <div className="flex flex-col gap-2.5">
-            {shellData.notifications.map((n) => (
-              <div
-                key={n.id}
-                className="rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm"
-              >
-                <div className="text-[13.5px] font-medium text-white">{n.title}</div>
-                <div className="text-[12px] text-[#94989B]">{n.subtitle}</div>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setBellOpen(false)}
-            className={staffButton({ variant: "secondary", className: "w-full" })}
-          >
-            Đóng
-          </button>
-        </BottomSheetContent>
-      </BottomSheet>
-
       {/* Avatar Account Sheet */}
       <BottomSheet open={avatarOpen} onOpenChange={setAvatarOpen}>
         <BottomSheetContent>
           <BottomSheetHeader>
             <BottomSheetTitle>{shellData.storeInfo.staff}</BottomSheetTitle>
             <BottomSheetDescription>
-              Cửa hàng: {shellData.storeInfo.store} · Nhân viên ca
+              {shellData.storeInfo.store} · Planogram{" "}
+              {shellData.storeInfo.planogram.replace(/\s*\([^)]*\)\s*$/, "")}
             </BottomSheetDescription>
           </BottomSheetHeader>
           <div className="grid grid-cols-2 gap-2">

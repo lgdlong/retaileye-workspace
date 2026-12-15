@@ -45,10 +45,16 @@ export const staffOpenTasksQueryOptions = () =>
     queryFn: () => staffService.listOpenTasks(),
   })
 
-export const staffRefillRunQueryOptions = (shiftId?: string) =>
+export const staffAssignedTasksQueryOptions = () =>
   queryOptions({
-    queryKey: staffKeys.refillRun(shiftId),
-    queryFn: () => staffService.getRefillRun(shiftId),
+    queryKey: staffKeys.assignedTasks(),
+    queryFn: () => staffService.listAssignedTasks(),
+  })
+
+export const staffRefillRunQueryOptions = (shiftId?: string, shelfIds?: readonly string[]) =>
+  queryOptions({
+    queryKey: staffKeys.refillRun(shiftId, shelfIds),
+    queryFn: () => staffService.getRefillRun(shiftId, shelfIds),
   })
 
 export const staffSpotAuditsQueryOptions = () =>
@@ -85,8 +91,12 @@ export function useStaffOpenTasks() {
   return useQuery(staffOpenTasksQueryOptions())
 }
 
-export function useStaffRefillRun(shiftId?: string) {
-  return useQuery(staffRefillRunQueryOptions(shiftId))
+export function useStaffAssignedTasks() {
+  return useQuery(staffAssignedTasksQueryOptions())
+}
+
+export function useStaffRefillRun(shiftId?: string, shelfIds?: readonly string[]) {
+  return useQuery(staffRefillRunQueryOptions(shiftId, shelfIds))
 }
 
 export function useStaffSpotAudits() {

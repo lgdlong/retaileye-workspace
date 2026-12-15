@@ -1,6 +1,7 @@
 import {
   acceptTask,
   type AlertResolutionStatus,
+  parseTaskCell,
   buildRefillRun,
   completeTask,
   deriveExpiry,
@@ -16,9 +17,11 @@ import {
   type StaffShift,
   type StaffShiftList,
   type StaffStoreInfo,
+  type Task,
 } from "@retaileye/shared"
 import {
   STAFF_ALERTS,
+  STAFF_ASSIGNED_TASKS,
   STAFF_BASE_CELLS,
   STAFF_PLANOGRAM_VARIANTS,
   STAFF_SHELVES,
@@ -30,6 +33,8 @@ import {
 interface StaffState {
   cellsByShelf: Record<string, StaffShelfCell[]>
   capturedShelves: Record<string, boolean>
+  auditContaminated: Record<string, boolean>
+  assignedTasks: Task[]
   resolvedKeys: Record<string, boolean>
   resolutions: Record<
     string,
@@ -47,6 +52,8 @@ function createInitialState(): StaffState {
   return {
     cellsByShelf: {},
     capturedShelves: {},
+    auditContaminated: {},
+    assignedTasks: STAFF_ASSIGNED_TASKS.map((t) => ({ ...t })),
     resolvedKeys: {},
     resolutions: {},
     alerts: STAFF_ALERTS.map((a) => ({
@@ -121,6 +128,25 @@ function computeDynamicShift(shift: StaffShift): StaffShift {
   }
 }
 
+function markAuditContamination(shelfId: string): void {
+  for (const task of state.spotAudits) {
+    if (task.status !== "Đã nhận" || task.assignee !== STAFF_STORE.staff) continue
+    const targetShelves = task.shelves.length > 0 ? task.shelves : [task.shelf]
+    const matched = targetShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `))
+    if (!matched) continue
+    if ((task.capturedShelves ?? []).includes(matched)) continue
+    state.auditContaminated[`${task.id}::${shelfId}`] = true
+  }
+}
+
+function completeTasksForCell(shelfId: string, pos: string): void {
+  state.assignedTasks = state.assignedTasks.map((task) => {
+    if (task.status !== "Đang mở") return task
+    const cell = parseTaskCell(task)
+    return cell?.shelfId === shelfId && cell.pos === pos ? { ...task, status: "Hoàn thành" } : task
+  })
+}
+
 export function resetStaffStore(): void {
   state = createInitialState()
 }
@@ -149,8 +175,7 @@ export const staffStore = {
     const today = STAFF_SHIFTS.today
     const open = today.filter((s) => s.status !== "Đã xong")
     if (shelfId) {
-      const match = open.find((s) => parseShelfIds(s.shelves).includes(shelfId))
-      if (match) return match.id
+      return open.find((s) => parseShelfIds(s.shelves).includes(shelfId))?.id ?? null
     }
     return (open[0] ?? today[0])?.id ?? null
   },
@@ -200,6 +225,9 @@ export const staffStore = {
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
     const key = `${shelf}::${pos}`
+    if (action === "Đã châm") {
+      markAuditContamination(shelf)
+    }
     state.resolvedKeys[key] = true
     state.resolutions[key] = {
       status: action,
@@ -227,6 +255,8 @@ export const staffStore = {
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
     const key = `${shelf}::${pos}`
+    markAuditContamination(shelf)
+    completeTasksForCell(shelf, pos)
     state.resolvedKeys[key] = true
     state.resolutions[key] = {
       status: "Mở",
@@ -314,17 +344,28 @@ export const staffStore = {
     return { ...entry }
   },
 
-  getRefillRun(shiftId?: string): RefillRun {
+  getRefillRun(shiftId?: string, shelfIdsOverride?: readonly string[]): RefillRun {
     const allShifts = [...STAFF_SHIFTS.today, ...STAFF_SHIFTS.week]
     const targetShift = shiftId ? allShifts.find((s) => s.id === shiftId) : undefined
-    const shelfIds = targetShift
-      ? parseShelfIds(targetShift.shelves)
-      : Array.from(
-          new Set([
-            ...STAFF_SHIFTS.today.flatMap((s) => parseShelfIds(s.shelves)),
-            ...Object.keys(state.capturedShelves).filter((id) => state.capturedShelves[id]),
-          ]),
+    const scopedShelves = shelfIdsOverride
+      ?.map((raw) => {
+        const match = STAFF_SHELVES.find(
+          (shelf) => raw === shelf.id || raw === shelf.label || raw.startsWith(`${shelf.id} `),
         )
+        return match?.id ?? raw
+      })
+      .filter(Boolean)
+    const shelfIds =
+      scopedShelves && scopedShelves.length > 0
+        ? scopedShelves
+        : targetShift
+          ? parseShelfIds(targetShift.shelves)
+          : Array.from(
+              new Set([
+                ...STAFF_SHIFTS.today.flatMap((s) => parseShelfIds(s.shelves)),
+                ...Object.keys(state.capturedShelves).filter((id) => state.capturedShelves[id]),
+              ]),
+            )
 
     for (const id of shelfIds) {
       if (state.capturedShelves[id]) {
@@ -338,6 +379,21 @@ export const staffStore = {
       capturedShelves: state.capturedShelves,
       isCellResolved: (shelf, pos) => Boolean(state.resolvedKeys[`${shelf}::${pos}`]),
     })
+  },
+
+  listAssignedTasks(): Task[] {
+    return state.assignedTasks
+      .filter((t) => t.employee === STAFF_STORE.staff && t.status === "Đang mở")
+      .sort((a, b) => Number(b.priority === "Gấp") - Number(a.priority === "Gấp"))
+      .map((t) => ({ ...t }))
+  },
+
+  completeAssignedTasksForCell(shelfId: string, pos: string): void {
+    completeTasksForCell(shelfId, pos)
+  },
+
+  wasShelfRestockedDuringAudit(taskId: string, shelfId: string): boolean {
+    return Boolean(state.auditContaminated[`${taskId}::${shelfId}`])
   },
 
   listSpotAudits(): SpotAudit[] {

@@ -78,10 +78,11 @@ describe("staff S3/S4/S5 integration", () => {
     resetSpotAuditStore()
   })
 
-  it("blocks the refill list and Chụp After until every shelf of the task is captured", async () => {
+  it("scopes analysis and refill list to shelves of the active spot audit task", async () => {
     const task = spotAuditStore.sendSpotAudit({
       storeName: "Circle K Q1",
-      shelves: ["Kệ 1", "Kệ 3"],
+      // Seed spot audit lưu nhãn kệ; refill scope phải normalize về id kệ.
+      shelves: ["Kệ 1 (mát)", "Kệ 3 (mát)"],
       timeSlot: "08:00–10:00",
       deadline: "2027-01-01T10:00:00",
     })
@@ -90,17 +91,46 @@ describe("staff S3/S4/S5 integration", () => {
     staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 1")
 
     const first = renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
-    expect(await screen.findByText(/Chụp hết 3 kệ/)).toBeInTheDocument()
-    expect(screen.queryByText(/Hàng cần lấy ·/)).not.toBeInTheDocument()
+    expect(await screen.findByRole("tab", { name: "Kệ 1, đã chụp" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Kệ 3, chưa chụp" })).toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: /Kệ 2/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Chụp hết 3 kệ/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Tổng hàng cần châm ·/)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Chụp After/ })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Chụp kệ tiếp theo \(1\/2\)/ })).toBeInTheDocument()
     first.unmount()
 
     staffStore.markShelfCaptured("Kệ 3")
     staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 3")
-    // After phụ thuộc kệ của nhiệm vụ (completeTask yêu cầu đúng chừng đó), không phải toàn ca.
     renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
     expect(await screen.findByRole("button", { name: /Chụp After/ })).toBeInTheDocument()
+    expect(screen.getByText(/Tổng hàng cần châm ·/)).toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: /Kệ 2/ })).not.toBeInTheDocument()
+  })
+
+  it("keeps task scope after leaving the after-photo flow", async () => {
+    const user = userEvent.setup()
+    const task = spotAuditStore.sendSpotAudit({
+      storeName: "Circle K Q1",
+      shelves: ["Kệ 1 (mát)", "Kệ 2 (khô)"],
+      timeSlot: "08:00–10:00",
+      deadline: "2027-01-01T10:00:00",
+    })
+    staffStore.acceptSpotAudit(task.id)
+    staffStore.markShelfCaptured("Kệ 1")
+    staffStore.markShelfCaptured("Kệ 2")
+    staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 1")
+    staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 2")
+
+    renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
+    await user.click(await screen.findByRole("button", { name: /Chụp After/ }))
+    expect(await screen.findByText("After-photo")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Đóng after-photo" }))
+
+    expect(await screen.findByRole("tab", { name: "Kệ 1, đã chụp" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Kệ 2, đã chụp" })).toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: /Kệ 3/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Chụp After/ })).toBeInTheDocument()
   })
 
   it("shows the shift refill list instead of the issue band for Kệ 4 on S3", async () => {
@@ -117,11 +147,15 @@ describe("staff S3/S4/S5 integration", () => {
   it("resolves one cell on Kệ 3 without mutating Kệ 4", async () => {
     const user = userEvent.setup()
     const ke4Before = staffStore.cellsFor("Kệ 4")
+    const queue = encodeURIComponent(
+      JSON.stringify([{ shelf: "Kệ 3", pos: "H2·C2", sku: "Sting 330ml", facing: "0/4" }]),
+    )
 
-    renderStaffRoute("/staff/tasks?shelf=K%E1%BB%87%203&queue=H2%C2%B7C2&back=s3&demo=1")
+    renderStaffRoute(`/staff/tasks?shelf=K%E1%BB%87%203&queue=${queue}&back=s3`)
 
     expect(await screen.findByText("Sting 330ml")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Mô phỏng: Đạt" }))
+    await user.click(screen.getByRole("button", { name: "Mở camera" }))
+    await user.click(screen.getByRole("button", { name: "Chụp xác nhận ô" }))
 
     await waitFor(
       () => {
@@ -136,11 +170,25 @@ describe("staff S3/S4/S5 integration", () => {
     expect(staffStore.cellsFor("Kệ 4")).toEqual(ke4Before)
   })
 
-  it("hides the demo result buttons unless ?demo is set", async () => {
-    renderStaffRoute("/staff/tasks?shelf=K%E1%BB%87%203&queue=H2%C2%B7C2&back=s3")
+  it("shows clear shelf info rows on the restock camera screen", async () => {
+    const queue = encodeURIComponent(
+      JSON.stringify([{ shelf: "Kệ 3", pos: "H2·C2", sku: "Sting 330ml", facing: "0/4" }]),
+    )
 
-    expect(await screen.findByText("Sting 330ml")).toBeInTheDocument()
+    renderStaffRoute(`/staff/tasks?shelf=K%E1%BB%87%203&queue=${queue}&back=s3`)
+
+    expect(await screen.findByText("After-photo")).toBeInTheDocument()
+    expect(screen.getByText("Kệ 3 (mát)")).toBeInTheDocument()
+    expect(screen.getByText("Tầng 2")).toBeInTheDocument()
+    expect(screen.getByText("H2·C2")).toBeInTheDocument()
+    expect(screen.getByText("Sting 330ml")).toBeInTheDocument()
+    expect(screen.queryByText("Kệ 2/3 trong ca")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Mô phỏng/ })).not.toBeInTheDocument()
+    // Thông tin hiện trước; camera chỉ mở khi bấm nút và không chiếm bảng thông tin nữa.
+    expect(screen.queryByRole("button", { name: "Chụp xác nhận ô" })).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mở camera" }))
+    expect(await screen.findByRole("button", { name: "Chụp xác nhận ô" })).toBeInTheDocument()
+    expect(screen.queryByText("Tầng 2")).not.toBeInTheDocument()
   })
 
   it("filters S4 by 'Sai SKU' to 1 row and reduces pending count when alert is resolved", async () => {
@@ -150,8 +198,9 @@ describe("staff S3/S4/S5 integration", () => {
     expect(await screen.findByRole("tab", { name: "Cần xử lý (3)" })).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Sai SKU" }))
-    expect(await screen.findByText("Kệ 1 · H3·C1 · Number 1")).toBeInTheDocument()
-    expect(screen.queryByText("Kệ 3 · H2·C2 · Sting 330ml")).not.toBeInTheDocument()
+    expect(await screen.findByText("Kệ 1 · H3·C1")).toBeInTheDocument()
+    expect(screen.getByText("Number 1")).toBeInTheDocument()
+    expect(screen.queryByText("Kệ 3 · H2·C2")).not.toBeInTheDocument()
 
     staffStore.resolveAlertFor("Kệ 3", "H2·C2")
     renderStaffRoute("/staff/alerts")

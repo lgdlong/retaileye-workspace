@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { resetStaffStore, staffStore } from "@/features/staff/api/staff-store"
+import { staffService } from "@/features/staff/api/staff-service"
 import {
   STAFF_ALERTS,
   STAFF_BASE_CELLS,
@@ -16,7 +17,7 @@ describe("staff seed & mock store", () => {
   it("keeps seed counts stable", () => {
     expect(STAFF_SHELVES).toHaveLength(4)
     expect(STAFF_BASE_CELLS).toHaveLength(12)
-    expect(STAFF_SHIFTS.today).toHaveLength(3)
+    expect(STAFF_SHIFTS.today).toHaveLength(2)
     expect(STAFF_SHIFTS.week).toHaveLength(2)
     expect(STAFF_ALERTS).toHaveLength(4)
     expect(STAFF_NOTIFICATIONS).toHaveLength(2)
@@ -67,6 +68,26 @@ describe("staff seed & mock store", () => {
     expect(h3c3?.status).toBe("ok")
     expect(h3c3?.facing).toBe("4/4")
     expect(h3c3?.conf).toBe(88)
+  })
+
+  it("lists assigned manager tasks and closes the cell task only when the after-photo passes", async () => {
+    const before = staffStore.listAssignedTasks()
+    expect(before.map((t) => t.id)).toEqual(["t-1", "t-6"])
+
+    staffStore.resolveShelfCell("Kệ 3", "H2·C2")
+    expect(staffStore.listAssignedTasks().map((t) => t.id)).toEqual(["t-1", "t-6"])
+
+    await staffService.verifyRestockPhoto({ shelf: "Kệ 3", pos: "H2·C2", photoUri: "after.jpg" })
+    expect(staffStore.listAssignedTasks().map((t) => t.id)).toEqual(["t-6"])
+  })
+
+  it("flags a spot audit shelf restocked before its capture", () => {
+    const task = staffStore.listSpotAudits().find((t) => t.id === "sa-mobile-1")
+    expect(task).toBeDefined()
+    staffStore.acceptSpotAudit("sa-mobile-1")
+    staffStore.resolveShelfCell("Kệ 1", "H1·C1")
+    expect(staffStore.wasShelfRestockedDuringAudit("sa-mobile-1", "Kệ 1")).toBe(true)
+    expect(staffStore.wasShelfRestockedDuringAudit("sa-mobile-1", "Kệ 2")).toBe(false)
   })
 
   it("dedupes openTasks by shelf + pos when shelf is captured", () => {

@@ -1,12 +1,14 @@
-import { computeNeededCount } from "@retaileye/shared"
+import { computeNeededCount, parseTaskCell, type Task } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
+import { CheckCircle2, Search, X } from "lucide-react"
 import { useState } from "react"
+import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
-import { staffStore } from "../api/staff-store"
-import { useAlertsQuery, useShelfCellsQuery } from "../api/use-staff-queries"
 import type { StaffAlertsSearch } from "@/lib/route-search"
-import { BackroomSheet } from "./backroom-sheet"
+import { staffStore } from "../api/staff-store"
+import { useAlertsQuery, useAssignedTasksQuery, useShelfCellsQuery } from "../api/use-staff-queries"
+import { BackroomSheet, type BackroomTarget } from "./backroom-sheet"
 import { ShelfGrid } from "./shelf-grid"
 import { staffButton } from "./staff-button"
 
@@ -21,49 +23,6 @@ const FILTER_CHIPS: ReadonlyArray<{ key: AlertFilter; label: string }> = [
   { key: "pending_approval", label: "Chờ duyệt" },
 ]
 
-function AlertThumb({ color, isEmpty }: { color: string; isEmpty: boolean }) {
-  return (
-    <div className="h-[56px] w-[56px] shrink-0 overflow-hidden rounded-[4px] border border-border bg-[#151922]">
-      <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
-        <rect width="56" height="56" fill="#151922" />
-        {isEmpty ? (
-          <>
-            <rect
-              x="8"
-              y="8"
-              width="40"
-              height="40"
-              rx="4"
-              fill="rgba(217,83,79,0.15)"
-              stroke={color}
-              strokeWidth="2"
-              strokeDasharray="4 3"
-            />
-            <text x="28" y="33" textAnchor="middle" fill="#D9534F" fontSize="16" fontWeight="500">
-              !
-            </text>
-          </>
-        ) : (
-          <>
-            <rect x="12" y="16" width="12" height="28" rx="3" fill={color} opacity="0.9" />
-            <rect x="30" y="16" width="12" height="28" rx="3" fill={color} opacity="0.5" />
-            <rect
-              x="4"
-              y="4"
-              width="48"
-              height="48"
-              rx="4"
-              fill="none"
-              stroke={color}
-              strokeWidth="2"
-            />
-          </>
-        )}
-      </svg>
-    </div>
-  )
-}
-
 export function StaffAlertsPage({
   view = "pending",
   filter = "all",
@@ -73,8 +32,10 @@ export function StaffAlertsPage({
   const navigate = useNavigate()
   const { data: alertsData } = useAlertsQuery()
   const alerts = alertsData.alerts
+  const { data: assignedTasksData } = useAssignedTasksQuery()
+  const assignedTasks = assignedTasksData?.tasks ?? []
 
-  const [backroomSku, setBackroomSku] = useState<string | null>(null)
+  const [backroomTarget, setBackroomTarget] = useState<BackroomTarget | null>(null)
 
   const selectedAlert = alertId ? alerts.find((a) => a.id === alertId) : undefined
   const detailShelfId = selectedAlert?.shelf ?? "Kệ 3"
@@ -82,53 +43,82 @@ export function StaffAlertsPage({
 
   const pendingCount = alerts.filter((a) => a.tab === "pending").length
 
+  function openAssignedTask(task: Task) {
+    const cell = parseTaskCell(task)
+    if (!cell) return
+    const shelfCell = staffStore.cellsFor(cell.shelfId).find((c) => c.pos === cell.pos)
+    void navigate({
+      to: "/staff/tasks",
+      search: {
+        shelf: cell.shelfId,
+        queue: JSON.stringify([
+          {
+            shelf: cell.shelfId,
+            pos: cell.pos,
+            sku: shelfCell?.sku ?? task.target.split("—")[1]?.trim() ?? "",
+            facing: shelfCell?.facing ?? "0/4",
+          },
+        ]),
+        back: "s3",
+      },
+    })
+  }
+
+  if (alertId && !selectedAlert) {
+    return (
+      <section
+        aria-label="Chi tiết cảnh báo"
+        className="flex flex-1 flex-col items-center justify-center py-16 text-center"
+      >
+        <p className="m-0 text-[14px] text-[#A9ACB3]">Không tìm thấy cảnh báo</p>
+      </section>
+    )
+  }
+
   if (selectedAlert) {
     const meta = STAFF_STATUS_META[selectedAlert.status]
+    const StatusIcon = meta.icon
+    const isDone = selectedAlert.status === "ok"
     const needed = computeNeededCount(selectedAlert.facing, selectedAlert.status)
     return (
       <section aria-label="Chi tiết cảnh báo" className="flex flex-col gap-3 pb-4">
         <ShelfGrid cells={shelfData.cells} highlightPos={selectedAlert.pos} />
 
         <div className="rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13.5px] font-medium text-white">
-              {selectedAlert.sku} · số lượng {selectedAlert.facing}
-            </span>
-            <span
-              className={cn(
-                "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                meta.badgeClass,
-              )}
-            >
+          <div className="text-[13.5px] font-medium text-white">
+            {selectedAlert.sku} · số lượng {selectedAlert.facing}
+          </div>
+          <div className="mt-1.5 flex items-center gap-1">
+            <StatusIcon size={13} color={meta.color} strokeWidth={2.5} />
+            <span className="text-[13.5px] font-medium" style={{ color: meta.color }}>
               {meta.label}
             </span>
           </div>
-          <div className="mt-1 text-[12px] text-[#94989B]">{selectedAlert.duration}</div>
-          {selectedAlert.status !== "ok" && needed > 0 ? (
-            <div className="mt-1.5 text-[12.5px] font-medium text-[#CC8B37]">
+          {!isDone && needed > 0 ? (
+            <div className="mt-1.5 text-[13.5px] font-medium text-white">
               Cần lấy: {needed} món ({selectedAlert.sku})
             </div>
           ) : null}
+          <div className="mt-1.5 text-[12px] text-[#94989B]">{selectedAlert.duration}</div>
         </div>
 
         <div className="rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm">
-          <div className="mb-2 text-[13.5px] font-medium text-white">Lịch sử ô này</div>
-          <div className="ml-1 flex flex-col gap-2 border-l-2 border-border pl-3">
+          <div className="text-[13.5px] font-medium text-white">Lịch sử ô này</div>
+          <div className="mt-1 flex flex-col">
             {selectedAlert.history.map((h, idx) => {
               const hMeta = STAFF_STATUS_META[h.status]
+              const HistoryIcon = hMeta.icon
               return (
                 <div
                   key={`${h.time}-${idx}`}
-                  className="flex items-center justify-between text-[12.5px]"
+                  className="flex items-center justify-between py-1 text-[12.5px]"
                 >
                   <span className="text-[12px] text-[#94989B]">{h.time}</span>
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                      hMeta.badgeClass,
-                    )}
-                  >
-                    {h.label}
+                  <span className="inline-flex items-center gap-1">
+                    <HistoryIcon size={12} color={hMeta.color} strokeWidth={2.5} />
+                    <span className="font-medium" style={{ color: hMeta.color }}>
+                      {h.label}
+                    </span>
                   </span>
                 </div>
               )
@@ -136,7 +126,7 @@ export function StaffAlertsPage({
           </div>
         </div>
 
-        {selectedAlert.status !== "ok" ? (
+        {!isDone ? (
           <div className="flex flex-col gap-2">
             <button
               type="button"
@@ -169,7 +159,13 @@ export function StaffAlertsPage({
               </button>
               <button
                 type="button"
-                onClick={() => setBackroomSku(selectedAlert.sku)}
+                onClick={() =>
+                  setBackroomTarget({
+                    shelf: selectedAlert.shelf,
+                    pos: selectedAlert.pos,
+                    sku: selectedAlert.sku,
+                  })
+                }
                 className={staffButton({ variant: "secondary" })}
               >
                 Báo hết kho
@@ -179,11 +175,12 @@ export function StaffAlertsPage({
         ) : null}
 
         <BackroomSheet
-          open={Boolean(backroomSku)}
+          open={Boolean(backroomTarget)}
           onOpenChange={(open) => {
-            if (!open) setBackroomSku(null)
+            if (!open) setBackroomTarget(null)
           }}
-          sku={backroomSku ?? ""}
+          target={backroomTarget}
+          onSubmitted={(sku, qty) => toast.success(`Đã báo hết kho ${sku} (${qty})`)}
         />
       </section>
     )
@@ -204,7 +201,13 @@ export function StaffAlertsPage({
 
   return (
     <section aria-label="Cảnh báo" className="flex flex-col gap-3 pb-4">
-      <div>
+      <div className="relative">
+        <Search
+          size={16}
+          color="#7F838E"
+          strokeWidth={2}
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
+        />
         <input
           type="text"
           value={q}
@@ -222,8 +225,24 @@ export function StaffAlertsPage({
           }}
           placeholder="Tìm SKU hoặc tên kệ..."
           aria-label="Tìm SKU hoặc tên kệ"
-          className="h-9 w-full rounded-[4px] border border-border bg-card px-3 py-1.5 text-[13.2px] text-white outline-none placeholder:text-[#7F838E] focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+          className="h-9 w-full rounded-[4px] border border-border bg-card py-1.5 pr-9 pl-9 text-[13.2px] text-white outline-none placeholder:text-[#7F838E] focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
         />
+        {q ? (
+          <button
+            type="button"
+            aria-label="Xóa tìm kiếm"
+            onClick={() => {
+              void navigate({
+                to: "/staff/alerts",
+                search: { view, filter, q: undefined },
+                replace: true,
+              })
+            }}
+            className="absolute top-1/2 right-2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#A9ACB3] hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <X size={16} color="#A9ACB3" strokeWidth={2} />
+          </button>
+        ) : null}
       </div>
 
       <div
@@ -302,14 +321,53 @@ export function StaffAlertsPage({
         })}
       </div>
 
+      {view === "pending" && assignedTasks.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <div className="text-[12px] font-medium text-[#94989B]">
+            Việc được giao ({assignedTasks.length})
+          </div>
+          {assignedTasks.map((task) => (
+            <button
+              key={task.id}
+              type="button"
+              onClick={() => openAssignedTask(task)}
+              aria-label={`Việc được giao ${task.target}`}
+              className="flex w-full cursor-pointer flex-col gap-1 rounded-[4px] border border-primary/40 bg-card px-3.5 py-3 text-left shadow-sm transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[13.5px] font-medium text-white">{task.target}</span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                    task.priority === "Gấp"
+                      ? "bg-[#D9534F]/20 text-[#D9534F]"
+                      : "bg-[#1F9BCF]/20 text-[#1F9BCF]",
+                  )}
+                >
+                  {task.priority}
+                </span>
+              </div>
+              {task.note ? <span className="text-[12px] text-[#94989B]">{task.note}</span> : null}
+              <span className="text-[12px] text-[#94989B]">Hạn {task.deadline}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-2">
         {filtered.length === 0 ? (
-          <div className="rounded-[4px] border border-border bg-card px-3.5 py-3 text-center text-[12px] text-[#94989B] shadow-sm">
-            Không có cảnh báo phù hợp
+          <div className="mt-12 flex flex-col items-center gap-2.5 text-center">
+            <CheckCircle2 size={32} color="#4BBF73" strokeWidth={2} />
+            <p className="m-0 text-[14px] text-[#A9ACB3]">
+              {view === "pending"
+                ? "Không còn cảnh báo nào"
+                : "Chưa có việc nào hoàn thành hôm nay"}
+            </p>
           </div>
         ) : (
           filtered.map((a) => {
             const meta = STAFF_STATUS_META[a.status]
+            const StatusIcon = meta.icon
             return (
               <button
                 key={a.id}
@@ -320,33 +378,29 @@ export function StaffAlertsPage({
                     search: { view, filter, q: q || undefined, alert: a.id },
                   })
                 }}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-[4px] border border-border bg-card px-3.5 py-3 text-left shadow-sm transition-colors hover:border-[#94989B]"
+                aria-label={`${a.shelf} ${a.pos} ${a.sku}`}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-[4px] border border-border bg-card px-3.5 py-3 text-left shadow-sm transition-colors hover:border-[#94989B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <AlertThumb color={meta.color} isEmpty={a.status === "empty"} />
+                <div
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] bg-[#151922]"
+                  style={{ borderColor: meta.color }}
+                >
+                  <StatusIcon size={16} color={meta.color} strokeWidth={2.5} />
+                </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-medium text-white">
-                    {a.shelf} · {a.pos} · {a.sku}
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                        meta.badgeClass,
-                      )}
-                    >
-                      {meta.label}
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[13.5px] font-medium text-white">
+                      {a.shelf} · {a.pos}
                     </span>
-                    <span className="text-[12px] text-[#94989B]">{a.time}</span>
                     {a.pendingApproval ? (
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                          STAFF_STATUS_META.low.badgeClass,
-                        )}
-                      >
+                      <span className="shrink-0 rounded-full bg-[#CC8B37]/20 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-[#CC8B37]">
                         Chờ duyệt
                       </span>
                     ) : null}
+                  </div>
+                  <div className="mt-0.5 truncate text-[12px] text-[#94989B]">{a.sku}</div>
+                  <div className="mt-0.5 text-[12px] font-medium" style={{ color: meta.color }}>
+                    {meta.label} · {a.time}
                   </div>
                 </div>
               </button>

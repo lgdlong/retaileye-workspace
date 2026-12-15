@@ -1,24 +1,33 @@
 import { computeNeededCount, deriveShiftPhase, nextUncapturedShelf } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
+import { RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
 import { staffStore } from "../api/staff-store"
-import { useRefillRunQuery } from "../api/use-staff-queries"
+import { useRefillRunQuery, useSpotAuditsQuery } from "../api/use-staff-queries"
 import { staffButton } from "./staff-button"
 
 export interface StaffRefillRunPageProps {
   shiftId?: string
+  taskId?: string
   view?: "pick" | "shelf"
 }
 
 export function StaffRefillRunPage({
   shiftId,
+  taskId,
   view: initialTab = "pick",
 }: StaffRefillRunPageProps) {
   const navigate = useNavigate()
   const effectiveShiftId = shiftId ?? staffStore.activeShiftId()
-  const { data: run } = useRefillRunQuery(effectiveShiftId ?? undefined)
+  const { data: spotAudits } = useSpotAuditsQuery()
+  const activeTask = taskId ? spotAudits.find((t) => t.id === taskId) : undefined
+  const {
+    data: run,
+    isRefetching,
+    refetch,
+  } = useRefillRunQuery(effectiveShiftId ?? undefined, activeTask?.shelves)
   const captured = staffStore.listCapturedShelves()
   const [tab, setTab] = useState<"pick" | "shelf">(initialTab)
   const [picked, setPicked] = useState<Record<string, boolean>>(() =>
@@ -55,9 +64,10 @@ export function StaffRefillRunPage({
     void navigate({
       to: "/staff/tasks",
       search: {
-        shelf: queue[0]?.shelf,
         queue: JSON.stringify(queue),
         back: "s3",
+        ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+        ...(activeTask && activeTask.status !== "Hoàn tất" ? { taskId: activeTask.id } : {}),
       },
     })
   }
@@ -66,7 +76,12 @@ export function StaffRefillRunPage({
     if (!nextShelf) return
     void navigate({
       to: "/staff/capture",
-      search: { shelf: nextShelf, mode: "qr" },
+      search: {
+        shelf: nextShelf,
+        mode: "camera",
+        ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+        ...(activeTask && activeTask.status !== "Hoàn tất" ? { taskId: activeTask.id } : {}),
+      },
     })
   }
 
@@ -76,7 +91,23 @@ export function StaffRefillRunPage({
         <span className="text-[12.5px] font-normal text-foreground">
           Đã chụp {run.capturedCount}/{run.shelfCount} kệ
         </span>
-        <span className="text-[12.5px] font-medium text-white">{run.totalCells} ô cần châm</span>
+        <div className="flex items-center gap-2.5">
+          <span className="text-[12.5px] font-medium text-white">{run.totalCells} ô cần châm</span>
+          <button
+            type="button"
+            aria-label="Làm mới lượt châm"
+            disabled={isRefetching}
+            onClick={() => void refetch()}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#94989B] transition-colors hover:bg-secondary hover:text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <RotateCcw
+              size={14}
+              strokeWidth={2}
+              className={cn(isRefetching && "animate-spin")}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
       </div>
 
       {phase === "capturing" ? (
@@ -90,6 +121,7 @@ export function StaffRefillRunPage({
           </p>
           <button
             type="button"
+            aria-label={`Chụp ${nextShelf ?? ""}`}
             onClick={handleCaptureNext}
             className={staffButton({ className: "w-full" })}
           >
@@ -106,6 +138,7 @@ export function StaffRefillRunPage({
             <button
               type="button"
               role="tab"
+              aria-label="Lấy hàng"
               aria-selected={tab === "pick"}
               onClick={() => setTab("pick")}
               className={cn(
@@ -120,6 +153,7 @@ export function StaffRefillRunPage({
             <button
               type="button"
               role="tab"
+              aria-label="Theo kệ"
               aria-selected={tab === "shelf"}
               onClick={() => setTab("shelf")}
               className={cn(
@@ -237,13 +271,14 @@ export function StaffRefillRunPage({
                               {cell.facing})
                             </div>
                           </div>
-                          <span
-                            className={cn(
-                              "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                              meta.badgeClass,
-                            )}
-                          >
-                            {meta.label}
+                          <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium">
+                            <meta.icon
+                              size={12}
+                              strokeWidth={2.5}
+                              style={{ color: meta.color }}
+                              aria-hidden="true"
+                            />
+                            <span style={{ color: meta.color }}>{meta.label}</span>
                           </span>
                         </div>
                       )
@@ -258,6 +293,7 @@ export function StaffRefillRunPage({
             <div className="fixed inset-x-0 bottom-[calc(56px+max(0px,env(safe-area-inset-bottom)))] z-10 border-t border-border bg-background/95 px-3.5 py-2.5 backdrop-blur">
               <button
                 type="button"
+                aria-label={`Châm kệ ${run.totalCells} ô`}
                 onClick={handleStartRefill}
                 className={staffButton({ className: "w-full" })}
               >

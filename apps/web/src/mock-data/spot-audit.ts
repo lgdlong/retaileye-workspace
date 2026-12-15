@@ -1,5 +1,6 @@
 import { acceptTask, completeTask, deriveExpiry, type SpotAudit } from "@retaileye/shared"
 import { INITIAL_SPOT_AUDIT_HISTORY } from "./chain-manager/seed"
+import { createStaffSpotAudits } from "./staff/seed"
 
 export const SPOT_AUDIT_QUERY_KEY = ["spot-audit-shared"] as const
 
@@ -14,47 +15,64 @@ export function formatSpotAuditDeadline(value: string): string {
 }
 
 let historyState: SpotAudit[] = structuredClone(INITIAL_SPOT_AUDIT_HISTORY)
+let staffState: SpotAudit[] = createStaffSpotAudits()
 
 export function resetSpotAuditStore(): void {
   historyState = structuredClone(INITIAL_SPOT_AUDIT_HISTORY)
+  staffState = createStaffSpotAudits()
 }
 
 function refreshExpiries(now: Date = new Date()): void {
   historyState = historyState.map((item) => deriveExpiry(item, now))
+  staffState = staffState.map((item) => deriveExpiry(item, now))
+}
+
+function cloneAudit(item: SpotAudit): SpotAudit {
+  return {
+    ...item,
+    shelves: [...item.shelves],
+    capturedShelves: [...item.capturedShelves],
+  }
+}
+
+function updateTask(taskId: string, update: (task: SpotAudit) => SpotAudit): SpotAudit | null {
+  let updated: SpotAudit | null = null
+  historyState = historyState.map((item) => {
+    if (item.id !== taskId) return item
+    updated = update(item)
+    return updated
+  })
+  if (updated) return updated
+  staffState = staffState.map((item) => {
+    if (item.id !== taskId) return item
+    updated = update(item)
+    return updated
+  })
+  return updated
 }
 
 export const spotAuditStore = {
   listHistory(): SpotAudit[] {
     refreshExpiries()
-    return historyState.map((item) => ({
-      ...item,
-      shelves: [...item.shelves],
-      capturedShelves: [...item.capturedShelves],
-    }))
+    return [...historyState, ...staffState].map(cloneAudit)
   },
 
   listOpenForStore(storeName: string): SpotAudit[] {
     refreshExpiries()
-    return historyState
+    const open = [...historyState, ...staffState]
+    return open
       .filter(
         (item) => item.store === storeName && (item.status === "Mở" || item.status === "Đã nhận"),
       )
-      .map((item) => ({
-        ...item,
-        shelves: [...item.shelves],
-        capturedShelves: [...item.capturedShelves],
-      }))
+      .map(cloneAudit)
   },
 
   getById(taskId: string): SpotAudit | null {
     refreshExpiries()
-    const found = historyState.find((item) => item.id === taskId)
-    if (!found) return null
-    return {
-      ...found,
-      shelves: [...found.shelves],
-      capturedShelves: [...found.capturedShelves],
-    }
+    const found =
+      staffState.find((item) => item.id === taskId) ??
+      historyState.find((item) => item.id === taskId)
+    return found ? cloneAudit(found) : null
   },
 
   sendSpotAudit(input: {
@@ -83,7 +101,7 @@ export const spotAuditStore = {
       badge: "badge-info",
     }
     historyState = [created, ...historyState]
-    return { ...created, shelves: [...created.shelves], capturedShelves: [] }
+    return cloneAudit(created)
   },
 
   acceptSpotAudit(
@@ -91,36 +109,39 @@ export const spotAuditStore = {
     assignee: string,
   ): { ok: true; task: SpotAudit } | { ok: false; reason: string } {
     refreshExpiries()
-    const target = historyState.find((item) => item.id === taskId)
+    const target = spotAuditStore.getById(taskId)
     if (!target) return { ok: false, reason: "Không tìm thấy nhiệm vụ" }
     const res = acceptTask(target, assignee)
     if (!res.ok) return res
-    historyState = historyState.map((item) => (item.id === taskId ? res.task : item))
-    return res
+    const saved = updateTask(taskId, () => res.task)
+    return saved
+      ? { ok: true, task: cloneAudit(saved) }
+      : { ok: false, reason: "Không tìm thấy nhiệm vụ" }
   },
 
   markShelfCaptured(taskId: string, shelfId: string): SpotAudit | null {
     refreshExpiries()
-    const target = historyState.find((item) => item.id === taskId)
+    const target = spotAuditStore.getById(taskId)
     if (!target) return null
     const taskShelves = target.shelves.length > 0 ? target.shelves : [target.shelf]
-    if (!taskShelves.includes(shelfId)) return target
-    if (target.capturedShelves.includes(shelfId)) return target
-    const updated: SpotAudit = {
-      ...target,
-      capturedShelves: [...target.capturedShelves, shelfId],
-    }
-    historyState = historyState.map((item) => (item.id === taskId ? updated : item))
-    return updated
+    const matched = taskShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `))
+    if (!matched) return cloneAudit(target)
+    const updated: SpotAudit = target.capturedShelves.includes(matched)
+      ? target
+      : { ...target, capturedShelves: [...target.capturedShelves, matched] }
+    const saved = updateTask(taskId, () => updated)
+    return saved ? cloneAudit(saved) : null
   },
 
   completeSpotAudit(taskId: string): { ok: true; task: SpotAudit } | { ok: false; reason: string } {
     refreshExpiries()
-    const target = historyState.find((item) => item.id === taskId)
+    const target = spotAuditStore.getById(taskId)
     if (!target) return { ok: false, reason: "Không tìm thấy nhiệm vụ" }
     const res = completeTask(target)
     if (!res.ok) return res
-    historyState = historyState.map((item) => (item.id === taskId ? res.task : item))
-    return res
+    const saved = updateTask(taskId, () => res.task)
+    return saved
+      ? { ok: true, task: cloneAudit(saved) }
+      : { ok: false, reason: "Không tìm thấy nhiệm vụ" }
   },
 }

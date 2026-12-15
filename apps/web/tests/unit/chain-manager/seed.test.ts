@@ -38,7 +38,7 @@ describe("chain-manager seed & store", () => {
     expect(INITIAL_TOP_SKUS).toHaveLength(8)
     expect(INITIAL_RECURRING_ZONES).toHaveLength(6)
     expect(INITIAL_TOP_ZONE_HEAT).toHaveLength(12)
-    expect(INITIAL_SPOT_AUDIT_HISTORY).toHaveLength(9)
+    expect(INITIAL_SPOT_AUDIT_HISTORY).toHaveLength(8)
     expect(INITIAL_RANDOM_CONFIG.peakWindows).toEqual(["11:30-13:00", "17:00-19:00"])
   })
 

@@ -1,5 +1,7 @@
+import { createInitialSpotAudits } from "@retaileye/shared"
 import type {
   SlotStatus,
+  SpotAudit,
   StaffAlert,
   StaffNotification,
   StaffShelf,
@@ -194,16 +196,6 @@ export const STAFF_SHIFTS: StaffShiftList = {
       action: "capture",
     },
     {
-      id: "shift-2",
-      titlePrefix: "Đột xuất · ",
-      countdown: "còn 2g15p",
-      shelves: "Kệ 4",
-      progress: "0/1 kệ chụp",
-      status: "Chưa chụp",
-      urgent: true,
-      action: "capture",
-    },
-    {
       id: "shift-3",
       title: "Ca định kỳ · 14:00–16:00",
       shelves: "Kệ 1, 2",
@@ -317,8 +309,8 @@ export const STAFF_ALERTS: readonly StaffAlert[] = [
 export const STAFF_NOTIFICATIONS: readonly StaffNotification[] = [
   {
     id: "n1",
-    title: "Ca đột xuất mới: Kệ 4",
-    subtitle: "Hạn hoàn thành còn 2g15p",
+    title: "Kiểm tra đột xuất mới: Kệ 1, Kệ 2",
+    subtitle: "Nhận nhiệm vụ trong mục Nhiệm vụ đột xuất",
   },
   {
     id: "n2",
@@ -326,3 +318,9 @@ export const STAFF_NOTIFICATIONS: readonly StaffNotification[] = [
     subtitle: "Áp dụng từ ca sáng hôm nay",
   },
 ]
+
+export function createStaffSpotAudits(nowMs: number = Date.now()): SpotAudit[] {
+  return createInitialSpotAudits(nowMs)
+}
+
+export const STAFF_SPOT_AUDITS: readonly SpotAudit[] = createStaffSpotAudits()
