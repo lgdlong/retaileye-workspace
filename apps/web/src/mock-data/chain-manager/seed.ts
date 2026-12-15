@@ -524,23 +524,6 @@ export const INITIAL_SPOT_AUDIT_HISTORY: SpotAudit[] = [
     capturedShelves: [],
     badge: "badge-warning",
   },
-  {
-    id: "sa-9",
-    store: "Circle K Q1",
-    shelf: "Kệ 1, Kệ 2",
-    shelves: ["Kệ 1", "Kệ 2"],
-    timeSlot: "14:00–16:00",
-    deadline: "12/03 16:00",
-    deadlineIso: "2026-12-31T23:59:00.000Z",
-    note: "Kiểm tra nhanh quầy nước giải khát.",
-    status: "Mở",
-    assignee: null,
-    acceptedAt: null,
-    completedAt: null,
-    overdueReason: null,
-    capturedShelves: [],
-    badge: "badge-info",
-  },
 ]
 
 export const INITIAL_RANDOM_CONFIG: RandomConfig = {

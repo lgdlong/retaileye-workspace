@@ -54,10 +54,13 @@ export function AnalysisScreen() {
   const storeQuery = useStaffStoreInfo()
   const spotAuditsQuery = useStaffSpotAudits()
   const capturedQuery = useStaffCapturedShelves()
-  const refillQuery = useStaffRefillRun(effectiveShiftId ?? undefined)
+  const activeTask = taskId ? spotAuditsQuery.data?.find((t) => t.id === taskId) : undefined
+  const refillQuery = useStaffRefillRun(
+    effectiveShiftId ?? undefined,
+    activeTask?.shelves ?? (effectiveShiftId ? undefined : [shelfId]),
+  )
   const resolveActionMutation = useResolveCellWithActionMutation()
   const completeSpotAuditMutation = useCompleteSpotAuditMutation()
-  const activeTask = taskId ? spotAuditsQuery.data?.find((t) => t.id === taskId) : undefined
 
   const [selectedCell, setSelectedCell] = useState<StaffShelfCell | null>(null)
   const [backroomTarget, setBackroomTarget] = useState<BackroomTarget | null>(null)
@@ -241,6 +244,14 @@ export function AnalysisScreen() {
       {toastMessage ? (
         <View style={styles.toast}>
           <Text style={styles.toastText}>{toastMessage}</Text>
+        </View>
+      ) : null}
+
+      {activeTask && staffStore.wasShelfRestockedDuringAudit(activeTask.id, shelfId) ? (
+        <View style={styles.auditWarning}>
+          <Text style={styles.auditWarningText}>
+            Kệ đã được châm trước khi chụp kiểm tra đột xuất — ảnh không phản ánh trạng thái thật.
+          </Text>
         </View>
       ) : null}
 
@@ -847,5 +858,19 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "500",
+  },
+  auditWarning: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(204, 139, 55, 0.4)",
+    backgroundColor: "rgba(204, 139, 55, 0.12)",
+  },
+  auditWarningText: {
+    color: "#CC8B37",
+    fontSize: 12,
   },
 })

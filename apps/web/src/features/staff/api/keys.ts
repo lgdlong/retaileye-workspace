@@ -8,6 +8,7 @@ export const staffKeys = {
   shelfCells: (shelfId: string) => [...staffKeys.all, "shelf-cells", shelfId] as const,
   alerts: () => [...staffKeys.all, "alerts"] as const,
   openTasks: () => [...staffKeys.all, "open-tasks"] as const,
+  assignedTasks: () => [...staffKeys.all, "assigned-tasks"] as const,
   refillRun: (shiftId?: string, shelfIds?: readonly string[]) =>
     [
       ...staffKeys.all,

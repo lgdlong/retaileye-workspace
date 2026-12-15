@@ -108,7 +108,7 @@ describe("chain-manager pages (deterministic)", () => {
     const user = userEvent.setup()
     renderChainRoute("/chain/spot-audit")
 
-    expect(await screen.findByText("9 lượt")).toBeInTheDocument()
+    expect(await screen.findByText("10 lượt")).toBeInTheDocument()
 
     // Uncheck the default selected shelf checkbox
     const checkboxes = screen.getAllByRole("checkbox")
@@ -120,7 +120,7 @@ describe("chain-manager pages (deterministic)", () => {
 
     await user.click(screen.getByRole("button", { name: "Gửi kiểm tra đột xuất" }))
     expect(await screen.findByText("Vui lòng chọn 1 cửa hàng và ít nhất 1 kệ.")).toBeInTheDocument()
-    expect(screen.getByText("9 lượt")).toBeInTheDocument()
+    expect(screen.getByText("10 lượt")).toBeInTheDocument()
 
     // Select 2 shelves for the selected store and submit
     const [firstShelfCb, secondShelfCb] = checkboxes
@@ -131,7 +131,7 @@ describe("chain-manager pages (deterministic)", () => {
     await user.click(screen.getByRole("button", { name: "Gửi kiểm tra đột xuất" }))
 
     await waitFor(() => {
-      expect(screen.getByText("10 lượt")).toBeInTheDocument()
+      expect(screen.getByText("11 lượt")).toBeInTheDocument()
       expect(screen.getAllByText("Mở").length).toBeGreaterThanOrEqual(2)
     })
   })

@@ -1,7 +1,7 @@
 import { parseShelfIds, type StaffShift, type StaffShiftStatus } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
 import { Zap } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { useAcceptSpotAuditMutation } from "../api/use-staff-mutations"
 import { useShiftsQuery, useSpotAuditsQuery, useStaffShellQuery } from "../api/use-staff-queries"
@@ -21,12 +21,49 @@ export function StaffShiftsPage() {
   const acceptSpotAudit = useAcceptSpotAuditMutation()
   const [segment, setSegment] = useState<"today" | "week">("today")
   const [spotError, setSpotError] = useState<string | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  function formatCountdown(deadlineIso: string | null | undefined): string | null {
+    if (!deadlineIso) return null
+    const target = new Date(deadlineIso).getTime()
+    if (Number.isNaN(target)) return null
+    const diffSec = Math.max(0, Math.floor((target - nowMs) / 1000))
+    if (diffSec === 0) return "Hết hạn"
+    const hrs = Math.floor(diffSec / 3600)
+    const mins = Math.floor((diffSec % 3600) / 60)
+    return hrs > 0 ? `còn ${hrs}g${String(mins).padStart(2, "0")}p` : `còn ${mins}p`
+  }
 
   const currentStaff = shellData.storeInfo.staff
   const visibleSpotAudits = spotAudits.filter(
     (task) => task.status === "Mở" || task.status === "Đã nhận",
   )
   const items = segment === "today" ? data.shifts.today : data.shifts.week
+  const spotCards = segment === "today" ? visibleSpotAudits : []
+
+  function acceptAndOpen(task: (typeof visibleSpotAudits)[number], firstShelfId: string | null) {
+    setSpotError(null)
+    acceptSpotAudit.mutate(task.id, {
+      onSuccess: (res) => {
+        if (!res.ok) {
+          setSpotError(res.reason)
+          return
+        }
+        void navigate({
+          to: "/staff/capture",
+          search: {
+            taskId: task.id,
+            ...(firstShelfId ? { shelf: firstShelfId } : {}),
+          },
+        })
+      },
+    })
+  }
 
   function openCapture(shift?: StaffShift) {
     const shelfIds = shift ? parseShelfIds(shift.shelves) : []
@@ -158,105 +195,6 @@ export function StaffShiftsPage() {
             </div>
           ))
         )}
-
-        {visibleSpotAudits.length > 0 ? (
-          <div className="mt-4 flex flex-col gap-2">
-            <div className="text-[12px] font-medium text-[#94989B]">Nhiệm vụ đột xuất</div>
-            {spotError ? <p className="m-0 text-[12px] text-[#D9534F]">{spotError}</p> : null}
-            {visibleSpotAudits.map((task) => {
-              const shelfLabel =
-                task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
-              const isOpen = task.status === "Mở"
-              const isMine = task.assignee === currentStaff
-              const rawFirstShelf = task.shelves?.[0] ?? task.shelf
-              const firstShelfId = rawFirstShelf
-                .replace(/\s*\(.*\)$/, "")
-                .split(",")[0]
-                ?.trim()
-              return (
-                <div
-                  key={task.id}
-                  className="rounded-[6px] border border-primary/40 bg-card px-3.5 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.2)]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 text-[13.5px] font-medium text-white">
-                      {shelfLabel}
-                    </span>
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                        isOpen
-                          ? "border-primary/30 bg-primary/10 text-primary"
-                          : "border-[#CC8B37]/25 bg-[#CC8B37]/10 text-[#CC8B37]",
-                      )}
-                    >
-                      {task.status}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 text-[12px] text-[#94989B]">
-                    Khung {task.timeSlot} · Hạn {task.deadline}
-                  </div>
-                  {isOpen ? (
-                    <button
-                      type="button"
-                      disabled={acceptSpotAudit.isPending}
-                      onClick={() => {
-                        setSpotError(null)
-                        acceptSpotAudit.mutate(task.id, {
-                          onSuccess: (res) => {
-                            if (!res.ok) {
-                              setSpotError(res.reason)
-                              return
-                            }
-                            void navigate({
-                              to: "/staff/capture",
-                              search: {
-                                taskId: task.id,
-                                ...(firstShelfId ? { shelf: firstShelfId } : {}),
-                              },
-                            })
-                          },
-                        })
-                      }}
-                      aria-label={`Nhận nhiệm vụ ${task.id}`}
-                      className={staffButton({
-                        variant: "primary",
-                        size: "sm",
-                        className: "mt-2.5 w-full",
-                      })}
-                    >
-                      Nhận
-                    </button>
-                  ) : (
-                    <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
-                      <span className="text-[12px] text-[#94989B]">
-                        Người nhận: {task.assignee ?? "—"}
-                      </span>
-                      {isMine ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void navigate({
-                              to: "/staff/capture",
-                              search: {
-                                taskId: task.id,
-                                ...(firstShelfId ? { shelf: firstShelfId } : {}),
-                              },
-                            })
-                          }}
-                          aria-label={`Chụp kiểm tra ${task.id}`}
-                          className={staffButton({ variant: "primary", size: "sm" })}
-                        >
-                          Chụp kiểm tra
-                        </button>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        ) : null}
       </div>
     </section>
   )

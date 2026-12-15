@@ -14,9 +14,11 @@ import {
   type StaffShift,
   type StaffShiftList,
   type StaffStoreInfo,
+  type Task,
 } from "@retaileye/shared"
 import { alertResolutionsStore, resetAlertResolutions } from "@/mock-data/alert-resolutions"
 import { resetSpotAuditStore, spotAuditStore } from "@/mock-data/spot-audit"
+import { mockTaskStore } from "@/mock-data/tasks"
 import {
   STAFF_ALERTS,
   STAFF_BASE_CELLS,
@@ -30,6 +32,7 @@ import {
 interface StaffState {
   cellsByShelf: Record<string, StaffShelfCell[]>
   capturedShelves: Record<string, boolean>
+  auditContaminated: Record<string, boolean>
   resolvedKeys: Record<string, boolean>
   resolutions: Record<
     string,
@@ -46,6 +49,7 @@ function createInitialState(): StaffState {
   return {
     cellsByShelf: {},
     capturedShelves: {},
+    auditContaminated: {},
     resolvedKeys: {},
     resolutions: {},
     alerts: STAFF_ALERTS.map((a) => ({
@@ -115,6 +119,17 @@ function computeDynamicShift(shift: StaffShift): StaffShift {
   }
 }
 
+function markAuditContamination(shelfId: string): void {
+  for (const task of spotAuditStore.listOpenForStore(STAFF_STORE.store)) {
+    if (task.status !== "Đã nhận" || task.assignee !== STAFF_STORE.staff) continue
+    const targetShelves = task.shelves.length > 0 ? task.shelves : [task.shelf]
+    const matched = targetShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `))
+    if (!matched) continue
+    if ((task.capturedShelves ?? []).includes(matched)) continue
+    state.auditContaminated[`${task.id}::${shelfId}`] = true
+  }
+}
+
 export function resetStaffStore(): void {
   state = createInitialState()
   resetAlertResolutions()
@@ -151,8 +166,7 @@ export const staffStore = {
     const today = STAFF_SHIFTS.today
     const open = today.filter((s) => s.status !== "Đã xong")
     if (shelfId) {
-      const match = open.find((s) => parseShelfIds(s.shelves).includes(shelfId))
-      if (match) return match.id
+      return open.find((s) => parseShelfIds(s.shelves).includes(shelfId))?.id ?? null
     }
     return (open[0] ?? today[0])?.id ?? null
   },
@@ -223,6 +237,9 @@ export const staffStore = {
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
     const key = `${shelf}::${pos}`
+    if (action === "Đã châm") {
+      markAuditContamination(shelf)
+    }
     state.resolvedKeys[key] = true
     state.resolutions[key] = {
       status: action,
@@ -264,6 +281,8 @@ export const staffStore = {
     const now = new Date()
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
     const key = `${shelf}::${pos}`
+    markAuditContamination(shelf)
+    mockTaskStore.completeTasksForCell(shelf, pos)
     state.resolvedKeys[key] = true
     state.resolutions[key] = {
       status: "Mở",
@@ -394,6 +413,21 @@ export const staffStore = {
       capturedShelves: state.capturedShelves,
       isCellResolved: (shelf, pos) => Boolean(state.resolvedKeys[`${shelf}::${pos}`]),
     })
+  },
+
+  listAssignedTasks(): Task[] {
+    return mockTaskStore
+      .listTasks()
+      .filter((t) => t.employee === STAFF_STORE.staff && t.status === "Đang mở")
+      .sort((a, b) => Number(b.priority === "Gấp") - Number(a.priority === "Gấp"))
+  },
+
+  completeAssignedTasksForCell(shelfId: string, pos: string): void {
+    mockTaskStore.completeTasksForCell(shelfId, pos)
+  },
+
+  wasShelfRestockedDuringAudit(taskId: string, shelfId: string): boolean {
+    return Boolean(state.auditContaminated[`${taskId}::${shelfId}`])
   },
 
   listSpotAudits() {

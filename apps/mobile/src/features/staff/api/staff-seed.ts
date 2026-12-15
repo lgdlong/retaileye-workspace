@@ -1,5 +1,7 @@
+import { createInitialSpotAudits } from "@retaileye/shared"
 import type {
   SlotStatus,
+  Task,
   SpotAudit,
   StaffAlert,
   StaffShelf,
@@ -189,16 +191,6 @@ export const STAFF_SHIFTS: StaffShiftList = {
       action: "capture",
     },
     {
-      id: "shift-2",
-      titlePrefix: "Đột xuất · ",
-      countdown: "còn 2g15p",
-      shelves: "Kệ 4",
-      progress: "0/1 kệ chụp",
-      status: "Chưa chụp",
-      urgent: true,
-      action: "capture",
-    },
-    {
       id: "shift-3",
       title: "Ca định kỳ · 14:00–16:00",
       shelves: "Kệ 1, 2",
@@ -309,39 +301,23 @@ export const STAFF_ALERTS: readonly StaffAlert[] = [
   },
 ]
 
-export const STAFF_SPOT_AUDITS: readonly SpotAudit[] = [
+export const STAFF_SPOT_AUDITS: readonly SpotAudit[] = createInitialSpotAudits()
+
+export const STAFF_ASSIGNED_TASKS: readonly Task[] = [
   {
-    id: "sa-mobile-1",
-    store: "Circle K Q1",
-    shelf: "Kệ 1 (mát), Kệ 2 (khô)",
-    shelves: ["Kệ 1 (mát)", "Kệ 2 (khô)"],
-    timeSlot: "14:00–16:00",
-    deadline: "12/03 16:00",
-    deadlineIso: new Date(Date.now() + 90 * 60 * 1000).toISOString(),
-    note: "Kiểm tra đột xuất đầu ca chiều",
-    status: "Mở",
-    assignee: null,
-    acceptedAt: null,
-    completedAt: null,
-    overdueReason: null,
-    capturedShelves: [],
-    badge: "badge-info",
+    id: "t-1",
+    target: "Kệ 3 (mát) · H2·C2 — Sting 330ml",
+    employee: "Nguyễn Văn A",
+    deadline: "12/03 11:30",
+    priority: "Gấp",
+    status: "Đang mở",
   },
   {
-    id: "sa-mobile-2",
-    store: "Circle K Q1",
-    shelf: "Kệ 4 (khô)",
-    shelves: ["Kệ 4 (khô)"],
-    timeSlot: "17:00–19:00",
-    deadline: "12/03 19:00",
-    deadlineIso: new Date(Date.now() + 180 * 60 * 1000).toISOString(),
-    note: null,
-    status: "Mở",
-    assignee: null,
-    acceptedAt: null,
-    completedAt: null,
-    overdueReason: null,
-    capturedShelves: [],
-    badge: "badge-info",
+    id: "t-6",
+    target: "Kệ 2 (khô) · H1·C3 — Number 1",
+    employee: "Nguyễn Văn A",
+    deadline: "12/03 11:00",
+    priority: "Gấp",
+    status: "Đang mở",
   },
 ]

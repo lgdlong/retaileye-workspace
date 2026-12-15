@@ -40,6 +40,12 @@ function getOpenTasksPayload() {
   }
 }
 
+function getAssignedTasksPayload() {
+  return {
+    tasks: staffStore.listAssignedTasks(),
+  }
+}
+
 function getRefillRunPayload(shiftId?: string, shelfIds?: readonly string[]) {
   return staffStore.getRefillRun(shiftId, shelfIds)
 }
@@ -81,6 +87,14 @@ export function useOpenTasksQuery() {
     queryKey: staffKeys.openTasks(),
     queryFn: getOpenTasksPayload,
     initialData: getOpenTasksPayload,
+  })
+}
+
+export function useAssignedTasksQuery() {
+  return useQuery({
+    queryKey: staffKeys.assignedTasks(),
+    queryFn: getAssignedTasksPayload,
+    initialData: getAssignedTasksPayload,
   })
 }
 

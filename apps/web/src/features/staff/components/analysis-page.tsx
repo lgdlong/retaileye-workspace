@@ -63,7 +63,7 @@ export function StaffAnalysisPage({
   const { data: shellData, refetch: refetchShell } = useStaffShellQuery()
   const { data: run, refetch: refetchRefill } = useRefillRunQuery(
     effectiveShiftId ?? undefined,
-    activeTask?.shelves,
+    activeTask?.shelves ?? (effectiveShiftId ? undefined : [shelfId]),
   )
   const captured = shellData.capturedShelves
 
@@ -394,6 +394,12 @@ export function StaffAnalysisPage({
           )}
         </div>
       )}
+
+      {activeTask && staffStore.wasShelfRestockedDuringAudit(activeTask.id, shelfId) ? (
+        <div className="rounded-[4px] border border-[#CC8B37]/40 bg-[#CC8B37]/10 px-3 py-2 text-[12px] text-[#CC8B37]">
+          Kệ đã được châm trước khi chụp kiểm tra đột xuất — ảnh không phản ánh trạng thái thật.
+        </div>
+      ) : null}
 
       <div className="sticky bottom-0 flex gap-2 bg-gradient-to-t from-background from-75% to-transparent pt-2">
         {activeTask && activeTask.status !== "Hoàn tất" ? (

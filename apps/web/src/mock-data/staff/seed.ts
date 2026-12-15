@@ -1,3 +1,4 @@
+import { createInitialSpotAudits } from "@retaileye/shared"
 import type {
   SlotStatus,
   SpotAudit,
@@ -195,16 +196,6 @@ export const STAFF_SHIFTS: StaffShiftList = {
       action: "capture",
     },
     {
-      id: "shift-2",
-      titlePrefix: "Đột xuất · ",
-      countdown: "còn 2g15p",
-      shelves: "Kệ 4",
-      progress: "0/1 kệ chụp",
-      status: "Chưa chụp",
-      urgent: true,
-      action: "capture",
-    },
-    {
       id: "shift-3",
       title: "Ca định kỳ · 14:00–16:00",
       shelves: "Kệ 1, 2",
@@ -318,8 +309,8 @@ export const STAFF_ALERTS: readonly StaffAlert[] = [
 export const STAFF_NOTIFICATIONS: readonly StaffNotification[] = [
   {
     id: "n1",
-    title: "Ca đột xuất mới: Kệ 4",
-    subtitle: "Hạn hoàn thành còn 2g15p",
+    title: "Kiểm tra đột xuất mới: Kệ 1, Kệ 2",
+    subtitle: "Nhận nhiệm vụ trong mục Nhiệm vụ đột xuất",
   },
   {
     id: "n2",
@@ -329,42 +320,7 @@ export const STAFF_NOTIFICATIONS: readonly StaffNotification[] = [
 ]
 
 export function createStaffSpotAudits(nowMs: number = Date.now()): SpotAudit[] {
-  return [
-    {
-      id: "sa-mobile-1",
-      store: "Circle K Q1",
-      shelf: "Kệ 1 (mát), Kệ 2 (khô)",
-      shelves: ["Kệ 1 (mát)", "Kệ 2 (khô)"],
-      timeSlot: "14:00–16:00",
-      deadline: "12/03 16:00",
-      deadlineIso: new Date(nowMs + 90 * 60 * 1000).toISOString(),
-      note: "Kiểm tra đột xuất đầu ca chiều",
-      status: "Mở",
-      assignee: null,
-      acceptedAt: null,
-      completedAt: null,
-      overdueReason: null,
-      capturedShelves: [],
-      badge: "badge-info",
-    },
-    {
-      id: "sa-mobile-2",
-      store: "Circle K Q1",
-      shelf: "Kệ 4 (khô)",
-      shelves: ["Kệ 4 (khô)"],
-      timeSlot: "17:00–19:00",
-      deadline: "12/03 19:00",
-      deadlineIso: new Date(nowMs + 180 * 60 * 1000).toISOString(),
-      note: null,
-      status: "Mở",
-      assignee: null,
-      acceptedAt: null,
-      completedAt: null,
-      overdueReason: null,
-      capturedShelves: [],
-      badge: "badge-info",
-    },
-  ]
+  return createInitialSpotAudits(nowMs)
 }
 
 export const STAFF_SPOT_AUDITS: readonly SpotAudit[] = createStaffSpotAudits()

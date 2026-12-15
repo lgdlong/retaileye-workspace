@@ -1,4 +1,4 @@
-import { computeNeededCount } from "@retaileye/shared"
+import { computeNeededCount, parseTaskCell, type Task } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
 import { CheckCircle2, Search, X } from "lucide-react"
 import { useState } from "react"
@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
 import type { StaffAlertsSearch } from "@/lib/route-search"
 import { staffStore } from "../api/staff-store"
-import { useAlertsQuery, useShelfCellsQuery } from "../api/use-staff-queries"
+import { useAlertsQuery, useAssignedTasksQuery, useShelfCellsQuery } from "../api/use-staff-queries"
 import { BackroomSheet, type BackroomTarget } from "./backroom-sheet"
 import { ShelfGrid } from "./shelf-grid"
 import { staffButton } from "./staff-button"
@@ -32,6 +32,8 @@ export function StaffAlertsPage({
   const navigate = useNavigate()
   const { data: alertsData } = useAlertsQuery()
   const alerts = alertsData.alerts
+  const { data: assignedTasksData } = useAssignedTasksQuery()
+  const assignedTasks = assignedTasksData?.tasks ?? []
 
   const [backroomTarget, setBackroomTarget] = useState<BackroomTarget | null>(null)
 
@@ -40,6 +42,27 @@ export function StaffAlertsPage({
   const { data: shelfData } = useShelfCellsQuery(detailShelfId)
 
   const pendingCount = alerts.filter((a) => a.tab === "pending").length
+
+  function openAssignedTask(task: Task) {
+    const cell = parseTaskCell(task)
+    if (!cell) return
+    const shelfCell = staffStore.cellsFor(cell.shelfId).find((c) => c.pos === cell.pos)
+    void navigate({
+      to: "/staff/tasks",
+      search: {
+        shelf: cell.shelfId,
+        queue: JSON.stringify([
+          {
+            shelf: cell.shelfId,
+            pos: cell.pos,
+            sku: shelfCell?.sku ?? task.target.split("—")[1]?.trim() ?? "",
+            facing: shelfCell?.facing ?? "0/4",
+          },
+        ]),
+        back: "s3",
+      },
+    })
+  }
 
   if (alertId && !selectedAlert) {
     return (
@@ -297,6 +320,39 @@ export function StaffAlertsPage({
           )
         })}
       </div>
+
+      {view === "pending" && assignedTasks.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <div className="text-[12px] font-medium text-[#94989B]">
+            Việc được giao ({assignedTasks.length})
+          </div>
+          {assignedTasks.map((task) => (
+            <button
+              key={task.id}
+              type="button"
+              onClick={() => openAssignedTask(task)}
+              aria-label={`Việc được giao ${task.target}`}
+              className="flex w-full cursor-pointer flex-col gap-1 rounded-[4px] border border-primary/40 bg-card px-3.5 py-3 text-left shadow-sm transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[13.5px] font-medium text-white">{task.target}</span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                    task.priority === "Gấp"
+                      ? "bg-[#D9534F]/20 text-[#D9534F]"
+                      : "bg-[#1F9BCF]/20 text-[#1F9BCF]",
+                  )}
+                >
+                  {task.priority}
+                </span>
+              </div>
+              {task.note ? <span className="text-[12px] text-[#94989B]">{task.note}</span> : null}
+              <span className="text-[12px] text-[#94989B]">Hạn {task.deadline}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-2">
         {filtered.length === 0 ? (

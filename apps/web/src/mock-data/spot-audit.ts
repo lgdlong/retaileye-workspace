@@ -14,8 +14,6 @@ export function formatSpotAuditDeadline(value: string): string {
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
-const initialHistoryIds = new Set(INITIAL_SPOT_AUDIT_HISTORY.map((item) => item.id))
-
 let historyState: SpotAudit[] = structuredClone(INITIAL_SPOT_AUDIT_HISTORY)
 let staffState: SpotAudit[] = createStaffSpotAudits()
 
@@ -56,14 +54,12 @@ function updateTask(taskId: string, update: (task: SpotAudit) => SpotAudit): Spo
 export const spotAuditStore = {
   listHistory(): SpotAudit[] {
     refreshExpiries()
-    return historyState.map(cloneAudit)
+    return [...historyState, ...staffState].map(cloneAudit)
   },
 
   listOpenForStore(storeName: string): SpotAudit[] {
     refreshExpiries()
-    // Staff sees the mobile-equivalent seed audits plus any audits sent at runtime;
-    // legacy seeded chain rows stay in listHistory only.
-    const open = [...staffState, ...historyState.filter((item) => !initialHistoryIds.has(item.id))]
+    const open = [...historyState, ...staffState]
     return open
       .filter(
         (item) => item.store === storeName && (item.status === "Mở" || item.status === "Đã nhận"),

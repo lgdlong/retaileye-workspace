@@ -18,6 +18,7 @@ export function useCaptureShelfMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.shell() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.assignedTasks() })
       void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
       void queryClient.invalidateQueries({ queryKey: SPOT_AUDIT_QUERY_KEY })
     },
@@ -34,6 +35,7 @@ export function useUploadShelfCaptureMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.capturedShelves() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(result.shelfId) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.assignedTasks() })
       void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
       void queryClient.invalidateQueries({ queryKey: SPOT_AUDIT_QUERY_KEY })
     },
@@ -49,6 +51,7 @@ export function useVerifyRestockPhotoMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.assignedTasks() })
       void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
       void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
     },
@@ -67,6 +70,7 @@ export function useResolveCellMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.assignedTasks() })
       void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
       void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
     },
@@ -98,6 +102,7 @@ export function useResolveCellWithActionMutation() {
       void queryClient.invalidateQueries({ queryKey: staffKeys.shelfCells(variables.shelf) })
       void queryClient.invalidateQueries({ queryKey: staffKeys.alerts() })
       void queryClient.invalidateQueries({ queryKey: staffKeys.openTasks() })
+      void queryClient.invalidateQueries({ queryKey: staffKeys.assignedTasks() })
       void queryClient.invalidateQueries({ queryKey: [...staffKeys.all, "refill-run"] })
       void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
     },

@@ -10,6 +10,7 @@ import type {
   StaffShelfCell,
   StaffShiftList,
   StaffStoreInfo,
+  Task,
 } from "@retaileye/shared"
 import { staffStore } from "./staff-store"
 
@@ -44,7 +45,8 @@ export interface StaffService {
   getShelfCells: (shelfId: string) => Promise<StaffShelfCell[]>
   listAlerts: () => Promise<StaffAlert[]>
   listOpenTasks: () => Promise<StaffOpenTask[]>
-  getRefillRun: (shiftId?: string) => Promise<RefillRun>
+  listAssignedTasks: () => Promise<Task[]>
+  getRefillRun: (shiftId?: string, shelfIds?: readonly string[]) => Promise<RefillRun>
   uploadShelfCapture: (input: CaptureUploadInput) => Promise<CaptureUploadResult>
   verifyRestockPhoto: (input: RestockVerifyInput) => Promise<RestockVerifyResult>
   resolveCellWithAction: (input: {
@@ -130,9 +132,14 @@ export const staffService: StaffService = {
     return staffStore.openTasks()
   },
 
-  async getRefillRun(shiftId?: string) {
+  async listAssignedTasks() {
     await wait(120)
-    return staffStore.getRefillRun(shiftId)
+    return staffStore.listAssignedTasks()
+  },
+
+  async getRefillRun(shiftId?: string, shelfIds?: readonly string[]) {
+    await wait(120)
+    return staffStore.getRefillRun(shiftId, shelfIds)
   },
 
   async uploadShelfCapture(input: CaptureUploadInput) {
@@ -153,6 +160,7 @@ export const staffService: StaffService = {
   async verifyRestockPhoto(input: RestockVerifyInput) {
     await wait(450)
     staffStore.resolveShelfCell(input.shelf, input.pos)
+    staffStore.completeAssignedTasksForCell(input.shelf, input.pos)
     staffStore.resolveAlertFor(input.shelf, input.pos)
     return {
       outcome: "ok",
