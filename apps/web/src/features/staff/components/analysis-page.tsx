@@ -566,16 +566,16 @@ export function StaffAnalysisPage({
           if (!open) setBackroomTarget(null)
         }}
         target={backroomTarget}
-        onSubmitted={(sku, qty) => {
+        onSubmitted={(sku) => {
           if (backroomTarget) {
             resolveAction.mutate({
               shelf: shelfId,
               pos: backroomTarget.pos,
               action: "Hết kho",
-              reason: `Báo hết kho (${qty})`,
+              reason: "Báo hết kho",
             })
           }
-          toast.success(`Đã báo hết kho ${sku} (${qty})`)
+          toast.success(`Đã báo hết kho ${sku}`)
         }}
       />
     </section>

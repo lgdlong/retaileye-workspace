@@ -180,7 +180,7 @@ export function StaffAlertsPage({
             if (!open) setBackroomTarget(null)
           }}
           target={backroomTarget}
-          onSubmitted={(sku, qty) => toast.success(`Đã báo hết kho ${sku} (${qty})`)}
+          onSubmitted={(sku) => toast.success(`Đã báo hết kho ${sku}`)}
         />
       </section>
     )
