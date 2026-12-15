@@ -177,8 +177,8 @@ export function TaskDetailScreen() {
       <BackroomSheet
         target={backroomTarget}
         onClose={() => setBackroomTarget(null)}
-        onSubmitted={(sku, qty) => {
-          setToastMessage(`Đã báo hết kho ${sku} (${qty})`)
+        onSubmitted={(sku) => {
+          setToastMessage(`Đã báo hết kho ${sku}`)
           setTimeout(() => setToastMessage(null), 2600)
         }}
       />

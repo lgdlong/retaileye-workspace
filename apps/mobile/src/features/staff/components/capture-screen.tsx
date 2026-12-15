@@ -1,34 +1,19 @@
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from "expo-camera"
 import * as Haptics from "expo-haptics"
 import { useLocalSearchParams, useRouter } from "expo-router"
-import { Check, Flashlight, Keyboard as KeyboardIcon, RotateCcw, X } from "lucide-react-native"
+import { Check, Flashlight, RotateCcw, X } from "lucide-react-native"
 import { useCallback, useEffect, useRef, useState } from "react"
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native"
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import {
   useMarkSpotAuditShelfMutation,
   useUploadShelfCaptureMutation,
 } from "../api/use-staff-mutations"
-import {
-  useStaffCapturedShelves,
-  useStaffShelves,
-  useStaffShifts,
-  useStaffSpotAudits,
-} from "../api/use-staff-queries"
+import { useStaffShelves, useStaffShifts, useStaffSpotAudits } from "../api/use-staff-queries"
 import { useActiveCamera } from "../hooks/use-active-camera"
 import { useFocusCleanup } from "../hooks/use-focus-cleanup"
 import { deleteRetryPhoto, persistRetryPhoto, preparePhotoForCV } from "../lib/image-pipeline"
 import { shiftShelfIds } from "../lib/shift-shelves"
-import { StaffSheet } from "./staff-sheet"
 
 function formatMobileCountdown(
   deadlineIso: string | null | undefined,
@@ -55,7 +40,6 @@ export function CaptureScreen() {
   const cameraRef = useRef<CameraView>(null)
 
   const shelvesQuery = useStaffShelves()
-  const capturedShelvesQuery = useStaffCapturedShelves()
   const spotAuditsQuery = useStaffSpotAudits()
   const uploadMutation = useUploadShelfCaptureMutation()
   const markTaskShelfMutation = useMarkSpotAuditShelfMutation()
@@ -66,14 +50,11 @@ export function CaptureScreen() {
 
   const [prevParamShelfId, setPrevParamShelfId] = useState<string | undefined>(params.shelfId)
   const [selectedShelfId, setSelectedShelfId] = useState<string>(params.shelfId ?? "")
-  const [userOverrodeShelf, setUserOverrodeShelf] = useState(false)
+  const [phase, setPhase] = useState<"qr" | "capture">("qr")
   const [qrMatched, setQrMatched] = useState(false)
   const [qrBlockedMessage, setQrBlockedMessage] = useState<string | null>(null)
   const [torch, setTorch] = useState(false)
-  const [manualOpen, setManualOpen] = useState(false)
-  const [manualQuery, setManualQuery] = useState("")
   const [isCapturing, setIsCapturing] = useState(false)
-  const [chipHint, setChipHint] = useState(false)
   const [retryPhotoUri, setRetryPhotoUri] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
@@ -86,18 +67,17 @@ export function CaptureScreen() {
 
   if (params.shelfId !== prevParamShelfId) {
     setPrevParamShelfId(params.shelfId)
-    setUserOverrodeShelf(false)
-    if (params.shelfId) {
-      setSelectedShelfId(params.shelfId)
-      setQrMatched(false)
-    }
+    if (params.shelfId) setSelectedShelfId(params.shelfId)
+    setQrMatched(false)
+    setQrBlockedMessage(null)
+    setPhase("qr")
   }
 
   const cleanupOnBlur = useCallback(() => {
     setTorch(false)
-    setManualOpen(false)
-    setChipHint(false)
-    setUserOverrodeShelf(false)
+    setQrMatched(false)
+    setQrBlockedMessage(null)
+    setPhase("qr")
   }, [])
   useFocusCleanup(cleanupOnBlur)
 
@@ -115,31 +95,10 @@ export function CaptureScreen() {
     }
     return allowedShelfIds.length === 0 || allowedShelfIds.includes(s.id)
   })
-  const capturedMap = capturedShelvesQuery.data ?? {}
-  function isShelfCaptured(shelfItem: { id: string; label: string }): boolean {
-    if (activeTask) {
-      return (activeTask.capturedShelves ?? []).some(
-        (cs) => cs === shelfItem.id || cs === shelfItem.label || cs.startsWith(`${shelfItem.id} `),
-      )
-    }
-    return Boolean(capturedMap[shelfItem.id])
-  }
-  const autoShelf =
-    !params.shelfId && shelves.length > 0
-      ? (shelves.find((s) => !isShelfCaptured(s)) ?? shelves[0])
-      : undefined
-  useEffect(() => {
-    if (params.shelfId || !autoShelf) return
-    const selectedStillValid = shelves.some((s) => s.id === selectedShelfId)
-    if (!selectedStillValid || (!userOverrodeShelf && autoShelf.id !== selectedShelfId)) {
-      setSelectedShelfId(autoShelf.id)
-      setQrMatched(false)
-    }
-  }, [params.shelfId, autoShelf, shelves, selectedShelfId, userOverrodeShelf])
   const selectedShelf = shelves.find((s) => s.id === selectedShelfId)
 
   function handleBarcodeScanned(result: BarcodeScanningResult) {
-    if (isCapturing || uploadMutation.isPending) return
+    if (phase !== "qr" || qrMatched || isCapturing || uploadMutation.isPending) return
     const raw = result.data.trim()
     const matched = shelves.find(
       (s) => s.id.toLowerCase() === raw.toLowerCase() || raw.includes(s.id),
@@ -151,13 +110,9 @@ export function CaptureScreen() {
       return
     }
     setQrBlockedMessage(null)
-    if (matched.id !== selectedShelfId) {
-      setSelectedShelfId(matched.id)
-      setUserOverrodeShelf(true)
-      setQrMatched(true)
-      setChipHint(false)
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    }
+    setSelectedShelfId(matched.id)
+    setQrMatched(true)
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
   }
 
   async function uploadPhoto(uri: string, shelfId: string) {
@@ -174,6 +129,7 @@ export function CaptureScreen() {
       await deleteRetryPhoto(retryPhotoUri)
       setRetryPhotoUri(null)
       setQrMatched(false)
+      setPhase("qr")
       router.replace({
         pathname: "/(app)/analysis/[captureId]",
         params: {
@@ -191,14 +147,12 @@ export function CaptureScreen() {
 
   async function handleCapturePress() {
     if (isCapturing || uploadMutation.isPending) return
-    if (!selectedShelfId) {
-      setChipHint(true)
+    if (phase !== "capture" || !selectedShelfId || !qrMatched) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
       return
     }
 
     setIsCapturing(true)
-    setChipHint(false)
     try {
       const photo = await cameraRef.current?.takePictureAsync({
         quality: 0.9,
@@ -244,9 +198,6 @@ export function CaptureScreen() {
     )
   }
 
-  const filteredManualShelves = shelves.filter((s) =>
-    `${s.id} ${s.label}`.toLowerCase().includes(manualQuery.trim().toLowerCase()),
-  )
   const isBusy = isCapturing || uploadMutation.isPending
 
   return (
@@ -258,7 +209,7 @@ export function CaptureScreen() {
           facing="back"
           enableTorch={torch}
           barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-          onBarcodeScanned={handleBarcodeScanned}
+          onBarcodeScanned={phase === "qr" && !qrMatched ? handleBarcodeScanned : undefined}
         />
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.cameraPaused]} />
@@ -277,9 +228,13 @@ export function CaptureScreen() {
 
         <View style={styles.contextPill}>
           <Text style={styles.contextText} numberOfLines={1}>
-            {selectedShelf
-              ? `${selectedShelf.id} · ${selectedShelf.floor}`
-              : "Chọn kệ hoặc quét QR"}
+            {phase === "qr"
+              ? qrMatched && selectedShelf
+                ? `QR hợp lệ · ${selectedShelf.id} · ${selectedShelf.floor}`
+                : "Bước 1 · Quét QR trên kệ"
+              : selectedShelf
+                ? `Bước 2 · Chụp kệ · ${selectedShelf.id}`
+                : "Bước 2 · Chụp kệ"}
           </Text>
           {qrMatched ? (
             <View style={styles.qrBadge}>
@@ -338,6 +293,28 @@ export function CaptureScreen() {
             </Text>
           </View>
         ) : null}
+        {phase === "qr" ? (
+          <View style={styles.qrPromptCard}>
+            {qrMatched && selectedShelf ? (
+              <>
+                <View style={styles.qrCheckCircle}>
+                  <Check size={28} color="#4BBF73" strokeWidth={2.5} />
+                </View>
+                <Text style={styles.qrPromptTitle}>Đã quét QR kệ {selectedShelf.id}</Text>
+                <Text style={styles.qrPromptSub}>
+                  QR đã tích xanh · bấm “Tiếp tục chụp kệ” để sang bước 2
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.qrPromptTitle}>Bước 1 · Quét QR trên kệ</Text>
+                <Text style={styles.qrPromptSub}>
+                  Chụp mã QR trên kệ trước — QR tích xanh mới cho chụp kệ
+                </Text>
+              </>
+            )}
+          </View>
+        ) : null}
         <View style={[styles.corner, styles.tl]} />
         <View style={[styles.corner, styles.tr]} />
         <View style={[styles.corner, styles.bl]} />
@@ -385,92 +362,55 @@ export function CaptureScreen() {
           </View>
         ) : null}
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.chipsRow, chipHint && styles.chipsRowHint]}
-        >
-          {shelves.map((shelf) => {
-            const active = shelf.id === selectedShelfId
-            const done = isShelfCaptured(shelf)
-            return (
+        {phase === "qr" ? (
+          <>
+            {qrMatched && selectedShelf ? (
+              <View style={styles.qrSuccessBox}>
+                <View style={styles.qrSuccessRow}>
+                  <Check size={16} color="#4BBF73" strokeWidth={2.5} />
+                  <Text style={styles.qrSuccessText}>
+                    QR đã xác nhận · {selectedShelf.id} · {selectedShelf.floor}
+                  </Text>
+                </View>
+                <Text style={styles.qrSuccessSub}>Bấm “Tiếp tục chụp kệ” để sang bước 2</Text>
+              </View>
+            ) : (
+              <Text style={styles.confirmHint}>
+                Chụp mã QR trên kệ trước — QR tích xanh mới cho chụp kệ
+              </Text>
+            )}
+            {qrMatched ? (
               <Pressable
-                key={shelf.id}
-                style={[styles.shelfChip, active && styles.shelfChipActive]}
-                onPress={() => {
-                  setSelectedShelfId(shelf.id)
-                  setUserOverrodeShelf(true)
-                  setQrMatched(false)
-                  setChipHint(false)
-                }}
+                style={styles.continueBtn}
+                onPress={() => setPhase("capture")}
                 accessibilityRole="button"
-                accessibilityLabel={`Chọn ${shelf.id}`}
+                accessibilityLabel="Tiếp tục chụp kệ"
               >
-                <Text style={[styles.shelfChipText, active && styles.shelfChipTextActive]}>
-                  {done ? `✓ ${shelf.id}` : shelf.id}
-                </Text>
+                <Text style={styles.continueBtnText}>Tiếp tục chụp kệ</Text>
               </Pressable>
-            )
-          })}
-
-          <Pressable
-            style={styles.manualBtn}
-            onPress={() => setManualOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Nhập mã kệ"
-          >
-            <KeyboardIcon size={18} color="#FFFFFF" strokeWidth={2} />
-          </Pressable>
-        </ScrollView>
-
-        <View style={styles.shutterRow}>
-          <Pressable
-            style={[styles.shutterOuter, isBusy && styles.shutterDisabled]}
-            onPress={() => void handleCapturePress()}
-            disabled={isBusy}
-            accessibilityRole="button"
-            accessibilityLabel="Chụp ảnh kệ"
-          >
-            <View style={styles.shutterInner} />
-          </Pressable>
-        </View>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {selectedShelf ? (
+              <Text style={styles.captureStepHint}>
+                Bước 2 · Đưa toàn bộ kệ {selectedShelf.id} vào khung rồi bấm chụp
+              </Text>
+            ) : null}
+            <View style={styles.shutterRow}>
+              <Pressable
+                style={[styles.shutterOuter, isBusy && styles.shutterDisabled]}
+                onPress={() => void handleCapturePress()}
+                disabled={isBusy}
+                accessibilityRole="button"
+                accessibilityLabel="Chụp ảnh kệ"
+              >
+                <View style={styles.shutterInner} />
+              </Pressable>
+            </View>
+          </>
+        )}
       </View>
-
-      <StaffSheet
-        visible={manualOpen}
-        title="Chọn hoặc nhập mã kệ"
-        onClose={() => setManualOpen(false)}
-      >
-        <TextInput
-          style={styles.manualInput}
-          placeholder="Nhập mã kệ (vd: Kệ 3)..."
-          placeholderTextColor="#7F838E"
-          value={manualQuery}
-          onChangeText={setManualQuery}
-          autoFocus
-        />
-        <View style={styles.manualList}>
-          {filteredManualShelves.map((shelf) => (
-            <Pressable
-              key={shelf.id}
-              style={styles.manualRow}
-              onPress={() => {
-                setSelectedShelfId(shelf.id)
-                setUserOverrodeShelf(true)
-                setQrMatched(false)
-                setChipHint(false)
-                setManualOpen(false)
-                setManualQuery("")
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`Chọn ${shelf.label}`}
-            >
-              <Text style={styles.manualRowTitle}>{shelf.label}</Text>
-              <Text style={styles.manualRowSub}>{shelf.floor}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </StaffSheet>
     </View>
   )
 }
@@ -591,6 +531,92 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(14, 18, 27, 0.55)",
     paddingTop: 12,
   },
+  confirmHint: {
+    color: "#FFFFFF",
+    fontSize: 12.5,
+    fontWeight: "400",
+    textAlign: "center",
+    backgroundColor: "rgba(204, 139, 55, 0.9)",
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    overflow: "hidden",
+  },
+  qrPromptCard: {
+    position: "absolute",
+    top: "30%",
+    left: 12,
+    right: 12,
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(14, 18, 27, 0.84)",
+    borderRadius: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 14,
+  },
+  qrCheckCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(75, 191, 115, 0.18)",
+    borderWidth: 1,
+    borderColor: "#4BBF73",
+  },
+  qrPromptTitle: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "500",
+    textAlign: "center",
+  },
+  qrPromptSub: {
+    color: "#A9ACB3",
+    fontSize: 12.5,
+    textAlign: "center",
+  },
+  qrSuccessBox: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "rgba(75, 191, 115, 0.4)",
+    backgroundColor: "rgba(75, 191, 115, 0.12)",
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 4,
+  },
+  qrSuccessRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  qrSuccessText: {
+    color: "#4BBF73",
+    fontSize: 13.5,
+    fontWeight: "500",
+  },
+  qrSuccessSub: {
+    color: "#A9ACB3",
+    fontSize: 12,
+    textAlign: "center",
+  },
+  continueBtn: {
+    minHeight: 48,
+    borderRadius: 10,
+    backgroundColor: "#3F80EA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  continueBtnText: {
+    color: "#FFFFFF",
+    fontSize: 14.5,
+    fontWeight: "500",
+  },
+  captureStepHint: {
+    color: "#A9ACB3",
+    fontSize: 12.5,
+    textAlign: "center",
+  },
   retryBanner: {
     backgroundColor: "rgba(217, 83, 79, 0.9)",
     borderRadius: 10,
@@ -635,49 +661,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "500",
   },
-  chipsRow: {
-    gap: 8,
-    alignItems: "center",
-    paddingVertical: 2,
-  },
-  chipsRowHint: {
-    borderWidth: 1,
-    borderColor: "#CC8B37",
-    borderRadius: 12,
-    paddingHorizontal: 6,
-  },
-  shelfChip: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: "rgba(41, 48, 66, 0.88)",
-    borderWidth: 1,
-    borderColor: "#545968",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  shelfChipActive: {
-    backgroundColor: "#3F80EA",
-    borderColor: "#3F80EA",
-  },
-  shelfChipText: {
-    color: "#A9ACB3",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  shelfChipTextActive: {
-    color: "#FFFFFF",
-  },
-  manualBtn: {
-    width: 44,
-    height: 40,
-    borderRadius: 999,
-    backgroundColor: "rgba(41, 48, 66, 0.88)",
-    borderWidth: 1,
-    borderColor: "#545968",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   shutterRow: {
     alignItems: "center",
   },
@@ -699,38 +682,5 @@ const styles = StyleSheet.create({
   },
   shutterDisabled: {
     opacity: 0.5,
-  },
-  manualInput: {
-    minHeight: 46,
-    borderRadius: 10,
-    backgroundColor: "#202634",
-    borderWidth: 1,
-    borderColor: "#545968",
-    color: "#FFFFFF",
-    fontSize: 14,
-    paddingHorizontal: 12,
-  },
-  manualList: {
-    gap: 8,
-  },
-  manualRow: {
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: "#202634",
-    borderWidth: 1,
-    borderColor: "#545968",
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  manualRowTitle: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  manualRowSub: {
-    color: "#7F838E",
-    fontSize: 12.5,
   },
 })

@@ -570,16 +570,16 @@ export function AnalysisScreen() {
       <BackroomSheet
         target={backroomTarget}
         onClose={() => setBackroomTarget(null)}
-        onSubmitted={(sku, qty) => {
+        onSubmitted={(sku) => {
           if (backroomTarget) {
             resolveActionMutation.mutate({
               shelf: shelfId,
               pos: backroomTarget.pos,
               action: "Hết kho",
-              reason: `Báo hết kho (${qty})`,
+              reason: "Báo hết kho",
             })
           }
-          showToast(`Đã báo hết kho ${sku} (${qty})`)
+          showToast(`Đã báo hết kho ${sku}`)
         }}
       />
     </View>

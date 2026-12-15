@@ -81,7 +81,6 @@ export const StaffOpenTaskSchema = z.object({
 
 export const StaffBackroomRequestSchema = z.object({
   sku: z.string().min(1),
-  qty: z.number().int().min(1),
   note: z.string(),
 })
 

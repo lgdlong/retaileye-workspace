@@ -47,5 +47,3 @@ export const SLOT_STATUS_VISUAL: Record<SlotStatus, SlotStatusVisual> = {
     Icon: Minus,
   },
 }
-
-export const BACKROOM_PRESET_QUANTITIES = [6, 12, 24, 48] as const

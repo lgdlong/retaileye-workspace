@@ -1,14 +1,7 @@
 import { parseShelfIds, type StaffShelf, type StaffShelfCell } from "@retaileye/shared"
 import { useNavigate, useRouter } from "@tanstack/react-router"
-import { Check, Flashlight, Keyboard as KeyboardIcon, RotateCcw, X } from "lucide-react"
+import { Check, Flashlight, RotateCcw, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import {
-  BottomSheet,
-  BottomSheetContent,
-  BottomSheetDescription,
-  BottomSheetHeader,
-  BottomSheetTitle,
-} from "@/components/ui/bottom-sheet"
 import { cn } from "@/lib/utils"
 import { STAFF_UI } from "@/mock-data/staff/ui"
 import { useCaptureShelfMutation, useMarkSpotAuditShelfMutation } from "../api/use-staff-mutations"
@@ -163,32 +156,23 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
     return Boolean(capturedMap[shelfItem.id])
   }
 
-  const autoShelf =
-    !shelf && shelves.length > 0
-      ? (shelves.find((s) => !isShelfCaptured(s)) ?? shelves[0])
-      : undefined
-
   const [prevParamShelfId, setPrevParamShelfId] = useState<string | undefined>(shelf)
   const [selectedShelfId, setSelectedShelfId] = useState<string>(shelf ?? "")
-  const [userOverrodeShelf, setUserOverrodeShelf] = useState(false)
+  const [phase, setPhase] = useState<"qr" | "capture">("qr")
   const [qrMatched, setQrMatched] = useState(false)
   const [qrBlockedMessage, setQrBlockedMessage] = useState<string | null>(null)
   const [torch, setTorch] = useState(false)
-  const [manualOpen, setManualOpen] = useState(false)
-  const [manualQuery, setManualQuery] = useState("")
   const [isCapturing, setIsCapturing] = useState(false)
-  const [chipHint, setChipHint] = useState(false)
   const [retryPhotoUri, setRetryPhotoUri] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
 
   if (shelf !== prevParamShelfId) {
     setPrevParamShelfId(shelf)
-    setUserOverrodeShelf(false)
-    if (shelf) {
-      setSelectedShelfId(shelf)
-      setQrMatched(false)
-    }
+    if (shelf) setSelectedShelfId(shelf)
+    setQrMatched(false)
+    setQrBlockedMessage(null)
+    setPhase("qr")
   }
 
   useEffect(() => {
@@ -197,19 +181,7 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
     return () => window.clearInterval(timer)
   }, [activeTask?.deadlineIso])
 
-  useEffect(() => {
-    if (shelf || !autoShelf) return
-    const selectedStillValid = shelves.some((s) => s.id === selectedShelfId)
-    if (!selectedStillValid || (!userOverrodeShelf && autoShelf.id !== selectedShelfId)) {
-      setSelectedShelfId(autoShelf.id)
-      setQrMatched(false)
-    }
-  }, [shelf, autoShelf, shelves, selectedShelfId, userOverrodeShelf])
-
   const selectedShelf = shelves.find((s) => s.id === selectedShelfId)
-  const filteredManualShelves = shelves.filter((s) =>
-    `${s.id} ${s.label}`.toLowerCase().includes(manualQuery.trim().toLowerCase()),
-  )
 
   const { data: cellsData } = useShelfCellsQuery(
     selectedShelf?.id ?? shelves[0]?.id ?? STAFF_UI.defaultShelfId,
@@ -220,7 +192,7 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
   const isBusy = isCapturing || captureMutation.isPending
 
   function handleBarcodeScanned(raw: string) {
-    if (isCapturing || captureMutation.isPending) return
+    if (phase !== "qr" || qrMatched || isCapturing || captureMutation.isPending) return
     const value = raw.trim()
     const matched = shelves.find(
       (s) => s.id.toLowerCase() === value.toLowerCase() || value.includes(s.id),
@@ -232,19 +204,15 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
       return
     }
     setQrBlockedMessage(null)
-    if (matched.id !== selectedShelfId) {
-      setSelectedShelfId(matched.id)
-      setUserOverrodeShelf(true)
-      setQrMatched(true)
-      setChipHint(false)
-    }
+    setSelectedShelfId(matched.id)
+    setQrMatched(true)
   }
 
   const scanRef = useRef<(raw: string) => void>(() => {})
   scanRef.current = handleBarcodeScanned
 
   useEffect(() => {
-    if (camera.status !== "live") return
+    if (phase !== "qr" || qrMatched || camera.status !== "live") return
     const maybeCtor: unknown = Reflect.get(window, "BarcodeDetector")
     if (typeof maybeCtor !== "function") return
     // BarcodeDetector is Chromium-only and absent from the TS DOM lib
@@ -276,22 +244,18 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [camera.status, camera.videoRef])
+  }, [phase, qrMatched, camera.status, camera.videoRef])
 
   function handleSimulateScan() {
-    if (shelves.length === 0) return
+    if (phase !== "qr" || qrMatched || shelves.length === 0) return
     const target =
-      shelves.find((s) => !isShelfCaptured(s) && s.id !== selectedShelfId) ??
-      shelves.find((s) => s.id !== selectedShelfId) ??
+      shelves.find((s) => s.id === selectedShelfId) ??
+      shelves.find((s) => !isShelfCaptured(s)) ??
       shelves[0]
     if (!target) return
-    if (target.id === selectedShelfId) {
-      setQrBlockedMessage(null)
-      setQrMatched(true)
-      setChipHint(false)
-      return
-    }
-    handleBarcodeScanned(target.id)
+    setQrBlockedMessage(null)
+    setSelectedShelfId(target.id)
+    setQrMatched(true)
   }
 
   async function uploadPhoto(photo: string, shelfIdToUse: string) {
@@ -303,6 +267,7 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
       }
       setRetryPhotoUri(null)
       setQrMatched(false)
+      setPhase("qr")
       void navigate({
         to: "/staff/analysis",
         replace: true,
@@ -320,12 +285,11 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
 
   async function handleCapturePress() {
     if (isCapturing || captureMutation.isPending) return
-    if (!selectedShelfId) {
-      setChipHint(true)
+    if (phase !== "capture" || !selectedShelfId || !qrMatched) {
+      setQrBlockedMessage("Chụp mã QR trên kệ trước khi chụp kệ")
       return
     }
     setIsCapturing(true)
-    setChipHint(false)
     try {
       let photo = camera.captureDataUrl()
       if (!photo) {
@@ -360,9 +324,13 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
 
           <div className="flex min-h-[38px] flex-1 items-center justify-center gap-2 rounded-full bg-[#202634]/78 px-3.5">
             <span className="truncate text-[13.5px] font-medium text-white">
-              {selectedShelf
-                ? `${selectedShelf.id} · ${selectedShelf.floor}`
-                : "Chọn kệ hoặc quét QR"}
+              {phase === "qr"
+                ? qrMatched && selectedShelf
+                  ? `QR hợp lệ · ${selectedShelf.id} · ${selectedShelf.floor}`
+                  : "Bước 1 · Quét QR trên kệ"
+                : selectedShelf
+                  ? `Bước 2 · Chụp kệ · ${selectedShelf.id}`
+                  : "Bước 2 · Chụp kệ"}
             </span>
             {qrMatched ? (
               <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#4BBF73]/20 px-1.5 py-0.5">
@@ -402,13 +370,17 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
                         Cần quyền Camera để chụp kệ
                       </div>
                       <div className="text-[12px] text-[#A9ACB3]">
-                        Vẫn bấm nút chụp để demo bằng ảnh mô phỏng.
+                        {phase === "qr" && !qrMatched
+                          ? "Vẫn có thể dùng nút giả lập quét QR để demo."
+                          : "Đang dùng khung mô phỏng."}
                       </div>
                     </div>
                   ) : null}
                 </div>
               }
-              defaultHint="Đưa toàn bộ kệ vào khung"
+              defaultHint={
+                phase === "qr" ? "Đưa mã QR trên kệ vào khung" : "Đưa toàn bộ kệ vào khung"
+              }
               cornerGuides
             />
 
@@ -418,6 +390,34 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
                   <div className="whitespace-nowrap rounded-full border border-primary bg-[#202634]/90 px-3 py-1 text-[12px] font-medium text-white">
                     Đột xuất {activeTask.capturedShelves?.length ?? 0}/
                     {activeTask.shelves?.length ?? 0} kệ · {countdown ?? activeTask.deadline}
+                  </div>
+                ) : null}
+              </div>
+              <div>
+                {phase === "qr" ? (
+                  <div className="absolute inset-x-4 top-1/3 rounded-[14px] bg-[#0E121B]/85 p-4 text-center">
+                    {qrMatched && selectedShelf ? (
+                      <>
+                        <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full border border-[#4BBF73] bg-[#4BBF73]/15">
+                          <Check size={26} color="#4BBF73" strokeWidth={2.5} aria-hidden="true" />
+                        </div>
+                        <div className="text-[15px] font-medium text-white">
+                          Đã quét QR kệ {selectedShelf.id}
+                        </div>
+                        <div className="mt-1 text-[12.5px] text-[#A9ACB3]">
+                          QR đã tích xanh · bấm “Tiếp tục chụp kệ” để sang bước 2
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-[15px] font-medium text-white">
+                          Bước 1 · Quét QR trên kệ
+                        </div>
+                        <div className="mt-1 text-[12.5px] text-[#A9ACB3]">
+                          Chụp mã QR trên kệ trước — QR tích xanh mới cho chụp kệ
+                        </div>
+                      </>
+                    )}
                   </div>
                 ) : null}
               </div>
@@ -469,71 +469,68 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
             </div>
           ) : null}
 
-          <div
-            className={cn(
-              "flex items-center gap-2 overflow-x-auto pb-0.5",
-              chipHint && "rounded-[12px] border border-warning px-1.5",
-            )}
-          >
-            {shelves.map((shelfItem) => {
-              const active = shelfItem.id === selectedShelfId
-              const done = isShelfCaptured(shelfItem)
-              return (
+          {phase === "qr" ? (
+            <div className="flex flex-col gap-3">
+              {qrMatched && selectedShelf ? (
+                <div className="rounded-[10px] border border-[#4BBF73]/40 bg-[#4BBF73]/12 p-3 text-center">
+                  <div className="flex items-center justify-center gap-1.5 text-[13.5px] font-medium text-[#4BBF73]">
+                    <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                    QR đã xác nhận · {selectedShelf.id} · {selectedShelf.floor}
+                  </div>
+                  <div className="mt-1 text-[12px] text-[#A9ACB3]">
+                    Bấm “Tiếp tục chụp kệ” để sang bước 2
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-[8px] bg-[#CC8B37]/90 px-3 py-2 text-center text-[12.5px] font-normal text-white">
+                  Chụp mã QR trên kệ trước — QR tích xanh mới cho chụp kệ
+                </div>
+              )}
+              {qrMatched ? (
                 <button
-                  key={shelfItem.id}
                   type="button"
-                  aria-label={`Chọn ${shelfItem.id}`}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setSelectedShelfId(shelfItem.id)
-                    setUserOverrodeShelf(true)
-                    setQrMatched(false)
-                    setChipHint(false)
-                  }}
+                  onClick={() => setPhase("capture")}
+                  className={staffButton({ variant: "primary", className: "w-full" })}
+                >
+                  Tiếp tục chụp kệ
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSimulateScan}
+                  className={staffButton({
+                    variant: "secondary",
+                    size: "sm",
+                    className: "self-center",
+                  })}
+                >
+                  Giả lập quét QR
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {selectedShelf ? (
+                <div className="text-center text-[12.5px] text-[#A9ACB3]">
+                  Bước 2 · Đưa toàn bộ kệ {selectedShelf.id} vào khung rồi bấm chụp
+                </div>
+              ) : null}
+              <div className="flex items-center justify-center">
+                <button
+                  type="button"
+                  aria-label="Chụp ảnh kệ"
+                  disabled={isBusy}
+                  onClick={() => void handleCapturePress()}
                   className={cn(
-                    "inline-flex min-h-10 shrink-0 items-center justify-center rounded-full border px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                    active
-                      ? "border-primary-fill bg-primary-fill text-white"
-                      : "border-[#545968] bg-[#293042]/88 text-[#A9ACB3] hover:text-white",
+                    "inline-flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-white bg-white/16 transition-opacity active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                    isBusy && "opacity-50",
                   )}
                 >
-                  {done ? `✓ ${shelfItem.id}` : shelfItem.id}
+                  <span className="h-14 w-14 rounded-full bg-white" aria-hidden="true" />
                 </button>
-              )
-            })}
-
-            <button
-              type="button"
-              aria-label="Nhập mã kệ"
-              onClick={() => setManualOpen(true)}
-              className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-full border border-[#545968] bg-[#293042]/88 text-white transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <KeyboardIcon size={18} strokeWidth={2} />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              aria-label="Chụp ảnh kệ"
-              disabled={isBusy}
-              onClick={() => void handleCapturePress()}
-              className={cn(
-                "inline-flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-white bg-white/16 transition-opacity active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                isBusy && "opacity-50",
-              )}
-            >
-              <span className="h-14 w-14 rounded-full bg-white" aria-hidden="true" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleSimulateScan}
-            className={staffButton({ variant: "secondary", size: "sm", className: "self-center" })}
-          >
-            Giả lập quét QR
-          </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {isBusy ? (
@@ -547,48 +544,6 @@ export function StaffCapturePage({ shelf, taskId, shiftId }: StaffCapturePagePro
           </div>
         ) : null}
       </div>
-
-      <BottomSheet open={manualOpen} onOpenChange={setManualOpen}>
-        <BottomSheetContent>
-          <BottomSheetHeader>
-            <BottomSheetTitle>Chọn hoặc nhập mã kệ</BottomSheetTitle>
-            <BottomSheetDescription className="sr-only">
-              Chọn hoặc nhập mã kệ để chụp
-            </BottomSheetDescription>
-          </BottomSheetHeader>
-
-          <input
-            type="text"
-            autoFocus
-            value={manualQuery}
-            onChange={(event) => setManualQuery(event.target.value)}
-            placeholder="Nhập mã kệ (vd: Kệ 3)..."
-            className="h-11 w-full rounded-[10px] border border-[#545968] bg-[#202634] px-3 text-[14px] text-white outline-none placeholder:text-[#7F838E] focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
-          />
-
-          <div className="flex flex-col gap-2">
-            {filteredManualShelves.map((shelfItem) => (
-              <button
-                key={shelfItem.id}
-                type="button"
-                aria-label={`Chọn ${shelfItem.label}`}
-                onClick={() => {
-                  setSelectedShelfId(shelfItem.id)
-                  setUserOverrodeShelf(true)
-                  setQrMatched(false)
-                  setChipHint(false)
-                  setManualOpen(false)
-                  setManualQuery("")
-                }}
-                className="flex min-h-12 w-full items-center justify-between gap-2 rounded-[10px] border border-[#545968] bg-[#202634] px-3.5 text-left transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <span className="text-[14px] font-medium text-white">{shelfItem.label}</span>
-                <span className="text-[12.5px] text-[#7F838E]">{shelfItem.floor}</span>
-              </button>
-            ))}
-          </div>
-        </BottomSheetContent>
-      </BottomSheet>
     </section>
   )
 }
