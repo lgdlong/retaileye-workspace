@@ -90,7 +90,6 @@ export const SM_UI = {
   defaultLastUpdated: "09:15",
   defaultPlanogramShelf: SHELF_NAMES[SHELF_NAMES.length - 1] ?? "",
   defaultPlanogramSlot: INITIAL_M7_GRID[0]?.code ?? "",
-  defaultPlanogramVersion: "v3",
   defaultScheduleDuration: 30, // Thời lượng mặc định (phút) khi tạo ca kiểm tra mới
   defaultScheduleShelf: SHELF_NAMES[0] ?? "",
   defaultScheduleStart: "10:00",
@@ -100,10 +99,6 @@ export const SM_UI = {
   defaultTaskTarget: INITIAL_TASKS[0]?.target ?? "",
   defaultTaskTargetShelf: SHELF_NAMES[0] ?? "",
   footerText: `${STORE_NAME} · Ngày ${TODAY}`,
-  planogramVersions: [
-    { value: "v3", label: `Planogram v3 (${TODAY})` },
-    { value: "v2", label: "Planogram v2 (05/03)" },
-  ] as const,
   refreshToast: `Đã làm mới số liệu ${STORE_NAME}`,
   restockHeading: `Danh sách đề nghị nhập hàng — ${STORE_NAME}`,
   scheduleShelfOptions: [...SHELF_NAMES, COMBINED_SHELVES_LABEL] as readonly string[],

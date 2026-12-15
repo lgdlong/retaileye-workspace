@@ -14,6 +14,7 @@ import {
 import { useRouterState } from "@tanstack/react-router"
 import { useState } from "react"
 import { toast } from "sonner"
+import { ShelfPhoto } from "@/components/shelf-photo"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -33,7 +34,6 @@ import {
 import { useChainQualityQuery } from "../api/use-chain-queries"
 import { formatDeadlineDisplay } from "../api/chain-store"
 import { ChainBadge } from "./chain-badge"
-import { ShelfPhoto } from "./shelf-photo"
 
 function trustBadgeVariant(score: number | null): "success" | "warning" | "danger" | "muted" {
   if (score === null) return "muted"

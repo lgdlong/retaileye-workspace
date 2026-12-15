@@ -1,3 +1,4 @@
+import { ManagerAlertUpdateSchema } from "@retaileye/shared"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -44,20 +45,33 @@ describe("store-manager pages (deterministic)", () => {
     expect(screen.getByText("Không có cảnh báo nào phù hợp bộ lọc hiện tại.")).toBeInTheDocument()
   })
 
-  it("moves dismissed alert to Đã xử lý without deleting and confirms pending_review without duplicate tasks", async () => {
+  it("shows simulated photo and separate planogram grid without fabricated Đạt cells", async () => {
+    renderWithProviders(<AlertsPage />)
+
+    expect(await screen.findByText(/Ảnh mô phỏng lúc/)).toBeInTheDocument()
+    expect(screen.getByText("Planogram v3")).toBeInTheDocument()
+    expect(screen.getByText("SKU planogram")).toBeInTheDocument()
+    expect(screen.queryByText("Đạt")).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("combobox", { name: "Chọn phiên bản Planogram" }),
+    ).not.toBeInTheDocument()
+  })
+
+  it("requires an explicit dismiss reason and saves the alert as dismissed", async () => {
     const user = userEvent.setup()
     renderWithProviders(<AlertsPage />)
 
     expect(await screen.findByText("Danh sách cảnh báo (8)")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Xác nhận" })).not.toBeInTheDocument()
-
     await user.click(screen.getByRole("button", { name: "Bỏ qua" }))
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Xác nhận bỏ qua" }))
+    expect(screen.getByRole("alert")).toHaveTextContent("Vui lòng chọn lý do bỏ qua")
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+
     await user.click(screen.getByRole("radio", { name: "Khác" }))
     await user.click(screen.getByRole("button", { name: "Xác nhận bỏ qua" }))
-
-    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent("Vui lòng nhập ghi chú khi chọn Khác")
     expect(storeManagerStore.listAlerts()).toHaveLength(15)
 
     await user.type(screen.getByLabelText("Ghi chú thêm"), "Đã kiểm tra lại trên kệ")
@@ -72,6 +86,77 @@ describe("store-manager pages (deterministic)", () => {
       expect(dismissed?.resolutionStatus).toBe("Bỏ qua")
       expect(dismissed?.reviewStatus).toBe("dismissed")
     })
+  })
+
+  it("accepts an alert without auto-creating a task", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<AlertsPage />)
+
+    expect(await screen.findByText("Danh sách cảnh báo (8)")).toBeInTheDocument()
+    const taskCountBefore = storeManagerStore.listTasks().length
+
+    await user.click(screen.getByRole("button", { name: "Chấp nhận cảnh báo" }))
+
+    expect(await screen.findByText("Đã chấp nhận · vẫn cần xử lý")).toBeInTheDocument()
+    const alert = storeManagerStore.listAlerts().find((a) => a.id === "al-1")
+    expect(alert?.reviewStatus).toBe("confirmed")
+    expect(alert?.resolutionStatus).toBe("Mở")
+    expect(storeManagerStore.listTasks()).toHaveLength(taskCountBefore)
+  })
+
+  it("updates alert type/status and validates reason for accountable statuses", () => {
+    expect(
+      ManagerAlertUpdateSchema.safeParse({
+        type: "Sắp hết",
+        resolutionStatus: "hệ thống nhận diện sai",
+        reason: "",
+      }).success,
+    ).toBe(false)
+
+    const updated = storeManagerStore.updateAlert("al-1", {
+      type: "Sắp hết",
+      resolutionStatus: "hệ thống nhận diện sai",
+      reason: "Ảnh mờ ở ô H2·C2",
+    })
+    expect(updated?.type).toBe("Sắp hết")
+    expect(updated?.resolutionStatus).toBe("hệ thống nhận diện sai")
+    expect(updated?.reviewStatus).toBe("confirmed")
+    expect(updated?.resolutionReason).toBe("Ảnh mờ ở ô H2·C2")
+  })
+
+  it("persists assignment notes and links the task to the alert", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<AlertsPage />)
+
+    expect(await screen.findByText("Danh sách cảnh báo (8)")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Giao việc" }))
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    expect(screen.getByText(/Ô này đã có việc đang mở/)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText("Ghi chú"), "Châm 2 chai Sting, kiểm tra sau 30 phút")
+    await user.click(screen.getByRole("button", { name: "Giao" }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    })
+    const created = storeManagerStore.listTasks()[0]
+    expect(created?.note).toBe("Châm 2 chai Sting, kiểm tra sau 30 phút")
+    expect(created?.alertId).toBe("al-1")
+    expect(created?.shelf).toBe("Kệ 3 (mát)")
+    expect(created?.slot).toBe("H2·C2")
+    expect(created?.deadline).toBe("12/03 14:00")
+    expect(await screen.findByText("Châm 2 chai Sting, kiểm tra sau 30 phút")).toBeInTheDocument()
+  })
+
+  it("opens the alert update dialog", async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<AlertsPage />)
+
+    expect(await screen.findByText("Danh sách cảnh báo (8)")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Cập nhật cảnh báo" }))
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+    expect(screen.getByLabelText("Loại lỗi thực tế")).toBeInTheDocument()
+    expect(screen.getByLabelText("Trạng thái xử lý")).toBeInTheDocument()
   })
 
   it("publishes planogram and increments version from v4 to v5", async () => {

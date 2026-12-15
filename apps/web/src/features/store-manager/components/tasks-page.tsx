@@ -51,6 +51,9 @@ export function TasksPage() {
                 <tr key={t.id} className="hover:bg-white/[0.02]">
                   <td className="border-b border-border-subtle p-3 text-[13.2px] font-normal">
                     <strong className="font-medium text-white">{t.target}</strong>
+                    {t.note ? (
+                      <span className="mt-0.5 block text-[11px] text-[#94989B]">{t.note}</span>
+                    ) : null}
                   </td>
                   <td className="border-b border-border-subtle p-3 text-[13.2px] font-normal">
                     {t.employee}

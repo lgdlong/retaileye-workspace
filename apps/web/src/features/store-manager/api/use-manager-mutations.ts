@@ -1,16 +1,30 @@
-import type { PlanogramCell, TaskPriority } from "@retaileye/shared"
+import type { ManagerAlertUpdate, PlanogramCell, TaskPriority } from "@retaileye/shared"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ALERT_RESOLUTIONS_QUERY_KEY } from "@/mock-data/alert-resolutions"
 import { storeManagerKeys } from "./keys"
 import { storeManagerStore } from "./store"
 
-export function useConfirmAlertMutation() {
+export function useAcceptAlertMutation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (alertId: string) => storeManagerStore.confirmAlert(alertId),
+    mutationFn: async (alertId: string) => storeManagerStore.acceptAlert(alertId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: storeManagerKeys.alerts() })
-      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.tasks() })
+      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.overview() })
+      void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
+    },
+  })
+}
+
+export function useUpdateAlertMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { alertId: string } & ManagerAlertUpdate) => {
+      const { alertId, ...update } = input
+      return storeManagerStore.updateAlert(alertId, update)
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.alerts() })
       void queryClient.invalidateQueries({ queryKey: storeManagerKeys.overview() })
       void queryClient.invalidateQueries({ queryKey: ALERT_RESOLUTIONS_QUERY_KEY })
     },
@@ -50,9 +64,14 @@ export function useAddTaskMutation() {
       employee: string
       deadline: string
       priority: TaskPriority
+      note?: string
+      alertId?: string
+      shelf?: string
+      slot?: string
     }) => storeManagerStore.addTask(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: storeManagerKeys.tasks() })
+      void queryClient.invalidateQueries({ queryKey: storeManagerKeys.alerts() })
     },
   })
 }

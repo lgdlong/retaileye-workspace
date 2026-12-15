@@ -95,7 +95,7 @@ function DialogContentInner({
       {showCloseButton ? (
         <DialogPrimitive.Close
           aria-label="Đóng"
-          className="absolute top-3.5 right-4 rounded-[4px] p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-white focus:outline-none"
+          className="absolute top-3.5 right-4 rounded-[4px] p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X size={16} weight="thin" />
         </DialogPrimitive.Close>

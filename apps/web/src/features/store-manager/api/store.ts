@@ -1,7 +1,7 @@
 import {
-  hasOpenTaskForCell,
   type Alert,
   type EmployeeSummary,
+  type ManagerAlertUpdate,
   type OsaDayPoint,
   type PlanogramCell,
   type RepeatError,
@@ -94,29 +94,16 @@ export const storeManagerStore = {
       reason,
     })
   },
-  confirmAlert(alertId: string): {
-    alert: Alert
-    autoClosed: boolean
-    taskCreated: boolean
-  } | null {
-    const res = alertResolutionsStore.confirmAlert(alertId, {
+  acceptAlert(alertId: string): { alert: Alert; closed: boolean } | null {
+    return alertResolutionsStore.acceptAlert(alertId, {
       by: SM_UI.userTitle,
     })
-    if (!res) return null
-    if (res.shouldCloseImmediately) {
-      return { alert: res.alert, autoClosed: true, taskCreated: false }
-    }
-    if (hasOpenTaskForCell(state.tasks, res.alert.shelf, res.alert.slot)) {
-      return { alert: res.alert, autoClosed: false, taskCreated: false }
-    }
-    const shelfCode = res.alert.shelf.split(" ")[0] ?? res.alert.shelf
-    this.addTask({
-      target: `${shelfCode} — ${res.alert.slot} (${res.alert.sku})`,
-      employee: state.employees[0]?.name ?? "Nhân viên ca",
-      deadline: SM_UI.defaultTaskDeadline,
-      priority: "Gấp",
+  },
+  updateAlert(alertId: string, input: ManagerAlertUpdate): Alert | null {
+    return alertResolutionsStore.updateAlert(alertId, {
+      ...input,
+      by: SM_UI.userTitle,
     })
-    return { alert: res.alert, autoClosed: false, taskCreated: true }
   },
   overturnAlert(alertId: string, reason: string): Alert | null {
     return alertResolutionsStore.overturnAlert(alertId, {
@@ -145,6 +132,10 @@ export const storeManagerStore = {
     employee: string
     deadline: string
     priority: TaskPriority
+    note?: string
+    alertId?: string
+    shelf?: string
+    slot?: string
   }): Task {
     const created: Task = {
       id: `t-${Date.now()}`,
@@ -154,6 +145,10 @@ export const storeManagerStore = {
       priority: input.priority,
       status: "Đang mở",
     }
+    if (input.note?.trim()) created.note = input.note.trim()
+    if (input.alertId) created.alertId = input.alertId
+    if (input.shelf) created.shelf = input.shelf
+    if (input.slot) created.slot = input.slot
     state.tasks = [created, ...state.tasks]
     return { ...created }
   },
