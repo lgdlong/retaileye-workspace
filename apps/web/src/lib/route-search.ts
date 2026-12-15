@@ -31,6 +31,8 @@ export const staffAlertsSearchSchema = z.object({
 
 export const staffTasksSearchSchema = z.object({
   shelf: z.string().optional().catch(undefined),
+  shiftId: z.string().optional().catch(undefined),
+  taskId: z.string().optional().catch(undefined),
   // Router JSON-parse query values nên JSON queue có thể đến dưới dạng array.
   queue: z
     .preprocess(

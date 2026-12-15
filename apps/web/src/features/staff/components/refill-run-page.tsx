@@ -66,6 +66,8 @@ export function StaffRefillRunPage({
       search: {
         queue: JSON.stringify(queue),
         back: "s3",
+        ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+        ...(activeTask && activeTask.status !== "Hoàn tất" ? { taskId: activeTask.id } : {}),
       },
     })
   }

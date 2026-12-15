@@ -95,7 +95,7 @@ describe("staff S3/S4/S5 integration", () => {
     expect(screen.getByRole("tab", { name: "Kệ 3, chưa chụp" })).toBeInTheDocument()
     expect(screen.queryByRole("tab", { name: /Kệ 2/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/Chụp hết 3 kệ/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/Hàng cần lấy ·/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Tổng hàng cần châm ·/)).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Chụp After/ })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Chụp kệ tiếp theo \(1\/2\)/ })).toBeInTheDocument()
     first.unmount()
@@ -104,8 +104,33 @@ describe("staff S3/S4/S5 integration", () => {
     staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 3")
     renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
     expect(await screen.findByRole("button", { name: /Chụp After/ })).toBeInTheDocument()
-    expect(screen.getByText(/Hàng cần lấy ·/)).toBeInTheDocument()
+    expect(screen.getByText(/Tổng hàng cần châm ·/)).toBeInTheDocument()
     expect(screen.queryByRole("tab", { name: /Kệ 2/ })).not.toBeInTheDocument()
+  })
+
+  it("keeps task scope after leaving the after-photo flow", async () => {
+    const user = userEvent.setup()
+    const task = spotAuditStore.sendSpotAudit({
+      storeName: "Circle K Q1",
+      shelves: ["Kệ 1 (mát)", "Kệ 2 (khô)"],
+      timeSlot: "08:00–10:00",
+      deadline: "2027-01-01T10:00:00",
+    })
+    staffStore.acceptSpotAudit(task.id)
+    staffStore.markShelfCaptured("Kệ 1")
+    staffStore.markShelfCaptured("Kệ 2")
+    staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 1")
+    staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 2")
+
+    renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
+    await user.click(await screen.findByRole("button", { name: /Chụp After/ }))
+    expect(await screen.findByText("After-photo")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Đóng after-photo" }))
+
+    expect(await screen.findByRole("tab", { name: "Kệ 1, đã chụp" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Kệ 2, đã chụp" })).toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: /Kệ 3/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Chụp After/ })).toBeInTheDocument()
   })
 
   it("shows the shift refill list instead of the issue band for Kệ 4 on S3", async () => {

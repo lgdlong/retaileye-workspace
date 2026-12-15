@@ -192,7 +192,13 @@ export function StaffAnalysisPage({
     leaveTo(() =>
       navigate({
         to: "/staff/tasks",
-        search: { shelf: shelfId, queue: JSON.stringify(queue), back: "s4" },
+        search: {
+          shelf: shelfId,
+          queue: JSON.stringify(queue),
+          back: "s4",
+          ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+          ...(hasOpenTask && activeTask ? { taskId: activeTask.id } : {}),
+        },
       }),
     )
   }
@@ -209,6 +215,8 @@ export function StaffAnalysisPage({
           shelf: run.shelfRows[0]?.shelf ?? shelfId,
           queue: JSON.stringify(queue),
           back: "s4",
+          ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+          ...(hasOpenTask && activeTask ? { taskId: activeTask.id } : {}),
         },
       }),
     )
@@ -343,8 +351,8 @@ export function StaffAnalysisPage({
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 text-[15px] font-medium text-white">
               {run.pickRows.length > 0
-                ? `Hàng cần lấy · ${run.pickRows.length} loại · ${totalUnits} chai`
-                : "Hàng cần lấy"}
+                ? `Tổng hàng cần châm · ${run.pickRows.length} loại · ${totalUnits} chai`
+                : "Hàng cần châm"}
             </h2>
             {run.pickRows.length > 3 ? (
               <button

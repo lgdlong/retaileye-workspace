@@ -29,7 +29,13 @@ function InfoRow({ label, value, color }: { label: string; value: ReactNode; col
   )
 }
 
-export function StaffTasksPage({ shelf, queue, back = "s4" }: StaffTasksPageProps) {
+export function StaffTasksPage({
+  shelf,
+  queue,
+  back = "s4",
+  taskId,
+  shiftId,
+}: StaffTasksPageProps) {
   const navigate = useNavigate()
   const { data: shellData } = useStaffShellQuery()
   const verifyMutation = useVerifyRestockPhotoMutation()
@@ -81,13 +87,29 @@ export function StaffTasksPage({ shelf, queue, back = "s4" }: StaffTasksPageProp
     resetTransientState()
     setBackroomTarget(null)
     if (back === "s3") {
-      void navigate({ to: "/staff/refill-run", search: {} })
+      void navigate({
+        to: "/staff/refill-run",
+        search: {
+          ...(shiftId ? { shiftId } : {}),
+          ...(taskId ? { taskId } : {}),
+        },
+      })
     } else if (back === "s4") {
-      void navigate({ to: "/staff/analysis", search: { shelf: queueItems[0]?.shelf ?? shelf } })
+      void navigate({
+        to: "/staff/analysis",
+        search: {
+          shelf: queueItems[0]?.shelf ?? shelf,
+          ...(shiftId ? { shiftId } : {}),
+          ...(taskId ? { taskId } : {}),
+        },
+      })
     } else if (window.history.length > 1) {
       window.history.back()
     } else {
-      void navigate({ to: "/staff/analysis", search: { shelf } })
+      void navigate({
+        to: "/staff/analysis",
+        search: { shelf, ...(shiftId ? { shiftId } : {}), ...(taskId ? { taskId } : {}) },
+      })
     }
   }
 
