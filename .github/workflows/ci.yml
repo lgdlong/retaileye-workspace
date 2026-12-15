@@ -57,9 +57,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install Playwright Chromium
-        run: bunx --cwd apps/web playwright install --with-deps chromium
-
       - name: Run Playwright UI tests
         run: bun run test:ui --filter=web
 
