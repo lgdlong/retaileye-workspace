@@ -110,7 +110,12 @@ Read `DESIGN.md` before writing any UI component. Two tiers exist:
 
 **CRITICAL BAN:** NEVER default to `font-bold` (`700`), `font-extrabold` (`800`), or `font-black` (`900`) on headings, KPI numbers, cards, or buttons. Heavy weights destroy the visual hierarchy defined in `DESIGN.md`.
 
-## 5. Pre-Completion Verification Checklist
+## 5. Reports & Evidence
+
+- **All reports** (UX audits, business analysis, investigations, research notes, and their evidence/screenshots) MUST be written under `docs/reports/` — never in `docs/` root, feature folders, or workspace root.
+- Keep a report's evidence assets (screenshots, measurements) in a sibling `*-evidence/` folder next to the report.
+
+## 6. Pre-Completion Verification Checklist
 
 Before claiming any task complete, run from the workspace root:
 

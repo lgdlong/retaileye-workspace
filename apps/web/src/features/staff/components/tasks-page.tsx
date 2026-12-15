@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
 import { useResolveCellMutation } from "../api/use-staff-mutations"
-import { useOpenTasksQuery, useShelfCellsQuery } from "../api/use-staff-queries"
+import { useOpenTasksQuery, useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
 import { useCamera } from "../hooks/use-camera"
 import { parseStaffTaskQueue } from "../lib/task-queue"
 import type { StaffTasksSearch } from "@/lib/route-search"
@@ -47,6 +47,7 @@ function S5GuideSvg({ pos }: { pos: string }) {
 export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: StaffTasksPageProps) {
   const navigate = useNavigate()
   const { data: openTasksData } = useOpenTasksQuery()
+  const { data: shellData } = useStaffShellQuery()
 
   const fallbackShelfId = shelf?.trim() || STAFF_UI.defaultShelfId
   const queueItems = parseStaffTaskQueue(queue, fallbackShelfId)
@@ -139,6 +140,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
     )
   }
 
+  const currentShelf = shellData.shelves.find((s) => s.id === shelfId)
   const currentPos = currentQueueItem?.pos ?? ""
   const currentCell = shelfData.cells.find((c) => c.pos === currentPos)
   const currentSku = currentQueueItem?.sku ?? currentCell?.sku ?? "—"
@@ -173,7 +175,12 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
   return (
     <section aria-label="Châm hàng và After-photo" className="flex flex-col gap-3 pb-4">
       <div className="rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
+        <div className="text-[12px] text-[#94989B]">
+          {currentShelf
+            ? `${currentShelf.label} · ${currentShelf.floor} · ${currentShelf.counter}`
+            : shelfId}
+        </div>
+        <div className="mt-1 flex items-center justify-between gap-2">
           <span className="text-[13.5px] font-medium text-white">{currentSku}</span>
           <div className="flex items-center gap-2">
             {queueItems.length > 1 ? (
@@ -366,7 +373,16 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
             >
               <X size={16} weight="thin" />
             </button>
-            <span className="text-[14px] font-medium text-white">After-photo · {currentPos}</span>
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-[14px] font-medium text-white">
+                After-photo · {currentPos}
+              </span>
+              <span className="truncate text-[11.5px] text-[#94989B]">
+                {currentShelf
+                  ? `${currentShelf.label} · ${currentShelf.floor} · ${currentShelf.counter}`
+                  : shelfId}
+              </span>
+            </div>
           </div>
 
           <CameraPreview
