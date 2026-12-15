@@ -129,9 +129,6 @@ export function PlanogramPage() {
                   >
                     <span className="text-[11px] font-medium text-[#94989B]">{c.code}</span>
                     <span className="text-[13.2px] font-medium text-white">{c.sku}</span>
-                    <span className="text-[11px] text-foreground">
-                      Tối thiểu: {c.min} · Sức chứa: {c.cap}
-                    </span>
                   </div>
                 )
               })}
@@ -184,7 +181,7 @@ export function PlanogramPage() {
 
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="m7CapInput" className="text-[12px] font-medium text-foreground">
-                    Sức chứa
+                    Số lượng tối đa
                   </Label>
                   <Input
                     id="m7CapInput"
@@ -196,10 +193,6 @@ export function PlanogramPage() {
                   />
                 </div>
               </div>
-
-              <p className="m-0 text-[12px] text-[#94989B]">
-                Ngưỡng số lượng tối thiểu — AI dùng để phân loại trạng thái Sắp hết khi chụp ảnh kệ.
-              </p>
             </>
           ) : null}
         </aside>

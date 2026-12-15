@@ -155,7 +155,7 @@ describe("store-manager pages (deterministic)", () => {
     expect(await screen.findByText("Danh sách cảnh báo (8)")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Cập nhật cảnh báo" }))
     expect(await screen.findByRole("dialog")).toBeInTheDocument()
-    expect(screen.getByLabelText("Loại lỗi thực tế")).toBeInTheDocument()
+    expect(screen.getByLabelText("Trạng thái kệ thực tế")).toBeInTheDocument()
     expect(screen.getByLabelText("Trạng thái xử lý")).toBeInTheDocument()
   })
 

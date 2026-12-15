@@ -73,7 +73,7 @@ export function UpdateAlertDialog({ open, alert, onOpenChange }: UpdateAlertDial
     const trimmed = reason.trim()
     const needsReason = type !== alert.type || REASON_REQUIRED_STATUSES.includes(resolutionStatus)
     if (needsReason && !trimmed) {
-      setError("Vui lòng nhập lý do khi đổi loại lỗi hoặc chọn trạng thái cần giải trình")
+      setError("Vui lòng nhập lý do khi đổi trạng thái kệ hoặc chọn trạng thái cần giải trình")
       return
     }
     setError("")
@@ -100,15 +100,15 @@ export function UpdateAlertDialog({ open, alert, onOpenChange }: UpdateAlertDial
           <DialogTitle>Cập nhật cảnh báo</DialogTitle>
           <DialogDescription className="text-[13.2px] text-foreground">
             {alert
-              ? `${alert.shelf} · ${alert.slot} (${alert.sku}). Chọn loại lỗi và trạng thái xử lý theo thực tế.`
-              : "Cập nhật loại lỗi và trạng thái xử lý cảnh báo."}
+              ? `${alert.shelf} · ${alert.slot} (${alert.sku}). Chọn trạng thái kệ và trạng thái xử lý theo thực tế.`
+              : "Cập nhật trạng thái kệ và trạng thái xử lý cảnh báo."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="flex flex-col gap-3.5 px-5 py-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="updateAlertType" className="text-[12px] font-medium text-foreground">
-                Loại lỗi thực tế
+                Trạng thái kệ thực tế
               </Label>
               <Select
                 value={type}
@@ -173,11 +173,11 @@ export function UpdateAlertDialog({ open, alert, onOpenChange }: UpdateAlertDial
                   setReason(e.target.value)
                   setError("")
                 }}
-                placeholder="Nhập lý do thay đổi (bắt buộc khi đổi loại lỗi hoặc chọn trạng thái cần giải trình)..."
+                placeholder="Nhập lý do thay đổi (bắt buộc khi đổi trạng thái kệ hoặc chọn trạng thái cần giải trình)..."
                 className="min-h-[70px] w-full resize-y rounded-[3.2px] border border-[#94989B] bg-card px-[11.2px] py-2 text-[13.2px] font-normal text-input-text outline-none transition-colors focus:border-primary"
               />
               <span className="text-[11px] text-[#94989B]">
-                Bắt buộc khi đổi loại lỗi hoặc chọn Hệ thống nhận diện sai / Bỏ qua / Lật lại.
+                Bắt buộc khi đổi trạng thái kệ hoặc chọn Hệ thống nhận diện sai / Bỏ qua / Lật lại.
               </span>
               {error ? (
                 <p role="alert" className="m-0 text-[11.5px] text-destructive">
