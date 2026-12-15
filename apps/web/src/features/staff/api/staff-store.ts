@@ -266,7 +266,9 @@ export const staffStore = {
   },
 
   openTasks(): StaffOpenTask[] {
-    const pendingAlerts = state.alerts.filter((a) => a.tab === "pending")
+    const pendingAlerts = state.alerts.filter(
+      (a) => a.tab === "pending" && !state.resolvedKeys[`${a.shelf}::${a.pos}`],
+    )
     const tasks: StaffOpenTask[] = pendingAlerts.map((a) => ({
       shelf: a.shelf,
       pos: a.pos,
@@ -282,7 +284,7 @@ export const staffStore = {
       for (const cell of ensureShelfCells(shelfId)) {
         if (cell.status !== "empty" && cell.status !== "wrong") continue
         const key = `${shelfId}::${cell.pos}`
-        if (seen.has(key)) continue
+        if (seen.has(key) || state.resolvedKeys[key]) continue
         seen.add(key)
         tasks.push({
           shelf: shelfId,

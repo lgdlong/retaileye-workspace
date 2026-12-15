@@ -19,20 +19,18 @@ export interface BackroomSheetProps {
 }
 
 export function BackroomSheet({ open, onOpenChange, sku, onSubmitted }: BackroomSheetProps) {
-  const [qty, setQty] = useState<number>(STAFF_UI.backroomDefaultQty)
   const [note, setNote] = useState("")
   const submitMutation = useSubmitBackroomMutation()
 
   useEffect(() => {
     if (open) {
-      setQty(STAFF_UI.backroomDefaultQty)
       setNote("")
     }
   }, [open, sku])
 
   function handleSend() {
     submitMutation.mutate(
-      { sku: sku || "—", qty, note },
+      { sku: sku || "—", note },
       {
         onSuccess: () => {
           toast.success(STAFF_UI.toasts.backroomSubmitted)
@@ -52,36 +50,9 @@ export function BackroomSheet({ open, onOpenChange, sku, onSubmitted }: Backroom
     <BottomSheet open={open} onOpenChange={onOpenChange}>
       <BottomSheetContent>
         <BottomSheetHeader>
-          <BottomSheetTitle>Báo hết kho sau</BottomSheetTitle>
-          <BottomSheetDescription>
-            {sku || "—"} · đề nghị {qty}
-          </BottomSheetDescription>
+          <BottomSheetTitle>Báo hết kho</BottomSheetTitle>
+          <BottomSheetDescription>{sku || "—"}</BottomSheetDescription>
         </BottomSheetHeader>
-
-        <div className="flex items-center justify-between">
-          <span className="text-[13.2px] text-foreground">Số lượng đề nghị</span>
-          <div className="inline-flex items-center gap-3 rounded-[3.2px] border border-border bg-secondary px-2 py-1">
-            <button
-              type="button"
-              aria-label="Giảm số lượng"
-              onClick={() => setQty((prev) => (prev > 1 ? prev - 1 : 1))}
-              className="h-7 w-7 cursor-pointer rounded-[3.2px] border border-border bg-card font-medium text-white"
-            >
-              −
-            </button>
-            <span className="min-w-[28px] text-center font-medium text-white tabular-nums">
-              {qty}
-            </span>
-            <button
-              type="button"
-              aria-label="Tăng số lượng"
-              onClick={() => setQty((prev) => prev + 1)}
-              className="h-7 w-7 cursor-pointer rounded-[3.2px] border border-border bg-card font-medium text-white"
-            >
-              +
-            </button>
-          </div>
-        </div>
 
         <textarea
           value={note}

@@ -4,7 +4,10 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
-import { useResolveCellMutation } from "../api/use-staff-mutations"
+import {
+  useResolveCellMutation,
+  useResolveCellWithActionMutation,
+} from "../api/use-staff-mutations"
 import { useOpenTasksQuery, useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
 import { useCamera } from "../hooks/use-camera"
 import { parseStaffTaskQueue } from "../lib/task-queue"
@@ -57,6 +60,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
   const shelfId = currentQueueItem?.shelf || fallbackShelfId
   const { data: shelfData } = useShelfCellsQuery(shelfId)
   const resolveCellMutation = useResolveCellMutation()
+  const resolveCellActionMutation = useResolveCellWithActionMutation()
 
   const [demoMode, setDemoMode] = useState<DemoResultMode>("pass")
   const [resultMode, setResultMode] = useState<DemoResultMode | null>(null)
@@ -147,6 +151,31 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
   const currentFacing =
     facingSnapshot.facing[currentPos] ?? currentQueueItem?.facing ?? currentCell?.facing ?? "—"
   const currentStatusMeta = STAFF_STATUS_META[currentCell?.status ?? "empty"]
+
+  function closeCellAsOutOfStock() {
+    resolveCellActionMutation.mutate(
+      { shelf: shelfId, pos: currentPos, action: "Hết kho", reason: "Báo hết kho tại kệ" },
+      {
+        onSuccess: () => {
+          toast.success("Đã báo hết kho")
+          const nextIndex = currentIndex + 1
+          const nextItem = queueItems[nextIndex]
+          setResultMode(null)
+          if (nextItem) {
+            void navigate({
+              to: "/staff/tasks",
+              search: { shelf: nextItem.shelf, queue, back, idx: nextIndex },
+            })
+            toast.info(`Đã chuyển sang ${nextItem.shelf} · ${nextItem.pos}`)
+          } else if (back === "s3") {
+            void navigate({ to: "/staff/analysis", search: { shelf: shelfId } })
+          } else {
+            void navigate({ to: "/staff/alerts", search: {} })
+          }
+        },
+      },
+    )
+  }
 
   function triggerAnalyze(mode: DemoResultMode) {
     if (analyzing) return
@@ -353,7 +382,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
         onClick={() => setBackroomOpen(true)}
         className={staffButton({ variant: "secondary", className: "w-full" })}
       >
-        Báo hết kho sau
+        Hết kho
       </button>
 
       {/* Full-screen After-photo Camera Overlay */}
@@ -422,7 +451,12 @@ export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: Sta
         </div>
       ) : null}
 
-      <BackroomSheet open={backroomOpen} onOpenChange={setBackroomOpen} sku={currentSku} />
+      <BackroomSheet
+        open={backroomOpen}
+        onOpenChange={setBackroomOpen}
+        sku={currentSku}
+        onSubmitted={closeCellAsOutOfStock}
+      />
     </section>
   )
 }

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
 import { staffStore } from "../api/staff-store"
 import { useRefillRunQuery } from "../api/use-staff-queries"
+import { BackroomSheet } from "./backroom-sheet"
 import { staffButton } from "./staff-button"
 
 export interface StaffRefillRunPageProps {
@@ -24,6 +25,7 @@ export function StaffRefillRunPage({
   const [picked, setPicked] = useState<Record<string, boolean>>(() =>
     staffStore.listPicked(effectiveShiftId ?? ""),
   )
+  const [backroomSku, setBackroomSku] = useState<string | null>(null)
 
   const phase = deriveShiftPhase(run)
   const nextShelf = nextUncapturedShelf(run.shelfIds, captured)
@@ -145,42 +147,54 @@ export function StaffRefillRunPage({
               {run.pickRows.map((row) => {
                 const isPicked = Boolean(picked[row.sku])
                 return (
-                  <button
+                  <div
                     key={row.sku}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={isPicked}
-                    aria-label={`${row.sku}, cần ${row.totalNeeded} món`}
-                    onClick={() => togglePicked(row.sku)}
-                    className="rounded-[4px] border border-border bg-card px-3.5 py-3 text-left shadow-sm"
+                    className="rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: row.skuColor }}
-                          aria-hidden="true"
-                        />
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isPicked}
+                        aria-label={`${row.sku}, cần ${row.totalNeeded} món`}
+                        onClick={() => togglePicked(row.sku)}
+                        className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: row.skuColor }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={cn(
+                              "truncate text-[13.5px] font-medium",
+                              isPicked ? "text-[#7F838E] line-through" : "text-white",
+                            )}
+                          >
+                            {row.sku}
+                          </span>
+                        </div>
                         <span
                           className={cn(
-                            "truncate text-[13.5px] font-medium",
-                            isPicked ? "text-[#7F838E] line-through" : "text-white",
+                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border text-[13px] font-medium",
+                            isPicked
+                              ? "border-[#4BBF73] bg-[#4BBF73] text-white"
+                              : "border-border text-transparent",
                           )}
+                          aria-hidden="true"
                         >
-                          {row.sku}
+                          ✓
                         </span>
-                      </div>
-                      <span
-                        className={cn(
-                          "flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border text-[13px] font-medium",
-                          isPicked
-                            ? "border-[#4BBF73] bg-[#4BBF73] text-white"
-                            : "border-border text-transparent",
-                        )}
-                        aria-hidden="true"
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBackroomSku(row.sku)}
+                        aria-label={`Báo hết kho ${row.sku}`}
+                        className="min-h-8 shrink-0 rounded-[3.2px] border border-border bg-secondary px-2 text-[11.5px] font-medium text-foreground hover:text-white"
                       >
-                        ✓
-                      </span>
+                        Hết kho
+                      </button>
                     </div>
                     <div
                       className={cn(
@@ -203,7 +217,7 @@ export function StaffRefillRunPage({
                         </span>
                       ))}
                     </div>
-                  </button>
+                  </div>
                 )
               })}
             </div>
@@ -267,6 +281,14 @@ export function StaffRefillRunPage({
           ) : null}
         </>
       )}
+
+      <BackroomSheet
+        open={Boolean(backroomSku)}
+        onOpenChange={(open) => {
+          if (!open) setBackroomSku(null)
+        }}
+        sku={backroomSku ?? ""}
+      />
     </section>
   )
 }

@@ -56,7 +56,7 @@ export function BackroomSheet({ target, onClose, onSubmitted }: BackroomSheetPro
     submitMutation.mutate(parsed.data, {
       onSuccess: () => {
         onClose()
-        onSubmitted?.(target.sku, parsed.data.qty)
+        onSubmitted?.(target.sku, parsed.data.qty ?? qtyValue)
       },
       onError: (err) => {
         setError(err.message)

@@ -38,7 +38,6 @@ export const STAFF_STATUS_META: Readonly<
 
 export const STAFF_UI = {
   defaultShelfId: "Kệ 3",
-  backroomDefaultQty: 12,
   cameraFallbackHint: "Không mở được camera — đang dùng khung mô phỏng",
   desktopGuard: {
     title: "Chưa hỗ trợ màn hình máy tính",
