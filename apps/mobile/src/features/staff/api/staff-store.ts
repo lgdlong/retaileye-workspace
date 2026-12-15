@@ -128,6 +128,25 @@ function computeDynamicShift(shift: StaffShift): StaffShift {
   }
 }
 
+function markAuditContamination(shelfId: string): void {
+  for (const task of state.spotAudits) {
+    if (task.status !== "Đã nhận" || task.assignee !== STAFF_STORE.staff) continue
+    const targetShelves = task.shelves.length > 0 ? task.shelves : [task.shelf]
+    const matched = targetShelves.find((ts) => ts === shelfId || ts.startsWith(`${shelfId} `))
+    if (!matched) continue
+    if ((task.capturedShelves ?? []).includes(matched)) continue
+    state.auditContaminated[`${task.id}::${shelfId}`] = true
+  }
+}
+
+function completeTasksForCell(shelfId: string, pos: string): void {
+  state.assignedTasks = state.assignedTasks.map((task) => {
+    if (task.status !== "Đang mở") return task
+    const cell = parseTaskCell(task)
+    return cell?.shelfId === shelfId && cell.pos === pos ? { ...task, status: "Hoàn thành" } : task
+  })
+}
+
 export function resetStaffStore(): void {
   state = createInitialState()
 }

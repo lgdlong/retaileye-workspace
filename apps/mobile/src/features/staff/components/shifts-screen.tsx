@@ -159,6 +159,101 @@ export function ShiftsScreen() {
         }
         showsVerticalScrollIndicator={false}
       >
+        {spotError ? <Text style={styles.spotErrorText}>{spotError}</Text> : null}
+        {!shiftsQuery.isLoading
+          ? spotCards.map((task) => {
+              const shelfLabel =
+                task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
+              const isOpen = task.status === "Mở"
+              const isMine = task.assignee === currentStaff
+              const rawFirstShelf = task.shelves?.[0] ?? task.shelf
+              const firstShelfId = rawFirstShelf
+                .replace(/\s*\(.*\)$/, "")
+                .split(",")[0]
+                ?.trim()
+              const totalShelves = task.shelves?.length ?? 0
+              const capturedCount = task.capturedShelves?.length ?? 0
+              const countdown = formatCountdown(task.deadlineIso)
+              const acceptTask = () => {
+                setSpotError(null)
+                acceptMutation.mutate(task.id, {
+                  onSuccess: (res) => {
+                    if (!res.ok) {
+                      setSpotError(res.reason)
+                      return
+                    }
+                    router.push({
+                      pathname: "/(app)/capture",
+                      params: {
+                        taskId: task.id,
+                        ...(firstShelfId ? { shelfId: firstShelfId } : {}),
+                      },
+                    })
+                  },
+                })
+              }
+              return (
+                <Pressable
+                  key={task.id}
+                  style={[styles.card, styles.cardUrgent]}
+                  disabled={isOpen || !isMine}
+                  onPress={() => {
+                    if (isOpen || !isMine) return
+                    router.push({
+                      pathname: "/(app)/capture",
+                      params: {
+                        taskId: task.id,
+                        ...(firstShelfId ? { shelfId: firstShelfId } : {}),
+                      },
+                    })
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Đột xuất ${shelfLabel}`}
+                >
+                  <View style={styles.cardHeader}>
+                    <View style={styles.titleRow}>
+                      <Zap size={16} color="#CC8B37" strokeWidth={2} />
+                      <Text style={styles.cardTitle}>Đột xuất · {countdown ?? task.deadline}</Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.pill,
+                        {
+                          backgroundColor: isOpen
+                            ? "rgba(63, 128, 234, 0.18)"
+                            : "rgba(204, 139, 55, 0.18)",
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.pillText, { color: isOpen ? "#3F80EA" : "#CC8B37" }]}>
+                        {isOpen ? "Chưa chụp" : "Đang làm"}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.cardShelves}>{shelfLabel}</Text>
+                  <Text style={styles.cardProgress}>
+                    {capturedCount}/{totalShelves} kệ chụp
+                  </Text>
+                  {isOpen ? (
+                    <Pressable
+                      style={styles.spotAcceptBtn}
+                      disabled={acceptMutation.isPending}
+                      onPress={(e) => {
+                        e.stopPropagation()
+                        acceptTask()
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Nhận nhiệm vụ ${task.id}`}
+                    >
+                      <Text style={styles.spotAcceptBtnText}>Nhận</Text>
+                    </Pressable>
+                  ) : !isMine ? (
+                    <Text style={styles.cardProgress}>Người nhận: {task.assignee ?? "—"}</Text>
+                  ) : null}
+                </Pressable>
+              )
+            })
+          : null}
         {shiftsQuery.isLoading ? (
           <View style={styles.skeletonGroup}>
             {[1, 2, 3].map((idx) => (
@@ -222,7 +317,6 @@ export function ShiftsScreen() {
             )
           })
         )}
-
       </ScrollView>
 
       <StaffSheet

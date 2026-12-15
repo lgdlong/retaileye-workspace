@@ -200,7 +200,7 @@ export function TasksScreen() {
               <View key={idx} style={styles.skeletonRow} />
             ))}
           </View>
-        ) : filtered.length === 0 ? (
+        ) : filtered.length === 0 && (activeTab !== "pending" || assignedTasks.length === 0) ? (
           <View style={styles.emptyBox}>
             <CheckCircle2 size={32} color="#4BBF73" strokeWidth={2} />
             <Text style={styles.emptyText}>

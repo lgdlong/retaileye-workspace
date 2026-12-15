@@ -115,7 +115,88 @@ export function StaffShiftsPage() {
       </div>
 
       <div className="flex flex-col gap-2.5">
-        {items.length === 0 ? (
+        {spotError ? <p className="m-0 text-[12px] text-[#D9534F]">{spotError}</p> : null}
+        {spotCards.map((task) => {
+          const shelfLabel =
+            task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
+          const isOpen = task.status === "Mở"
+          const isMine = task.assignee === currentStaff
+          const rawFirstShelf = task.shelves?.[0] ?? task.shelf
+          const firstShelfId =
+            rawFirstShelf
+              .replace(/\s*\(.*\)$/, "")
+              .split(",")[0]
+              ?.trim() ?? null
+          const totalShelves = task.shelves?.length ?? 0
+          const capturedCount = task.capturedShelves?.length ?? 0
+          const countdown = formatCountdown(task.deadlineIso)
+          return (
+            <div
+              key={task.id}
+              className="w-full rounded-[4px] border border-primary bg-card px-3.5 py-3 shadow-sm transition-colors"
+            >
+              <button
+                type="button"
+                disabled={isOpen || !isMine}
+                onClick={() => {
+                  if (!isMine) return
+                  void navigate({
+                    to: "/staff/capture",
+                    search: {
+                      taskId: task.id,
+                      ...(firstShelfId ? { shelf: firstShelfId } : {}),
+                    },
+                  })
+                }}
+                aria-label={`Đột xuất ${shelfLabel}`}
+                className="w-full cursor-pointer text-left disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-medium text-white">
+                    <Zap size={16} color="#CC8B37" strokeWidth={2} className="shrink-0" />
+                    <span>Đột xuất · {countdown ?? task.deadline}</span>
+                  </div>
+                  <span
+                    className={cn(
+                      "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                      isOpen
+                        ? "border-primary/30 bg-primary/10 text-primary"
+                        : "border-[#CC8B37]/25 bg-[#CC8B37]/10 text-[#CC8B37]",
+                    )}
+                  >
+                    {isOpen ? "Chưa chụp" : "Đang làm"}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="text-[12px] text-[#94989B]">{shelfLabel}</span>
+                  <span className="text-[12px] text-[#94989B]">
+                    {capturedCount}/{totalShelves} kệ chụp
+                  </span>
+                </div>
+              </button>
+              {isOpen ? (
+                <button
+                  type="button"
+                  disabled={acceptSpotAudit.isPending}
+                  onClick={() => acceptAndOpen(task, firstShelfId)}
+                  aria-label={`Nhận nhiệm vụ ${task.id}`}
+                  className={staffButton({
+                    variant: "primary",
+                    size: "sm",
+                    className: "mt-2.5 w-full",
+                  })}
+                >
+                  Nhận
+                </button>
+              ) : !isMine ? (
+                <div className="mt-2.5 border-t border-border/60 pt-2 text-[12px] text-[#94989B]">
+                  Người nhận: {task.assignee ?? "—"}
+                </div>
+              ) : null}
+            </div>
+          )
+        })}
+        {items.length === 0 && spotCards.length === 0 ? (
           <div className="mt-12 flex flex-col items-center gap-2.5 text-center">
             <p className="m-0 text-[14px] text-[#A9ACB3]">Hôm nay chưa có ca nào được giao</p>
             <button
