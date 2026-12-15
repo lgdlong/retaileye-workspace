@@ -117,11 +117,14 @@ describe("staff S3/S4/S5 integration", () => {
   it("resolves one cell on Kệ 3 without mutating Kệ 4", async () => {
     const user = userEvent.setup()
     const ke4Before = staffStore.cellsFor("Kệ 4")
+    const queue = encodeURIComponent(
+      JSON.stringify([{ shelf: "Kệ 3", pos: "H2·C2", sku: "Sting 330ml", facing: "0/4" }]),
+    )
 
-    renderStaffRoute("/staff/tasks?shelf=K%E1%BB%87%203&queue=H2%C2%B7C2&back=s3&demo=1")
+    renderStaffRoute(`/staff/tasks?shelf=K%E1%BB%87%203&queue=${queue}&back=s3`)
 
     expect(await screen.findByText("Sting 330ml")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Mô phỏng: Đạt" }))
+    await user.click(screen.getByRole("button", { name: "Chụp xác nhận ô" }))
 
     await waitFor(
       () => {
@@ -136,10 +139,19 @@ describe("staff S3/S4/S5 integration", () => {
     expect(staffStore.cellsFor("Kệ 4")).toEqual(ke4Before)
   })
 
-  it("hides the demo result buttons unless ?demo is set", async () => {
-    renderStaffRoute("/staff/tasks?shelf=K%E1%BB%87%203&queue=H2%C2%B7C2&back=s3")
+  it("shows clear shelf info rows on the restock camera screen", async () => {
+    const queue = encodeURIComponent(
+      JSON.stringify([{ shelf: "Kệ 3", pos: "H2·C2", sku: "Sting 330ml", facing: "0/4" }]),
+    )
 
-    expect(await screen.findByText("Sting 330ml")).toBeInTheDocument()
+    renderStaffRoute(`/staff/tasks?shelf=K%E1%BB%87%203&queue=${queue}&back=s3`)
+
+    expect(await screen.findByText("After-photo")).toBeInTheDocument()
+    expect(screen.getByText("Kệ 3 (mát)")).toBeInTheDocument()
+    expect(screen.getByText("Tầng 2")).toBeInTheDocument()
+    expect(screen.getByText("H2·C2")).toBeInTheDocument()
+    expect(screen.getByText("Sting 330ml")).toBeInTheDocument()
+    expect(screen.queryByText("Kệ 2/3 trong ca")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Mô phỏng/ })).not.toBeInTheDocument()
   })
 
@@ -150,8 +162,9 @@ describe("staff S3/S4/S5 integration", () => {
     expect(await screen.findByRole("tab", { name: "Cần xử lý (3)" })).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Sai SKU" }))
-    expect(await screen.findByText("Kệ 1 · H3·C1 · Number 1")).toBeInTheDocument()
-    expect(screen.queryByText("Kệ 3 · H2·C2 · Sting 330ml")).not.toBeInTheDocument()
+    expect(await screen.findByText("Kệ 1 · H3·C1")).toBeInTheDocument()
+    expect(screen.getByText("Number 1")).toBeInTheDocument()
+    expect(screen.queryByText("Kệ 3 · H2·C2")).not.toBeInTheDocument()
 
     staffStore.resolveAlertFor("Kệ 3", "H2·C2")
     renderStaffRoute("/staff/alerts")

@@ -1,428 +1,359 @@
-import { X } from "@phosphor-icons/react"
+import { CheckCircle2, RotateCcw, X } from "lucide-react"
 import { useNavigate } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
-import { toast } from "sonner"
+import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { cn } from "@/lib/utils"
-import { STAFF_STATUS_META, STAFF_UI } from "@/mock-data/staff/ui"
-import { useResolveCellMutation } from "../api/use-staff-mutations"
-import { useOpenTasksQuery, useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
+import type { StaffTasksSearch } from "@/lib/route-search"
+import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
+import type { RestockVerifyResult } from "../api/staff-service"
+import { useVerifyRestockPhotoMutation } from "../api/use-staff-mutations"
+import { useShelfCellsQuery, useStaffShellQuery } from "../api/use-staff-queries"
 import { useCamera } from "../hooks/use-camera"
 import { parseStaffTaskQueue } from "../lib/task-queue"
-import type { StaffTasksSearch } from "@/lib/route-search"
-import { BackroomSheet } from "./backroom-sheet"
+import { BackroomSheet, type BackroomTarget } from "./backroom-sheet"
 import { CameraPreview } from "./camera-preview"
 import { staffButton } from "./staff-button"
 
 export type StaffTasksPageProps = StaffTasksSearch
 
-type DemoResultMode = "pass" | "fail" | "unread"
-
-function S5GuideSvg({ pos }: { pos: string }) {
+function InfoRow({ label, value, color }: { label: string; value: ReactNode; color?: string }) {
   return (
-    <svg viewBox="0 0 360 270" width="100%" height="100%" className="block h-full w-full">
-      <rect width="360" height="270" fill="#0E1118" />
-      <rect
-        x="52"
-        y="28"
-        width="256"
-        height="214"
-        rx="8"
-        fill="#161C28"
-        stroke="#3F80EA"
-        strokeWidth="2"
-        strokeDasharray="8 6"
-      />
-      <rect x="78" y="110" width="36" height="96" rx="6" fill="#D9534F" opacity="0.88" />
-      <rect x="130" y="110" width="36" height="96" rx="6" fill="#D9534F" opacity="0.88" />
-      <rect x="182" y="110" width="36" height="96" rx="6" fill="#D9534F" opacity="0.88" />
-      <rect x="234" y="110" width="36" height="96" rx="6" fill="#D9534F" opacity="0.88" />
-      <rect x="64" y="206" width="232" height="8" rx="3" fill="#343A4B" />
-      <text x="180" y="64" textAnchor="middle" fill="#A9ACB3" fontSize="13" fontWeight="500">
-        Khung hướng dẫn 1 ô · {pos}
-      </text>
-    </svg>
+    <div className="flex items-center justify-between gap-3 border-b border-border py-2 last:border-b-0">
+      <span className="shrink-0 text-[12px] font-normal text-[#94989B]">{label}</span>
+      <span
+        className="text-right text-[12.5px] font-medium text-white"
+        style={color ? { color } : undefined}
+      >
+        {value}
+      </span>
+    </div>
   )
 }
 
-export function StaffTasksPage({ shelf, queue, back = "s4", idx = 0, demo }: StaffTasksPageProps) {
+export function StaffTasksPage({ shelf, queue, back = "s4" }: StaffTasksPageProps) {
   const navigate = useNavigate()
-  const { data: openTasksData } = useOpenTasksQuery()
   const { data: shellData } = useStaffShellQuery()
+  const verifyMutation = useVerifyRestockPhotoMutation()
 
-  const fallbackShelfId = shelf?.trim() || STAFF_UI.defaultShelfId
-  const queueItems = parseStaffTaskQueue(queue, fallbackShelfId)
+  const queueItems = useMemo(
+    () => parseStaffTaskQueue(queue, shelf?.trim() || "Kệ 3"),
+    [queue, shelf],
+  )
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [isCapturing, setIsCapturing] = useState(false)
+  const [resultOverlay, setResultOverlay] = useState<RestockVerifyResult | null>(null)
+  const [retryPhotoUri, setRetryPhotoUri] = useState<string | null>(null)
+  const [networkError, setNetworkError] = useState<string | null>(null)
+  const [backroomTarget, setBackroomTarget] = useState<BackroomTarget | null>(null)
 
-  const currentIndex = Math.min(Math.max(idx, 0), Math.max(queueItems.length - 1, 0))
-  const currentQueueItem = queueItems[currentIndex]
-  const shelfId = currentQueueItem?.shelf || fallbackShelfId
-  const { data: shelfData } = useShelfCellsQuery(shelfId)
-  const resolveCellMutation = useResolveCellMutation()
+  const currentItem = queueItems[currentIndex]
+  const hasNext = currentIndex + 1 < queueItems.length
+  const camera = useCamera(Boolean(currentItem))
+  const { data: shelfData } = useShelfCellsQuery(currentItem?.shelf ?? shelf?.trim() ?? "Kệ 3")
 
-  const [demoMode, setDemoMode] = useState<DemoResultMode>("pass")
-  const [resultMode, setResultMode] = useState<DemoResultMode | null>(null)
-  const [analyzing, setAnalyzing] = useState(false)
-  const [afterCameraOpen, setAfterCameraOpen] = useState(false)
-  const [backroomOpen, setBackroomOpen] = useState(false)
+  useEffect(() => {
+    setCurrentIndex(0)
+    setResultOverlay(null)
+    setRetryPhotoUri(null)
+    setNetworkError(null)
+    setBackroomTarget(null)
+  }, [queue, shelf])
 
-  const camera = useCamera(afterCameraOpen)
+  const currentShelf = currentItem
+    ? shellData.shelves.find(
+        (s) =>
+          s.id === currentItem.shelf ||
+          s.label === currentItem.shelf ||
+          s.label.startsWith(`${currentItem.shelf} `),
+      )
+    : undefined
+  const currentCell = shelfData.cells.find((c) => c.pos === currentItem?.pos)
+  const statusMeta = currentCell ? STAFF_STATUS_META[currentCell.status] : undefined
 
-  // Mock chốt chuỗi facing lúc tạo queue (screens-2.js:411-420); đọc lại cell sau khi pass
-  // sẽ ra "4/4 · cần châm" ngay cạnh "Đã hoàn thành".
-  const [facingSnapshot, setFacingSnapshot] = useState(() => ({
-    shelf: shelfId,
-    facing: Object.fromEntries(shelfData.cells.map((c) => [c.pos, c.facing])),
-  }))
-  if (facingSnapshot.shelf !== shelfId) {
-    setFacingSnapshot({
-      shelf: shelfId,
-      facing: Object.fromEntries(shelfData.cells.map((c) => [c.pos, c.facing])),
-    })
+  function resetTransientState() {
+    setRetryPhotoUri(null)
+    setNetworkError(null)
+    setResultOverlay(null)
   }
 
-  useEffect(() => {
-    setResultMode(null)
-  }, [queue, idx, shelf])
-
-  useEffect(() => {
-    if (!afterCameraOpen) return
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setAfterCameraOpen(false)
-      }
+  function leaveFlow() {
+    resetTransientState()
+    setBackroomTarget(null)
+    if (back === "s3") {
+      void navigate({ to: "/staff/refill-run", search: {} })
+    } else if (back === "s4") {
+      void navigate({ to: "/staff/analysis", search: { shelf: queueItems[0]?.shelf ?? shelf } })
+    } else if (window.history.length > 1) {
+      window.history.back()
+    } else {
+      void navigate({ to: "/staff/analysis", search: { shelf } })
     }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [afterCameraOpen])
+  }
 
-  if (queueItems.length === 0) {
-    const tasks = openTasksData.tasks
+  function advanceOrClose() {
+    resetTransientState()
+    setBackroomTarget(null)
+    if (hasNext) {
+      setCurrentIndex((prev) => prev + 1)
+    } else {
+      leaveFlow()
+    }
+  }
+
+  async function submitPhoto(uri: string) {
+    if (!currentItem) return
+    setNetworkError(null)
+    try {
+      const res = await verifyMutation.mutateAsync({
+        shelf: currentItem.shelf,
+        pos: currentItem.pos,
+        photoUri: uri,
+      })
+      setRetryPhotoUri(null)
+      setResultOverlay(res)
+    } catch {
+      setRetryPhotoUri(uri)
+      setNetworkError("Mất mạng — ảnh chưa gửi")
+    }
+  }
+
+  async function handleCapturePress() {
+    if (!currentItem || isCapturing || verifyMutation.isPending) return
+    setIsCapturing(true)
+    try {
+      let photo = ""
+      try {
+        photo = camera.captureDataUrl()
+      } catch {
+        setNetworkError("Không chụp được ảnh, thử lại")
+        setRetryPhotoUri(null)
+        return
+      }
+      // Web không có camera/không có quyền vẫn cho demo bằng ảnh mô phỏng.
+      await submitPhoto(photo || "mock://photo")
+    } finally {
+      setIsCapturing(false)
+    }
+  }
+
+  if (!currentItem) {
     return (
-      <section aria-label="Châm hàng và After-photo" className="flex flex-col gap-2.5 pb-4">
-        <h2 className="m-0 text-[14px] font-medium text-white">Việc đang mở</h2>
-        {tasks.length === 0 ? (
-          <div className="rounded-[4px] border border-border bg-card px-3.5 py-3 text-center text-[12px] text-[#94989B] shadow-sm">
-            Không còn việc nào
-          </div>
-        ) : (
-          tasks.map((task) => {
-            const meta = STAFF_STATUS_META[task.status]
-            return (
-              <button
-                key={`${task.shelf}-${task.pos}`}
-                type="button"
-                onClick={() => {
-                  void navigate({
-                    to: "/staff/tasks",
-                    search: { shelf: task.shelf, queue: task.pos, back: task.backTo },
-                  })
-                }}
-                className="flex w-full cursor-pointer flex-col gap-1 rounded-[4px] border border-border bg-card px-3.5 py-3 text-left shadow-sm transition-colors hover:border-[#94989B]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13.5px] font-medium text-white">
-                    {task.shelf} · {task.pos}
-                  </span>
-                  <span
-                    className={cn(
-                      "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                      meta.badgeClass,
-                    )}
-                  >
-                    {meta.label}
-                  </span>
-                </div>
-                <div className="text-[12px] text-[#94989B]">{task.sku}</div>
-              </button>
-            )
-          })
-        )}
-      </section>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Xác nhận châm hàng"
+        className="fixed inset-0 z-40 mx-auto flex flex-col items-center justify-center gap-4 bg-[#202634] p-6 text-center"
+      >
+        <div className="text-[16px] font-medium text-white">Không có ô cần châm</div>
+        <button
+          type="button"
+          onClick={leaveFlow}
+          className={staffButton({ className: "min-h-12 px-6 text-[14.5px]" })}
+        >
+          Quay lại
+        </button>
+      </div>
     )
   }
 
-  const currentShelf = shellData.shelves.find((s) => s.id === shelfId)
-  const currentPos = currentQueueItem?.pos ?? ""
-  const currentCell = shelfData.cells.find((c) => c.pos === currentPos)
-  const currentSku = currentQueueItem?.sku ?? currentCell?.sku ?? "—"
-  const currentFacing =
-    facingSnapshot.facing[currentPos] ?? currentQueueItem?.facing ?? currentCell?.facing ?? "—"
-  const currentStatusMeta = STAFF_STATUS_META[currentCell?.status ?? "empty"]
+  const isBusy = isCapturing || verifyMutation.isPending
+  const sku = currentCell?.sku ?? currentItem.sku ?? "—"
+  const facing = currentCell?.facing ?? currentItem.facing ?? "—"
 
-  function triggerAnalyze(mode: DemoResultMode) {
-    if (analyzing) return
-    setDemoMode(mode)
-    setAnalyzing(true)
-    window.setTimeout(() => {
-      if (mode === "pass") {
-        resolveCellMutation.mutate(
-          { shelf: shelfId, pos: currentPos },
-          {
-            onSettled: () => {
-              setAnalyzing(false)
-              setResultMode("pass")
-            },
-          },
-        )
-      } else {
-        setAnalyzing(false)
-        setResultMode(mode)
-      }
-    }, 1200)
+  function openBackroom() {
+    if (!currentItem) return
+    setBackroomTarget({
+      shelf: currentShelf?.label ?? currentItem.shelf,
+      pos: currentItem.pos,
+      sku,
+    })
   }
 
-  const hasNextInQueue = currentIndex + 1 < queueItems.length
-
   return (
-    <section aria-label="Châm hàng và After-photo" className="flex flex-col gap-3 pb-4">
-      <div className="rounded-[4px] border border-border bg-card px-3.5 py-3 shadow-sm">
-        <div className="text-[12px] text-[#94989B]">
-          {currentShelf
-            ? `${currentShelf.label} · ${currentShelf.floor} · ${currentShelf.counter}`
-            : shelfId}
-        </div>
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <span className="text-[13.5px] font-medium text-white">{currentSku}</span>
-          <div className="flex items-center gap-2">
-            {queueItems.length > 1 ? (
-              <span className="text-[12px] text-[#94989B]">
-                Ô {currentIndex + 1}/{queueItems.length}
-              </span>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Xác nhận châm hàng"
+      className="fixed inset-0 z-40 mx-auto flex h-dvh w-full flex-col bg-[#0E121B] text-white"
+    >
+      <div className={cn("flex flex-1 flex-col", isBusy && "pointer-events-none")}>
+        <div className="flex flex-col gap-2 px-3.5 pt-[max(12px,env(safe-area-inset-top))]">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              aria-label="Đóng camera xác nhận"
+              onClick={leaveFlow}
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#202634]/72 text-white transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <X size={22} strokeWidth={2} />
+            </button>
+            <div className="min-w-0 flex-1 text-center">
+              <div className="truncate text-[15px] font-medium text-white">After-photo</div>
+              <div className="truncate text-[12px] font-normal text-[#A9ACB3]">
+                Ô {currentIndex + 1}/{queueItems.length} · {currentItem.pos}
+              </div>
+            </div>
+            <div className="w-12 shrink-0" aria-hidden="true" />
+          </div>
+
+          <div className="flex flex-col rounded-[4px] border border-border bg-card px-3">
+            <InfoRow label="Kệ" value={currentShelf?.label ?? currentItem.shelf} />
+            <InfoRow label="Tầng" value={currentShelf?.floor ?? "—"} />
+            <InfoRow label="Vị trí" value={currentItem.pos} />
+            <InfoRow label="SKU" value={sku} />
+            <InfoRow label="Số lượng hiện tại" value={facing} />
+            {statusMeta ? (
+              <InfoRow label="Trạng thái kệ" value={statusMeta.label} color={statusMeta.color} />
             ) : null}
-            <span
-              className={cn(
-                "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                currentStatusMeta.badgeClass,
-              )}
-            >
-              {currentPos}
-            </span>
           </div>
         </div>
-        <div className="mt-0.5 text-[12px] text-[#94989B]">Số lượng {currentFacing} · cần châm</div>
-      </div>
 
-      <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[8px] bg-[#0E1118]">
-        <S5GuideSvg pos={currentPos} />
-      </div>
-
-      <button
-        type="button"
-        onClick={() => setAfterCameraOpen(true)}
-        className={staffButton({ className: "w-full" })}
-      >
-        Chụp after-photo
-      </button>
-
-      {demo !== undefined ? (
-        <div className="flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => triggerAnalyze("pass")}
-            className={staffButton({ variant: "secondary", size: "sm" })}
-          >
-            Mô phỏng: Đạt
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerAnalyze("fail")}
-            className={staffButton({ variant: "secondary", size: "sm" })}
-          >
-            Mô phỏng: Chưa đạt
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerAnalyze("unread")}
-            className={staffButton({ variant: "secondary", size: "sm" })}
-          >
-            Mô phỏng: Không đọc được
-          </button>
-        </div>
-      ) : null}
-
-      {resultMode === "pass" ? (
-        hasNextInQueue ? (
-          <div className="flex flex-col gap-2 rounded-[4px] border border-[#4BBF73]/35 bg-[#4BBF73]/12 px-3.5 py-3">
-            <div className="flex items-center gap-2 text-[14px] font-medium text-white">
-              <span className="text-[#4BBF73]">✓</span>
-              <span>Đã hoàn thành</span>
-            </div>
-            <div className="text-[12px] text-[#94989B]">Task đã đóng</div>
-            <div>
-              <button
-                type="button"
-                onClick={() => {
-                  const nextIndex = currentIndex + 1
-                  const nextItem = queueItems[nextIndex]
-                  setResultMode(null)
-                  void navigate({
-                    to: "/staff/tasks",
-                    search: {
-                      shelf: nextItem?.shelf ?? shelfId,
-                      queue,
-                      back,
-                      idx: nextIndex,
-                    },
-                  })
-                  if (nextItem) {
-                    toast.info(`Đã chuyển sang ${nextItem.shelf} · ${nextItem.pos}`)
-                  }
-                }}
-                className={staffButton({ size: "sm" })}
-              >
-                Ô tiếp theo ({currentIndex + 2}/{queueItems.length})
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2 rounded-[4px] border border-[#4BBF73]/35 bg-[#4BBF73]/12 px-3.5 py-3">
-            <div className="flex items-center gap-2 text-[14px] font-medium text-white">
-              <span className="text-[#4BBF73]">✓</span>
-              <span>
-                {queueItems.length > 1 ? `Đã xong cả ${queueItems.length} ô` : "Đã hoàn thành"}
-              </span>
-            </div>
-            <div className="text-[12px] text-[#94989B]">Tất cả ô cần châm đã được xác nhận</div>
-            <div>
-              <button
-                type="button"
-                onClick={() => {
-                  setResultMode(null)
-                  if (back === "s3") {
-                    void navigate({ to: "/staff/analysis", search: { shelf: shelfId } })
-                  } else {
-                    void navigate({ to: "/staff/alerts", search: {} })
-                  }
-                }}
-                className={staffButton({ size: "sm" })}
-              >
-                Về kệ
-              </button>
-            </div>
-          </div>
-        )
-      ) : null}
-
-      {resultMode === "unread" ? (
-        <div className="flex flex-col gap-2 rounded-[4px] border border-warning/35 bg-warning/12 px-3.5 py-3">
-          <div className="flex items-center gap-2 text-[14px] font-medium text-white">
-            <span className="text-warning">!</span>
-            <span>Không đọc được ảnh</span>
-          </div>
-          <div className="text-[12px] text-[#94989B]">
-            Ảnh mờ hoặc thiếu sáng — chụp lại ô {currentPos} để AI phân tích
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => {
-                setResultMode(null)
-                setAfterCameraOpen(true)
-              }}
-              className={staffButton({ variant: "secondary", size: "sm" })}
-            >
-              Chụp lại
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {resultMode === "fail" ? (
-        <div className="flex flex-col gap-2 rounded-[4px] border border-warning/35 bg-warning/12 px-3.5 py-3">
-          <div className="flex items-center gap-2 text-[14px] font-medium text-white">
-            <span className="text-warning">!</span>
-            <span>Chưa đạt chuẩn</span>
-          </div>
-          <div className="text-[12px] text-[#94989B]">Còn 2 ô trống ở hàng 2</div>
-          <div>
-            <button
-              type="button"
-              onClick={() => {
-                setResultMode(null)
-                setAfterCameraOpen(true)
-              }}
-              className={staffButton({ variant: "secondary", size: "sm" })}
-            >
-              Chụp lại
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={() => setBackroomOpen(true)}
-        className={staffButton({ variant: "secondary", className: "w-full" })}
-      >
-        Báo hết kho sau
-      </button>
-
-      {/* Full-screen After-photo Camera Overlay */}
-      {afterCameraOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Chụp after-photo"
-          className="fixed inset-0 z-50 mx-auto flex flex-col gap-3 bg-background px-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]"
-        >
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              aria-label="Đóng"
-              onClick={() => setAfterCameraOpen(false)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-white"
-            >
-              <X size={16} weight="thin" />
-            </button>
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-[14px] font-medium text-white">
-                After-photo · {currentPos}
-              </span>
-              <span className="truncate text-[11.5px] text-[#94989B]">
-                {currentShelf
-                  ? `${currentShelf.label} · ${currentShelf.floor} · ${currentShelf.counter}`
-                  : shelfId}
-              </span>
-            </div>
-          </div>
-
+        <div className="flex flex-1 flex-col justify-center gap-3 px-3.5 py-2">
           <CameraPreview
             videoRef={camera.videoRef}
             status={camera.status}
-            fallback={<S5GuideSvg pos={currentPos} />}
+            fallback={
+              <div className="flex h-full w-full items-center justify-center bg-[#0E1118]">
+                <div className="h-[180px] w-[180px] rounded-2xl border-2 border-white/80" />
+              </div>
+            }
             defaultHint="Căn đúng ô rồi bấm chụp"
             cornerGuides
-            replaceHintOnFallback
           />
-
-          <div className="flex items-center justify-center pt-1">
-            <button
-              type="button"
-              aria-label="Chụp after-photo"
-              onClick={() => {
-                setAfterCameraOpen(false)
-                triggerAnalyze(demoMode)
-              }}
-              className="inline-flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full border-4 border-white bg-primary-fill text-[20px] text-white transition-transform hover:bg-primary-fill-hover active:scale-95"
-            >
-              ◉
-            </button>
-          </div>
+          {camera.status === "denied" || camera.status === "unsupported" ? (
+            <div className="text-center text-[12px] font-normal text-[#A9ACB3]">
+              Cần quyền Camera để xác nhận châm hàng — vẫn có thể chụp mô phỏng để demo.
+            </div>
+          ) : null}
         </div>
-      ) : null}
 
-      {/* Analyzing Overlay */}
-      {analyzing ? (
+        {resultOverlay ? (
+          <div className="flex flex-col items-center gap-3.5 border-t border-[#545968] bg-[#293042] px-4 pt-5 pb-[max(24px,env(safe-area-inset-bottom))]">
+            <div
+              className={cn(
+                "flex w-full flex-col items-center gap-3.5 rounded-2xl border-[1.5px] bg-[#293042] p-5",
+                resultOverlay.outcome === "ok" ? "border-[#4BBF73]" : "border-[#CC8B37]",
+              )}
+            >
+              <CheckCircle2
+                size={30}
+                strokeWidth={2}
+                className={resultOverlay.outcome === "ok" ? "text-[#4BBF73]" : "text-[#CC8B37]"}
+              />
+              <div className="text-center text-[17px] font-medium text-white">
+                {resultOverlay.message}
+              </div>
+              {resultOverlay.outcome === "ok" ? (
+                <button
+                  type="button"
+                  aria-label={hasNext ? "Ô tiếp theo" : "Xong"}
+                  onClick={advanceOrClose}
+                  className={staffButton({ className: "min-h-12 w-full text-[14.5px]" })}
+                >
+                  {hasNext ? `Ô tiếp theo (${currentIndex + 2}/${queueItems.length})` : "Xong"}
+                </button>
+              ) : (
+                <div className="flex w-full gap-2.5">
+                  <button
+                    type="button"
+                    onClick={openBackroom}
+                    className={staffButton({
+                      variant: "secondary",
+                      className: "min-h-12 flex-1 text-[14px]",
+                    })}
+                  >
+                    Hết kho
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetTransientState}
+                    className={staffButton({ className: "min-h-12 flex-[1.4] text-[14.5px]" })}
+                  >
+                    Chụp lại
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 border-t border-[#545968] bg-[#0E121B]/58 px-4 pt-3 pb-[max(18px,env(safe-area-inset-bottom))]">
+            {networkError ? (
+              <div className="flex flex-col gap-2.5 rounded-[10px] border border-[#D9534F] bg-[#D9534F]/90 p-3">
+                <div className="text-[13px] font-medium text-white">{networkError}</div>
+                <div className="flex items-center gap-2.5">
+                  {retryPhotoUri ? (
+                    <button
+                      type="button"
+                      onClick={() => void submitPhoto(retryPhotoUri)}
+                      className={staffButton({
+                        size: "sm",
+                        className: "min-h-10 flex-1 bg-[#202634] text-[13.5px] hover:bg-secondary",
+                      })}
+                    >
+                      <RotateCcw size={16} strokeWidth={2} />
+                      Gửi lại
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={resetTransientState}
+                    className={cn(
+                      "inline-flex min-h-10 items-center justify-center rounded-[3.2px] border border-white px-3.5 text-[13.5px] font-medium text-white transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                      !retryPhotoUri && "flex-1",
+                    )}
+                  >
+                    Chụp lại
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                aria-label="Báo hết kho"
+                onClick={openBackroom}
+                className="inline-flex min-h-11 min-w-[92px] items-center justify-center rounded-full border border-border bg-[#293042]/88 px-3.5 text-[13.5px] font-medium text-white transition-colors hover:border-[#94989B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                Hết kho
+              </button>
+
+              <button
+                type="button"
+                aria-label="Chụp xác nhận ô"
+                disabled={isBusy}
+                onClick={() => void handleCapturePress()}
+                className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-4 border-white bg-white/16 transition-transform active:scale-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span className="h-14 w-14 rounded-full bg-white" aria-hidden="true" />
+              </button>
+
+              <div className="min-w-[92px]" aria-hidden="true" />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {isBusy ? (
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2.5 bg-[#0E1118]/78 font-medium text-white"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-[#0E121B]/72 font-medium text-white"
         >
-          <div className="h-[34px] w-[34px] animate-spin rounded-full border-[3px] border-primary/25 border-t-primary" />
-          <div>Đang phân tích…</div>
+          <div className="h-[34px] w-[34px] animate-spin rounded-full border-[3px] border-primary/25 border-t-[#3F80EA]" />
+          <div className="text-[15px]">Đang kiểm tra ô…</div>
         </div>
       ) : null}
 
-      <BackroomSheet open={backroomOpen} onOpenChange={setBackroomOpen} sku={currentSku} />
-    </section>
+      <BackroomSheet
+        open={Boolean(backroomTarget)}
+        onOpenChange={(open) => {
+          if (!open) setBackroomTarget(null)
+        }}
+        target={backroomTarget}
+        onSubmitted={() => {
+          advanceOrClose()
+        }}
+      />
+    </div>
   )
 }

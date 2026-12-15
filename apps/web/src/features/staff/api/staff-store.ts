@@ -11,11 +11,12 @@ import {
   type StaffOpenTask,
   type StaffShelf,
   type StaffShelfCell,
+  type StaffShift,
   type StaffShiftList,
   type StaffStoreInfo,
 } from "@retaileye/shared"
 import { alertResolutionsStore, resetAlertResolutions } from "@/mock-data/alert-resolutions"
-import { spotAuditStore } from "@/mock-data/spot-audit"
+import { resetSpotAuditStore, spotAuditStore } from "@/mock-data/spot-audit"
 import {
   STAFF_ALERTS,
   STAFF_BASE_CELLS,
@@ -30,7 +31,10 @@ interface StaffState {
   cellsByShelf: Record<string, StaffShelfCell[]>
   capturedShelves: Record<string, boolean>
   resolvedKeys: Record<string, boolean>
-  backroomKeys: Record<string, boolean>
+  resolutions: Record<
+    string,
+    { status: AlertResolutionStatus; by: string; at: string; reason: string | null }
+  >
   alerts: StaffAlert[]
   backroomRequests: StaffBackroomRequest[]
   captures: StaffCapture[]
@@ -43,7 +47,7 @@ function createInitialState(): StaffState {
     cellsByShelf: {},
     capturedShelves: {},
     resolvedKeys: {},
-    backroomKeys: {},
+    resolutions: {},
     alerts: STAFF_ALERTS.map((a) => ({
       ...a,
       history: a.history.map((h) => ({ ...h })),
@@ -90,9 +94,31 @@ function ensureShelfCells(shelfId: string): StaffShelfCell[] {
   return state.cellsByShelf[shelfId]
 }
 
+function computeDynamicShift(shift: StaffShift): StaffShift {
+  if (shift.status === "Đã xong") {
+    return { ...shift }
+  }
+  const shelfIds = parseShelfIds(shift.shelves)
+  if (shelfIds.length === 0) {
+    return { ...shift }
+  }
+  const capturedCount = shelfIds.filter((id) => Boolean(state.capturedShelves[id])).length
+  if (capturedCount === 0) {
+    return { ...shift }
+  }
+  const allDone = capturedCount >= shelfIds.length
+  return {
+    ...shift,
+    progress: `${capturedCount}/${shelfIds.length} kệ chụp`,
+    status: allDone ? "Đã xong" : "Đang làm",
+    action: allDone ? "done" : "capture",
+  }
+}
+
 export function resetStaffStore(): void {
   state = createInitialState()
   resetAlertResolutions()
+  resetSpotAuditStore()
 }
 
 function mapSlotStatusToAlertType(status: StaffShelfCell["status"]): AlertType {
@@ -112,7 +138,7 @@ export const staffStore = {
 
   listShifts(): StaffShiftList {
     return {
-      today: STAFF_SHIFTS.today.map((s) => ({ ...s })),
+      today: STAFF_SHIFTS.today.map(computeDynamicShift),
       week: STAFF_SHIFTS.week.map((s) => ({ ...s })),
     }
   },
@@ -180,6 +206,7 @@ export const staffStore = {
     if (!target) return null
     const alertType = mapSlotStatusToAlertType(target.status)
 
+    // Bridge cho store-manager/chain-manager vẫn đọc alert resolutions.
     alertResolutionsStore.recordStaffResolution({
       shelf,
       pos,
@@ -193,9 +220,15 @@ export const staffStore = {
       sourceCaptureId: `cap-${shelf}`,
     })
 
-    state.resolvedKeys[`${shelf}::${pos}`] = true
-    if (action === "Hết kho") {
-      state.backroomKeys[`${shelf}::${pos}`] = true
+    const now = new Date()
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+    const key = `${shelf}::${pos}`
+    state.resolvedKeys[key] = true
+    state.resolutions[key] = {
+      status: action,
+      by: STAFF_STORE.staff,
+      at: hhmm,
+      reason: reason ?? null,
     }
     if (action === "Đã châm" || action === "hệ thống nhận diện sai") {
       const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
@@ -228,7 +261,16 @@ export const staffStore = {
       by: STAFF_STORE.staff,
     })
 
-    state.resolvedKeys[`${shelf}::${pos}`] = true
+    const now = new Date()
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+    const key = `${shelf}::${pos}`
+    state.resolvedKeys[key] = true
+    state.resolutions[key] = {
+      status: "Mở",
+      by: STAFF_STORE.staff,
+      at: hhmm,
+      reason: "Đã sửa/châm và chụp after-photo sớm (chờ Manager xác nhận)",
+    }
     const full = target.facing.includes("/") ? target.facing.split("/")[1] || "4" : "4"
     target.status = "ok"
     target.facing = `${full}/${full}`
@@ -237,7 +279,7 @@ export const staffStore = {
   },
 
   isBackroomReported(shelf: string, pos: string): boolean {
-    return Boolean(state.backroomKeys[`${shelf}::${pos}`])
+    return state.resolutions[`${shelf}::${pos}`]?.status === "Hết kho"
   },
 
   listAlerts(): StaffAlert[] {

@@ -11,6 +11,7 @@ export const staffCaptureSearchSchema = z.object({
   mode: z.enum(["qr", "camera"]).optional().catch(undefined),
   free: z.boolean().optional().catch(undefined),
   taskId: z.string().optional().catch(undefined),
+  shiftId: z.string().optional().catch(undefined),
 })
 
 export const staffAnalysisSearchSchema = z.object({
@@ -30,7 +31,13 @@ export const staffAlertsSearchSchema = z.object({
 
 export const staffTasksSearchSchema = z.object({
   shelf: z.string().optional().catch(undefined),
-  queue: z.string().optional().catch(undefined),
+  // Router JSON-parse query values nên JSON queue có thể đến dưới dạng array.
+  queue: z
+    .preprocess(
+      (value) => (Array.isArray(value) ? JSON.stringify(value) : value),
+      z.string().optional(),
+    )
+    .catch(undefined),
   back: z.enum(["s3", "s4"]).optional().catch(undefined),
   idx: z.coerce.number().int().min(0).optional().catch(undefined),
   // Giữ tab/chip/từ khoá + alert đang xem của S4 để back từ S5 về đúng trạng thái mock.

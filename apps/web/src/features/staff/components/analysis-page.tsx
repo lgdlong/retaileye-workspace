@@ -24,8 +24,14 @@ import {
   useCompleteSpotAuditMutation,
   useResolveCellWithActionMutation,
 } from "../api/use-staff-mutations"
-import { useRefillRunQuery, useShelfCellsQuery, useSpotAuditsQuery } from "../api/use-staff-queries"
-import { BackroomSheet } from "./backroom-sheet"
+import {
+  useRefillRunQuery,
+  useShelfCellsQuery,
+  useSpotAuditsQuery,
+  useStaffShellQuery,
+} from "../api/use-staff-queries"
+import { BackroomSheet, type BackroomTarget } from "./backroom-sheet"
+import { CellDetailSheet } from "./cell-detail-sheet"
 import { ShelfGrid } from "./shelf-grid"
 import { staffButton } from "./staff-button"
 
@@ -36,6 +42,7 @@ export interface StaffAnalysisPageProps {
 }
 
 const LEGEND_ORDER: readonly SlotStatus[] = ["ok", "empty", "low", "wrong", "unchecked"]
+const ACTIONABLE_STATUS: Record<string, true> = { empty: true, wrong: true, low: true }
 
 export function StaffAnalysisPage({
   shelf = STAFF_UI.defaultShelfId,
@@ -46,21 +53,25 @@ export function StaffAnalysisPage({
   const shelfId = shelf.trim() || STAFF_UI.defaultShelfId
   const effectiveShiftId = shiftId ?? staffStore.activeShiftId(shelfId)
 
-  const { data } = useShelfCellsQuery(shelfId)
-  const { cells, storeInfo } = data
+  const {
+    data: shelfData,
+    isLoading: cellsLoading,
+    refetch: refetchCells,
+  } = useShelfCellsQuery(shelfId)
+  const { cells, storeInfo } = shelfData
   const { data: spotAudits } = useSpotAuditsQuery()
+  const { data: shellData, refetch: refetchShell } = useStaffShellQuery()
+  const { data: run, refetch: refetchRefill } = useRefillRunQuery(effectiveShiftId ?? undefined)
+  const captured = shellData.capturedShelves
+
   const activeTask = taskId ? spotAudits.find((t) => t.id === taskId) : undefined
-  const { data: run } = useRefillRunQuery(effectiveShiftId ?? undefined)
-  const captured = staffStore.listCapturedShelves()
 
   const resolveAction = useResolveCellWithActionMutation()
   const completeSpotAudit = useCompleteSpotAuditMutation()
 
   const [selectedCell, setSelectedCell] = useState<StaffShelfCell | null>(null)
-  const [backroomTarget, setBackroomTarget] = useState<{ sku: string; pos: string } | null>(null)
-  const [aiWrongOpen, setAiWrongOpen] = useState(false)
-  const [aiWrongReason, setAiWrongReason] = useState("")
-  const [picked] = useState<Record<string, boolean>>(() =>
+  const [backroomTarget, setBackroomTarget] = useState<BackroomTarget | null>(null)
+  const [picked, setPicked] = useState<Record<string, boolean>>(() =>
     staffStore.listPicked(effectiveShiftId ?? ""),
   )
   const allowLeaveRef = useRef(false)
@@ -76,10 +87,8 @@ export function StaffAnalysisPage({
     counts[c.status]++
   }
 
-  const issueItems = cells.filter(
-    (c) => c.status === "empty" || c.status === "wrong" || c.status === "low",
-  )
-  const unaddressedItems = issueItems.filter(
+  const issueItems = cells.filter((c) => ACTIONABLE_STATUS[c.status])
+  const pendingAfterCells = issueItems.filter(
     (item) => !staffStore.isBackroomReported(shelfId, item.pos),
   )
   const unreadCount = counts.unchecked
@@ -91,8 +100,6 @@ export function StaffAnalysisPage({
   const firstFillShelf = run.shelfRows[0]?.shelf ?? null
   const totalUnits = run.pickRows.reduce((sum, row) => sum + row.totalNeeded, 0)
   const viewedCaptured = Boolean(captured[shelfId])
-
-  const selectedMeta = selectedCell ? STAFF_STATUS_META[selectedCell.status] : null
 
   const hasOpenTask = Boolean(activeTask && activeTask.status !== "Hoàn tất")
   const shouldBlockLeave = useCallback(
@@ -112,19 +119,25 @@ export function StaffAnalysisPage({
     enableBeforeUnload: false,
   })
 
+  useEffect(() => {
+    void refetchCells()
+    void refetchShell()
+    void refetchRefill()
+    setPicked(staffStore.listPicked(effectiveShiftId ?? ""))
+    allowLeaveRef.current = false
+  }, [shelfId, effectiveShiftId, refetchCells, refetchShell, refetchRefill])
+
+  useEffect(() => {
+    setSelectedCell(null)
+    setBackroomTarget(null)
+  }, [shelfId])
+
   function leaveTo(nav: () => unknown) {
     allowLeaveRef.current = true
     void Promise.resolve(nav()).finally(() => {
       allowLeaveRef.current = false
     })
   }
-
-  useEffect(() => {
-    setSelectedCell(null)
-    setBackroomTarget(null)
-    setAiWrongOpen(false)
-    setAiWrongReason("")
-  }, [shelfId])
 
   function selectShelf(id: string) {
     if (id === shelfId) return
@@ -142,7 +155,11 @@ export function StaffAnalysisPage({
     leaveTo(() =>
       navigate({
         to: "/staff/capture",
-        search: { shelf: target, mode: "qr", ...(inTask && taskId ? { taskId } : {}) },
+        search: {
+          shelf: target,
+          ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+          ...(inTask && taskId ? { taskId } : {}),
+        },
       }),
     )
   }
@@ -156,6 +173,22 @@ export function StaffAnalysisPage({
     )
   }
 
+  function openAfterCamera(targets: StaffShelfCell[]) {
+    if (targets.length === 0) return
+    const queue = targets.map((c) => ({
+      shelf: shelfId,
+      pos: c.pos,
+      sku: c.sku,
+      facing: c.facing,
+    }))
+    leaveTo(() =>
+      navigate({
+        to: "/staff/tasks",
+        search: { shelf: shelfId, queue: JSON.stringify(queue), back: "s4" },
+      }),
+    )
+  }
+
   function openFillQueue() {
     if (!run || run.shelfRows.length === 0) return
     const queue = run.shelfRows.flatMap((row) =>
@@ -164,13 +197,17 @@ export function StaffAnalysisPage({
     leaveTo(() =>
       navigate({
         to: "/staff/tasks",
-        search: { shelf: run.shelfRows[0]?.shelf ?? shelfId, queue: JSON.stringify(queue) },
+        search: {
+          shelf: run.shelfRows[0]?.shelf ?? shelfId,
+          queue: JSON.stringify(queue),
+          back: "s4",
+        },
       }),
     )
   }
 
   return (
-    <section aria-label="Kết quả phân tích" className="flex flex-col gap-3 pb-4">
+    <section aria-label="Kết quả phân tích" className="flex flex-col gap-3.5 pb-4">
       {run.shelfIds.length > 0 ? (
         <div className="flex items-center gap-2">
           <div
@@ -210,18 +247,34 @@ export function StaffAnalysisPage({
         </div>
       ) : null}
 
-      {viewedCaptured ? (
+      {!viewedCaptured ? (
+        <div className="flex flex-col items-center gap-2.5 rounded-[12px] border border-warning bg-warning/12 px-3.5 py-4 text-center">
+          <div className="text-[15px] font-medium text-white">{shelfId} chưa chụp</div>
+          <div className="text-[12.5px] text-[#A9ACB3]">
+            Chụp kệ này để AI đọc các ô và gộp vào lượt châm của ca.
+          </div>
+          <button
+            type="button"
+            onClick={() => openCapture(shelfId)}
+            className={staffButton({ size: "sm" })}
+          >
+            Chụp kệ này
+          </button>
+        </div>
+      ) : cellsLoading ? (
+        <div className="h-[230px] animate-pulse rounded-[12px] bg-[#293042] opacity-65" />
+      ) : (
         <>
           <ShelfGrid cells={cells} interactive onCellClick={(cell) => setSelectedCell(cell)} />
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2.5 rounded-[10px] border border-border bg-card px-2.5 py-2">
             {LEGEND_ORDER.filter((statusKey) => statusKey === "ok" || counts[statusKey] > 0).map(
               (statusKey) => {
                 const meta = STAFF_STATUS_META[statusKey]
                 return (
                   <span
                     key={statusKey}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#A9ACB3]"
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-[#A9ACB3]"
                   >
                     <meta.icon size={12} color={meta.color} strokeWidth={2.5} aria-hidden="true" />
                     {meta.label} {counts[statusKey]}
@@ -231,79 +284,56 @@ export function StaffAnalysisPage({
             )}
           </div>
         </>
-      ) : (
-        <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-card px-3.5 py-3">
-          <div className="text-[14px] font-medium text-white">{shelfId} chưa chụp</div>
-          <div className="text-[12px] text-[#94989B]">
-            Chụp kệ này để AI đọc các ô và gộp vào lượt châm của ca.
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => openCapture(shelfId)}
-              className={staffButton({ size: "sm" })}
-            >
-              Chụp kệ này
-            </button>
-          </div>
-        </div>
       )}
 
-      {viewedCaptured && issueItems.length === 0 && unreadCount === 0 ? (
-        <div className="flex flex-col gap-2 rounded-[4px] border border-[#4BBF73]/35 bg-[#4BBF73]/12 px-3.5 py-3">
-          <div className="flex items-center gap-2 text-[14px] font-medium text-white">
-            <span className="text-[#4BBF73]">✓</span>
-            <span>{shelfId} đạt chuẩn</span>
-          </div>
+      {viewedCaptured && !cellsLoading && issueItems.length === 0 && unreadCount === 0 ? (
+        <div className="flex flex-col items-center gap-2.5 rounded-[12px] border border-[#4BBF73] bg-[#4BBF73]/14 px-5 py-4 text-center">
+          <div className="text-[15px] font-medium text-white">{shelfId} đạt chuẩn</div>
           {nextShelf ? (
-            <div className="text-[12px] text-[#94989B]">
+            <div className="text-[12.5px] text-[#A9ACB3]">
               Còn {remainingShelves.length} kệ chưa chụp ({remainingShelves.join(", ")})
             </div>
           ) : null}
           {nextShelf ? (
-            <div>
-              <button
-                type="button"
-                onClick={() => openCapture(nextShelf)}
-                className={staffButton({ size: "sm" })}
-              >
-                Chụp {nextShelf}
-              </button>
-            </div>
-          ) : null}
-        </div>
-      ) : viewedCaptured && issueItems.length === 0 ? (
-        <div className="flex flex-col gap-2 rounded-[4px] border border-warning/35 bg-warning/12 px-3.5 py-3">
-          <div className="text-[14px] font-medium text-white">Còn {unreadCount} ô chưa đọc</div>
-          <div className="text-[12px] text-[#94989B]">Chụp lại kệ để AI đọc các ô còn lại</div>
-          <div>
             <button
               type="button"
-              onClick={() => openCapture(shelfId)}
+              onClick={() => openCapture(nextShelf)}
               className={staffButton({ size: "sm" })}
             >
-              Chụp lại kệ
+              Chụp {nextShelf}
             </button>
-          </div>
+          ) : null}
+        </div>
+      ) : viewedCaptured && !cellsLoading && issueItems.length === 0 ? (
+        <div className="flex flex-col items-center gap-2.5 rounded-[12px] border border-warning bg-warning/12 px-5 py-4 text-center">
+          <div className="text-[15px] font-medium text-white">Còn {unreadCount} ô chưa đọc</div>
+          <div className="text-[12.5px] text-[#A9ACB3]">Chụp lại kệ để AI đọc các ô còn lại</div>
+          <button
+            type="button"
+            onClick={() => openCapture(shelfId)}
+            className={staffButton({ size: "sm" })}
+          >
+            Chụp lại kệ
+          </button>
         </div>
       ) : null}
 
       {phase === "capturing" ? (
-        <div className="flex flex-col gap-1 rounded-[4px] border border-border bg-card px-3.5 py-3">
-          <h2 className="m-0 text-[14px] font-medium text-white">Hàng cần lấy</h2>
-          <div className="text-[12px] text-[#94989B]">
+        <div className="flex flex-col gap-1">
+          <h2 className="m-0 text-[15px] font-medium text-white">Hàng cần lấy</h2>
+          <div className="text-[13px] text-[#A9ACB3]">
             Chụp hết {run.shelfCount} kệ để xem danh sách — đi kho 1 lần
           </div>
           {remainingShelves.length > 0 ? (
-            <div className="text-[12px] text-[#CC8B37]">
+            <div className="text-[12.5px] text-[#CC8B37]">
               Còn {remainingShelves.length} kệ: {remainingShelves.join(", ")}
             </div>
           ) : null}
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="m-0 text-[14px] font-medium text-white">
+            <h2 className="m-0 text-[15px] font-medium text-white">
               {run.pickRows.length > 0
                 ? `Hàng cần lấy · ${run.pickRows.length} loại · ${totalUnits} chai`
                 : "Hàng cần lấy"}
@@ -312,7 +342,7 @@ export function StaffAnalysisPage({
               <button
                 type="button"
                 onClick={openRefillRun}
-                className="text-[13px] font-medium text-primary-fill"
+                className="text-[13px] font-medium text-primary"
               >
                 Xem tất cả ({run.pickRows.length})
               </button>
@@ -328,7 +358,7 @@ export function StaffAnalysisPage({
                   type="button"
                   onClick={openRefillRun}
                   aria-label={`Xem lượt châm của ca, ${row.sku} cần ${row.totalNeeded} chai`}
-                  className="flex min-h-12 items-center gap-2 rounded-[4px] border border-border bg-card px-3 py-2 text-left"
+                  className="flex min-h-12 items-center gap-2 rounded-[10px] border border-border bg-card px-3 py-2 text-left"
                 >
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"
@@ -348,7 +378,7 @@ export function StaffAnalysisPage({
               )
             })
           ) : (
-            <div className="text-[12px] text-[#94989B]">Không có hàng cần lấy</div>
+            <div className="text-[13px] text-[#7F838E]">Không có hàng cần lấy</div>
           )}
         </div>
       )}
@@ -360,34 +390,17 @@ export function StaffAnalysisPage({
             const totalShelves = activeTask.shelves?.length ?? 0
             const allShelvesCaptured = totalShelves > 0 && capturedCount >= totalShelves
 
-            if (unaddressedItems.length > 0 && allShelvesCaptured) {
-              const queue = unaddressedItems.map((c) => ({
-                shelf: shelfId,
-                pos: c.pos,
-                sku: c.sku,
-                facing: c.facing,
-              }))
+            if (pendingAfterCells.length > 0 && allShelvesCaptured) {
               return (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      leaveTo(() =>
-                        navigate({
-                          to: "/staff/tasks",
-                          search: {
-                            shelf: shelfId,
-                            queue: JSON.stringify(queue),
-                            back: "s3",
-                          },
-                        }),
-                      )
-                    }}
-                    className={staffButton({ className: "flex-1" })}
-                  >
-                    Chụp After ({unaddressedItems.length} ô)
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => openAfterCamera(pendingAfterCells)}
+                  className={staffButton({
+                    className: "min-h-12 flex-1 rounded-[10px] text-[15px]",
+                  })}
+                >
+                  Chụp After ({pendingAfterCells.length} ô)
+                </button>
               )
             }
 
@@ -404,11 +417,13 @@ export function StaffAnalysisPage({
                           return
                         }
                         toast.success("Đã hoàn tất nhiệm vụ đột xuất")
-                        leaveTo(() => navigate({ to: "/staff/shifts" }))
+                        leaveTo(() => navigate({ to: "/staff/alerts" }))
                       },
                     })
                   }}
-                  className={staffButton({ className: "w-full" })}
+                  className={staffButton({
+                    className: "min-h-12 w-full rounded-[10px] text-[15px]",
+                  })}
                 >
                   Hoàn tất nhiệm vụ
                 </button>
@@ -426,7 +441,7 @@ export function StaffAnalysisPage({
                     }),
                   )
                 }}
-                className={staffButton({ className: "w-full" })}
+                className={staffButton({ className: "min-h-12 w-full rounded-[10px] text-[15px]" })}
               >
                 Chụp kệ tiếp theo ({capturedCount}/{totalShelves})
               </button>
@@ -436,7 +451,7 @@ export function StaffAnalysisPage({
           <button
             type="button"
             onClick={() => openCapture(nextShelf)}
-            className={staffButton({ className: "w-full" })}
+            className={staffButton({ className: "min-h-12 w-full rounded-[10px] text-[15px]" })}
           >
             Chụp {nextShelf}
           </button>
@@ -445,7 +460,7 @@ export function StaffAnalysisPage({
             <button
               type="button"
               onClick={openFillQueue}
-              className={staffButton({ className: "w-full" })}
+              className={staffButton({ className: "min-h-12 w-full rounded-[10px] text-[15px]" })}
             >
               Châm {firstFillShelf}
             </button>
@@ -453,7 +468,7 @@ export function StaffAnalysisPage({
             <button
               type="button"
               onClick={openRefillRun}
-              className={staffButton({ className: "w-full" })}
+              className={staffButton({ className: "min-h-12 w-full rounded-[10px] text-[15px]" })}
             >
               Đi lấy hàng · {totalUnits} chai
             </button>
@@ -461,135 +476,23 @@ export function StaffAnalysisPage({
         ) : null}
       </div>
 
-      <BottomSheet
-        open={Boolean(selectedCell)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedCell(null)
+      <CellDetailSheet
+        cell={selectedCell}
+        shelfId={shelfId}
+        onClose={() => setSelectedCell(null)}
+        onRestockCell={(cell) => openAfterCamera([cell])}
+        onReportBackroom={(cell) =>
+          setBackroomTarget({ shelf: shelfId, pos: cell.pos, sku: cell.sku })
+        }
+        onReportAiWrong={(cell, reason) => {
+          resolveAction.mutate(
+            { shelf: shelfId, pos: cell.pos, action: "hệ thống nhận diện sai", reason },
+            {
+              onSuccess: () => toast.success(`Đã ghi nhận ${cell.pos}: hệ thống nhận diện sai`),
+            },
+          )
         }}
-      >
-        <BottomSheetContent>
-          {selectedCell && selectedMeta ? (
-            <>
-              <BottomSheetHeader>
-                <div className="flex items-center justify-between gap-2">
-                  <BottomSheetTitle>
-                    {shelfId} · Ô {selectedCell.pos} · {selectedCell.sku}
-                  </BottomSheetTitle>
-                  <span
-                    className={cn(
-                      "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
-                      selectedMeta.badgeClass,
-                    )}
-                  >
-                    {selectedMeta.label}
-                  </span>
-                </div>
-                <BottomSheetDescription>
-                  Số lượng: {selectedCell.facing} · Độ tin cậy {selectedCell.conf}% · Planogram{" "}
-                  {storeInfo.planogram}
-                </BottomSheetDescription>
-              </BottomSheetHeader>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const singleQueue = JSON.stringify([
-                    {
-                      shelf: shelfId,
-                      pos: selectedCell.pos,
-                      sku: selectedCell.sku,
-                      facing: selectedCell.facing,
-                    },
-                  ])
-                  setSelectedCell(null)
-                  leaveTo(() =>
-                    navigate({
-                      to: "/staff/tasks",
-                      search: { shelf: shelfId, queue: singleQueue, back: "s3" },
-                    }),
-                  )
-                }}
-                className={staffButton({ className: "w-full" })}
-              >
-                Châm ô này
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setBackroomTarget({ sku: selectedCell.sku, pos: selectedCell.pos })}
-                className={staffButton({ variant: "secondary", className: "w-full" })}
-              >
-                Hết kho
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAiWrongOpen(true)
-                  setAiWrongReason("")
-                }}
-                className={staffButton({ variant: "secondary", className: "w-full" })}
-              >
-                Hệ thống nhận diện sai
-              </button>
-
-              {aiWrongOpen && selectedCell ? (
-                <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-background p-3">
-                  <input
-                    value={aiWrongReason}
-                    onChange={(event) => setAiWrongReason(event.target.value)}
-                    placeholder="Ví dụ: hàng còn đủ trên kệ"
-                    aria-label="Lý do hệ thống nhận diện sai"
-                    className="w-full rounded-[4px] border border-border bg-background px-3 py-2 text-[13.2px] font-normal text-white placeholder:text-[#7F838E]"
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={!aiWrongReason.trim()}
-                      onClick={() => {
-                        const pos = selectedCell.pos
-                        const reason = aiWrongReason.trim()
-                        if (!reason) return
-                        setSelectedCell(null)
-                        setAiWrongOpen(false)
-                        setAiWrongReason("")
-                        resolveAction.mutate(
-                          { shelf: shelfId, pos, action: "hệ thống nhận diện sai", reason },
-                          {
-                            onSuccess: () =>
-                              toast.success(`Đã ghi nhận ô ${pos}: hệ thống nhận diện sai`),
-                          },
-                        )
-                      }}
-                      className={staffButton({ className: "flex-1" })}
-                    >
-                      Ghi nhận
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAiWrongOpen(false)
-                        setAiWrongReason("")
-                      }}
-                      className={staffButton({ variant: "secondary", className: "flex-1" })}
-                    >
-                      Huỷ
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={() => setSelectedCell(null)}
-                className={staffButton({ variant: "secondary", className: "w-full" })}
-              >
-                Đóng
-              </button>
-            </>
-          ) : null}
-        </BottomSheetContent>
-      </BottomSheet>
+      />
 
       <BottomSheet
         open={blocker.status === "blocked"}
@@ -629,16 +532,17 @@ export function StaffAnalysisPage({
         onOpenChange={(open) => {
           if (!open) setBackroomTarget(null)
         }}
-        sku={backroomTarget?.sku ?? ""}
-        onSubmitted={() => {
+        target={backroomTarget}
+        onSubmitted={(sku, qty) => {
           if (backroomTarget) {
             resolveAction.mutate({
               shelf: shelfId,
               pos: backroomTarget.pos,
               action: "Hết kho",
-              reason: "Báo hết kho tại kệ",
+              reason: `Báo hết kho (${qty})`,
             })
           }
+          toast.success(`Đã báo hết kho ${sku} (${qty})`)
         }}
       />
     </section>

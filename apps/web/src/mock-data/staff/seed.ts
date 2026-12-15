@@ -1,5 +1,6 @@
 import type {
   SlotStatus,
+  SpotAudit,
   StaffAlert,
   StaffNotification,
   StaffShelf,
@@ -326,3 +327,44 @@ export const STAFF_NOTIFICATIONS: readonly StaffNotification[] = [
     subtitle: "Áp dụng từ ca sáng hôm nay",
   },
 ]
+
+export function createStaffSpotAudits(nowMs: number = Date.now()): SpotAudit[] {
+  return [
+    {
+      id: "sa-mobile-1",
+      store: "Circle K Q1",
+      shelf: "Kệ 1 (mát), Kệ 2 (khô)",
+      shelves: ["Kệ 1 (mát)", "Kệ 2 (khô)"],
+      timeSlot: "14:00–16:00",
+      deadline: "12/03 16:00",
+      deadlineIso: new Date(nowMs + 90 * 60 * 1000).toISOString(),
+      note: "Kiểm tra đột xuất đầu ca chiều",
+      status: "Mở",
+      assignee: null,
+      acceptedAt: null,
+      completedAt: null,
+      overdueReason: null,
+      capturedShelves: [],
+      badge: "badge-info",
+    },
+    {
+      id: "sa-mobile-2",
+      store: "Circle K Q1",
+      shelf: "Kệ 4 (khô)",
+      shelves: ["Kệ 4 (khô)"],
+      timeSlot: "17:00–19:00",
+      deadline: "12/03 19:00",
+      deadlineIso: new Date(nowMs + 180 * 60 * 1000).toISOString(),
+      note: null,
+      status: "Mở",
+      assignee: null,
+      acceptedAt: null,
+      completedAt: null,
+      overdueReason: null,
+      capturedShelves: [],
+      badge: "badge-info",
+    },
+  ]
+}
+
+export const STAFF_SPOT_AUDITS: readonly SpotAudit[] = createStaffSpotAudits()
