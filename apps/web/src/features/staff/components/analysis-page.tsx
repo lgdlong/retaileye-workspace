@@ -1,7 +1,6 @@
 import {
   deriveShiftPhase,
   formatShiftProgress,
-  groupLocationsByShelf,
   isPickedComplete,
   nextUncapturedShelf,
   type SlotStatus,
@@ -60,11 +59,13 @@ export function StaffAnalysisPage({
   } = useShelfCellsQuery(shelfId)
   const { cells, storeInfo } = shelfData
   const { data: spotAudits } = useSpotAuditsQuery()
-  const { data: shellData, refetch: refetchShell } = useStaffShellQuery()
-  const { data: run, refetch: refetchRefill } = useRefillRunQuery(effectiveShiftId ?? undefined)
-  const captured = shellData.capturedShelves
-
   const activeTask = taskId ? spotAudits.find((t) => t.id === taskId) : undefined
+  const { data: shellData, refetch: refetchShell } = useStaffShellQuery()
+  const { data: run, refetch: refetchRefill } = useRefillRunQuery(
+    effectiveShiftId ?? undefined,
+    activeTask?.shelves,
+  )
+  const captured = shellData.capturedShelves
 
   const resolveAction = useResolveCellWithActionMutation()
   const completeSpotAudit = useCompleteSpotAuditMutation()
@@ -151,7 +152,7 @@ export function StaffAnalysisPage({
   }
 
   function openCapture(target: string) {
-    const inTask = Boolean(activeTask?.shelves?.includes(target))
+    const inTask = Boolean(activeTask && run.shelfIds.includes(target))
     leaveTo(() =>
       navigate({
         to: "/staff/capture",
@@ -168,7 +169,10 @@ export function StaffAnalysisPage({
     leaveTo(() =>
       navigate({
         to: "/staff/refill-run",
-        search: { ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}) },
+        search: {
+          ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+          ...(hasOpenTask && activeTask ? { taskId: activeTask.id } : {}),
+        },
       }),
     )
   }
@@ -355,7 +359,6 @@ export function StaffAnalysisPage({
 
           {run.pickRows.length > 0 ? (
             run.pickRows.slice(0, 3).map((row) => {
-              const locations = groupLocationsByShelf(row.locations)
               return (
                 <button
                   key={row.sku}
@@ -371,9 +374,6 @@ export function StaffAnalysisPage({
                   />
                   <span className="min-w-0 flex-1 text-[13.5px] font-normal text-white">
                     {row.sku} — {row.totalNeeded} chai
-                    {locations.length > 1
-                      ? ` — ${locations.map((l) => `${l.shelf} · ${l.needed}`).join(", ")}`
-                      : ""}
                   </span>
                   <span className="shrink-0 text-[#7F838E]" aria-hidden="true">
                     ›

@@ -8,6 +8,12 @@ export const staffKeys = {
   shelfCells: (shelfId: string) => [...staffKeys.all, "shelf-cells", shelfId] as const,
   alerts: () => [...staffKeys.all, "alerts"] as const,
   openTasks: () => [...staffKeys.all, "open-tasks"] as const,
-  refillRun: (shiftId?: string) => [...staffKeys.all, "refill-run", shiftId ?? "all"] as const,
+  refillRun: (shiftId?: string, shelfIds?: readonly string[]) =>
+    [
+      ...staffKeys.all,
+      "refill-run",
+      shiftId ?? "all",
+      shelfIds && shelfIds.length > 0 ? shelfIds.join(",") : "default",
+    ] as const,
   spotAudits: () => [...staffKeys.all, "spot-audits"] as const,
 }

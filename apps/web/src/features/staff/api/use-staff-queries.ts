@@ -40,8 +40,8 @@ function getOpenTasksPayload() {
   }
 }
 
-function getRefillRunPayload(shiftId?: string) {
-  return staffStore.getRefillRun(shiftId)
+function getRefillRunPayload(shiftId?: string, shelfIds?: readonly string[]) {
+  return staffStore.getRefillRun(shiftId, shelfIds)
 }
 
 export function useStaffShellQuery() {
@@ -84,11 +84,11 @@ export function useOpenTasksQuery() {
   })
 }
 
-export function useRefillRunQuery(shiftId?: string) {
+export function useRefillRunQuery(shiftId?: string, shelfIds?: readonly string[]) {
   return useQuery({
-    queryKey: staffKeys.refillRun(shiftId),
-    queryFn: () => getRefillRunPayload(shiftId),
-    initialData: () => getRefillRunPayload(shiftId),
+    queryKey: staffKeys.refillRun(shiftId, shelfIds),
+    queryFn: () => getRefillRunPayload(shiftId, shelfIds),
+    initialData: () => getRefillRunPayload(shiftId, shelfIds),
   })
 }
 

@@ -5,21 +5,29 @@ import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { STAFF_STATUS_META } from "@/mock-data/staff/ui"
 import { staffStore } from "../api/staff-store"
-import { useRefillRunQuery } from "../api/use-staff-queries"
+import { useRefillRunQuery, useSpotAuditsQuery } from "../api/use-staff-queries"
 import { staffButton } from "./staff-button"
 
 export interface StaffRefillRunPageProps {
   shiftId?: string
+  taskId?: string
   view?: "pick" | "shelf"
 }
 
 export function StaffRefillRunPage({
   shiftId,
+  taskId,
   view: initialTab = "pick",
 }: StaffRefillRunPageProps) {
   const navigate = useNavigate()
   const effectiveShiftId = shiftId ?? staffStore.activeShiftId()
-  const { data: run, isRefetching, refetch } = useRefillRunQuery(effectiveShiftId ?? undefined)
+  const { data: spotAudits } = useSpotAuditsQuery()
+  const activeTask = taskId ? spotAudits.find((t) => t.id === taskId) : undefined
+  const {
+    data: run,
+    isRefetching,
+    refetch,
+  } = useRefillRunQuery(effectiveShiftId ?? undefined, activeTask?.shelves)
   const captured = staffStore.listCapturedShelves()
   const [tab, setTab] = useState<"pick" | "shelf">(initialTab)
   const [picked, setPicked] = useState<Record<string, boolean>>(() =>
@@ -70,6 +78,7 @@ export function StaffRefillRunPage({
         shelf: nextShelf,
         mode: "camera",
         ...(effectiveShiftId ? { shiftId: effectiveShiftId } : {}),
+        ...(activeTask && activeTask.status !== "Hoàn tất" ? { taskId: activeTask.id } : {}),
       },
     })
   }

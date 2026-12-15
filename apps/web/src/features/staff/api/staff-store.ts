@@ -359,17 +359,28 @@ export const staffStore = {
     return state.backroomRequests.map((r) => ({ ...r }))
   },
 
-  getRefillRun(shiftId?: string): RefillRun {
+  getRefillRun(shiftId?: string, shelfIdsOverride?: readonly string[]): RefillRun {
     const allShifts = [...STAFF_SHIFTS.today, ...STAFF_SHIFTS.week]
     const targetShift = shiftId ? allShifts.find((s) => s.id === shiftId) : undefined
-    const shelfIds = targetShift
-      ? parseShelfIds(targetShift.shelves)
-      : Array.from(
-          new Set([
-            ...STAFF_SHIFTS.today.flatMap((s) => parseShelfIds(s.shelves)),
-            ...Object.keys(state.capturedShelves).filter((id) => state.capturedShelves[id]),
-          ]),
+    const scopedShelves = shelfIdsOverride
+      ?.map((raw) => {
+        const match = STAFF_SHELVES.find(
+          (shelf) => raw === shelf.id || raw === shelf.label || raw.startsWith(`${shelf.id} `),
         )
+        return match?.id ?? raw
+      })
+      .filter(Boolean)
+    const shelfIds =
+      scopedShelves && scopedShelves.length > 0
+        ? scopedShelves
+        : targetShift
+          ? parseShelfIds(targetShift.shelves)
+          : Array.from(
+              new Set([
+                ...STAFF_SHIFTS.today.flatMap((s) => parseShelfIds(s.shelves)),
+                ...Object.keys(state.capturedShelves).filter((id) => state.capturedShelves[id]),
+              ]),
+            )
 
     for (const id of shelfIds) {
       if (state.capturedShelves[id]) {

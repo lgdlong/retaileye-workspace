@@ -55,6 +55,7 @@ export const staffTasksSearchSchema = z.object({
 
 export const staffRefillRunSearchSchema = z.object({
   shiftId: z.string().optional().catch(undefined),
+  taskId: z.string().optional().catch(undefined),
   view: z.enum(["pick", "shelf"]).optional().catch(undefined),
 })
 
