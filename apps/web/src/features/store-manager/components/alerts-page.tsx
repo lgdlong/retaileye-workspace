@@ -286,7 +286,7 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                     SKU
                   </th>
                   <th className="border-b border-border bg-card p-3 text-left text-[13.2px] font-bold whitespace-nowrap text-foreground">
-                    Loại lỗi
+                    Trạng thái kệ
                   </th>
                   <th className="border-b border-border bg-card p-3 text-right text-[13.2px] font-bold whitespace-nowrap text-foreground">
                     Tin cậy
@@ -370,13 +370,6 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
           {selected ? (
             <>
               <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
-                <div className="flex items-center justify-between">
-                  <strong className="text-[15px] font-medium text-white">
-                    {selected.shelf} · {selected.slot}
-                  </strong>
-                  <StatusBadge label={selected.type} />
-                </div>
-
                 <div className="flex flex-col gap-2 rounded-[4px] border border-border bg-background p-3">
                   <div className="flex justify-between text-[11px] text-[#94989B]">
                     <span>
@@ -392,7 +385,7 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                     <span>Sơ đồ đối chiếu</span>
                     <span>Planogram v{planogramVersion}</span>
                   </div>
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-4 gap-1">
                     {Array.from({ length: 12 }, (_, i) => {
                       const r = Math.floor(i / 4) + 1
                       const c = (i % 4) + 1
@@ -405,31 +398,22 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                           key={code}
                           title={`${code} · ${SLOT_STATUS_LABEL[status]}${
                             planogramCell
-                              ? ` · ${planogramCell.sku} · ${planogramCell.min}/${planogramCell.cap}`
+                              ? ` · ${planogramCell.sku} · Số lượng tối thiểu: ${planogramCell.min} · Số lượng tối đa: ${planogramCell.cap}`
                               : ""
                           }`}
                           className={cn(
-                            "flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-[3px] border border-white/25 px-1.5 py-1.5 text-center leading-tight",
+                            "flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-[3px] border border-white/25 px-0.5 py-1.5 text-center leading-tight",
                             SLOT_STATUS_CLASS[status],
                             isTarget && "ring-2 ring-white",
                           )}
                         >
                           <span className="text-[10px] font-medium text-white">
-                            {code}
-                            {isTarget ? ` · ${SLOT_STATUS_LABEL[status]}` : ""}
+                            {SLOT_STATUS_LABEL[status]}
                           </span>
-                          {planogramCell ? (
-                            <>
-                              <span className="w-full truncate text-[10px] text-white">
-                                {planogramCell.sku}
-                              </span>
-                              <span className="text-[9.5px] text-white/90">
-                                {planogramCell.min}/{planogramCell.cap}
-                              </span>
-                            </>
-                          ) : (
+                          <span className="text-[10px] font-medium text-white">{code}</span>
+                          {!planogramCell ? (
                             <span className="text-[9.5px] text-white/90">Chưa có planogram</span>
-                          )}
+                          ) : null}
                         </div>
                       )
                     })}
@@ -451,6 +435,18 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
 
                 <div className="flex flex-col gap-2">
                   <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Kệ</span>
+                    <span className="text-right font-medium text-white">{selected.shelf}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Vị trí</span>
+                    <span className="text-right font-medium text-white">{selected.slot}</span>
+                  </div>
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Trạng thái kệ</span>
+                    <StatusBadge label={selected.type} />
+                  </div>
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
                     <span className="text-[#94989B]">SKU dự kiến</span>
                     <span className="text-right font-medium text-white">{selected.sku}</span>
                   </div>
@@ -465,11 +461,15 @@ export function AlertsPage({ searchQuery = "" }: { searchQuery?: string }) {
                     <span className="text-right font-medium text-white">{currentFacing}</span>
                   </div>
                   <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                    <span className="text-[#94989B]">Tối thiểu / sức chứa</span>
+                    <span className="text-[#94989B]">Số lượng tối thiểu</span>
                     <span className="text-right font-medium text-white">
-                      {selectedPlanogramCell
-                        ? `${selectedPlanogramCell.min} / ${selectedPlanogramCell.cap}`
-                        : "—"}
+                      {selectedPlanogramCell?.min ?? "—"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
+                    <span className="text-[#94989B]">Số lượng tối đa</span>
+                    <span className="text-right font-medium text-white">
+                      {selectedPlanogramCell?.cap ?? "—"}
                     </span>
                   </div>
                   <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
