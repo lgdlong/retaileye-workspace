@@ -175,6 +175,10 @@ export function StaffAnalysisPage({
 
   function openAfterCamera(targets: StaffShelfCell[]) {
     if (targets.length === 0) return
+    if (remainingShelves.length > 0) {
+      toast.error(`Chụp hết ${remainingShelves.length} kệ còn lại trước khi chụp After`)
+      return
+    }
     const queue = targets.map((c) => ({
       shelf: shelfId,
       pos: c.pos,
@@ -389,8 +393,9 @@ export function StaffAnalysisPage({
             const capturedCount = activeTask.capturedShelves?.length ?? 0
             const totalShelves = activeTask.shelves?.length ?? 0
             const allShelvesCaptured = totalShelves > 0 && capturedCount >= totalShelves
+            const allRunShelvesCaptured = remainingShelves.length === 0
 
-            if (pendingAfterCells.length > 0 && allShelvesCaptured) {
+            if (pendingAfterCells.length > 0 && allShelvesCaptured && allRunShelvesCaptured) {
               return (
                 <button
                   type="button"
@@ -404,7 +409,7 @@ export function StaffAnalysisPage({
               )
             }
 
-            if (allShelvesCaptured) {
+            if (allShelvesCaptured && allRunShelvesCaptured) {
               return (
                 <button
                   type="button"
@@ -426,6 +431,20 @@ export function StaffAnalysisPage({
                   })}
                 >
                   Hoàn tất nhiệm vụ
+                </button>
+              )
+            }
+
+            if (allShelvesCaptured && nextShelf) {
+              return (
+                <button
+                  type="button"
+                  onClick={() => openCapture(nextShelf)}
+                  className={staffButton({
+                    className: "min-h-12 w-full rounded-[10px] text-[15px]",
+                  })}
+                >
+                  Chụp {nextShelf}
                 </button>
               )
             }

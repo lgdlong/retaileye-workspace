@@ -78,7 +78,7 @@ describe("staff S3/S4/S5 integration", () => {
     resetSpotAuditStore()
   })
 
-  it("blocks the refill list and Chụp After until every shelf of the task is captured", async () => {
+  it("blocks Chụp After until every shelf of the shift is captured", async () => {
     const task = spotAuditStore.sendSpotAudit({
       storeName: "Circle K Q1",
       shelves: ["Kệ 1", "Kệ 3"],
@@ -98,7 +98,13 @@ describe("staff S3/S4/S5 integration", () => {
 
     staffStore.markShelfCaptured("Kệ 3")
     staffStore.markSpotAuditShelfCaptured(task.id, "Kệ 3")
-    // After phụ thuộc kệ của nhiệm vụ (completeTask yêu cầu đúng chừng đó), không phải toàn ca.
+    // Đã chụp đủ kệ của task nhưng ca vẫn còn Kệ 2: không được mở After sớm.
+    const second = renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
+    expect(await screen.findByRole("button", { name: /Chụp Kệ 2/ })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Chụp After/ })).not.toBeInTheDocument()
+    second.unmount()
+
+    staffStore.markShelfCaptured("Kệ 2")
     renderStaffRoute(`/staff/analysis?shelf=K%E1%BB%87%201&taskId=${task.id}`)
     expect(await screen.findByRole("button", { name: /Chụp After/ })).toBeInTheDocument()
   })
@@ -124,6 +130,7 @@ describe("staff S3/S4/S5 integration", () => {
     renderStaffRoute(`/staff/tasks?shelf=K%E1%BB%87%203&queue=${queue}&back=s3`)
 
     expect(await screen.findByText("Sting 330ml")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Mở camera" }))
     await user.click(screen.getByRole("button", { name: "Chụp xác nhận ô" }))
 
     await waitFor(
@@ -153,6 +160,11 @@ describe("staff S3/S4/S5 integration", () => {
     expect(screen.getByText("Sting 330ml")).toBeInTheDocument()
     expect(screen.queryByText("Kệ 2/3 trong ca")).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Mô phỏng/ })).not.toBeInTheDocument()
+    // Thông tin hiện trước; camera chỉ mở khi bấm nút và không chiếm bảng thông tin nữa.
+    expect(screen.queryByRole("button", { name: "Chụp xác nhận ô" })).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mở camera" }))
+    expect(await screen.findByRole("button", { name: "Chụp xác nhận ô" })).toBeInTheDocument()
+    expect(screen.queryByText("Tầng 2")).not.toBeInTheDocument()
   })
 
   it("filters S4 by 'Sai SKU' to 1 row and reduces pending count when alert is resolved", async () => {

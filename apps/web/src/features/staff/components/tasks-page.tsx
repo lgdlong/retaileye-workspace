@@ -1,4 +1,4 @@
-import { CheckCircle2, RotateCcw, X } from "lucide-react"
+import { ArrowLeft, CheckCircle2, RotateCcw, X } from "lucide-react"
 import { useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { cn } from "@/lib/utils"
@@ -39,6 +39,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4" }: StaffTasksPageProp
     [queue, shelf],
   )
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const [isCapturing, setIsCapturing] = useState(false)
   const [resultOverlay, setResultOverlay] = useState<RestockVerifyResult | null>(null)
   const [retryPhotoUri, setRetryPhotoUri] = useState<string | null>(null)
@@ -47,11 +48,12 @@ export function StaffTasksPage({ shelf, queue, back = "s4" }: StaffTasksPageProp
 
   const currentItem = queueItems[currentIndex]
   const hasNext = currentIndex + 1 < queueItems.length
-  const camera = useCamera(Boolean(currentItem))
+  const camera = useCamera(Boolean(currentItem) && cameraOpen)
   const { data: shelfData } = useShelfCellsQuery(currentItem?.shelf ?? shelf?.trim() ?? "Kệ 3")
 
   useEffect(() => {
     setCurrentIndex(0)
+    setCameraOpen(false)
     setResultOverlay(null)
     setRetryPhotoUri(null)
     setNetworkError(null)
@@ -91,6 +93,7 @@ export function StaffTasksPage({ shelf, queue, back = "s4" }: StaffTasksPageProp
 
   function advanceOrClose() {
     resetTransientState()
+    setCameraOpen(false)
     setBackroomTarget(null)
     if (hasNext) {
       setCurrentIndex((prev) => prev + 1)
@@ -168,34 +171,34 @@ export function StaffTasksPage({ shelf, queue, back = "s4" }: StaffTasksPageProp
     })
   }
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Xác nhận châm hàng"
-      className="fixed inset-0 z-40 mx-auto flex h-dvh w-full flex-col bg-[#0E121B] text-white"
-    >
-      <div className={cn("flex flex-1 flex-col", isBusy && "pointer-events-none")}>
-        <div className="flex flex-col gap-2 px-3.5 pt-[max(12px,env(safe-area-inset-top))]">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              aria-label="Đóng camera xác nhận"
-              onClick={leaveFlow}
-              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#202634]/72 text-white transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <X size={22} strokeWidth={2} />
-            </button>
-            <div className="min-w-0 flex-1 text-center">
-              <div className="truncate text-[15px] font-medium text-white">After-photo</div>
-              <div className="truncate text-[12px] font-normal text-[#A9ACB3]">
-                Ô {currentIndex + 1}/{queueItems.length} · {currentItem.pos}
-              </div>
+  if (!cameraOpen) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Thông tin ô cần châm"
+        className="fixed inset-0 z-40 mx-auto flex h-dvh w-full flex-col bg-[#0E121B] text-white"
+      >
+        <div className="flex items-center justify-between gap-2 px-3.5 pt-[max(12px,env(safe-area-inset-top))]">
+          <button
+            type="button"
+            aria-label="Đóng after-photo"
+            onClick={leaveFlow}
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#202634]/72 text-white transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <X size={22} strokeWidth={2} />
+          </button>
+          <div className="min-w-0 flex-1 text-center">
+            <div className="truncate text-[15px] font-medium text-white">After-photo</div>
+            <div className="truncate text-[12px] font-normal text-[#A9ACB3]">
+              Ô {currentIndex + 1}/{queueItems.length} · {currentItem.pos}
             </div>
-            <div className="w-12 shrink-0" aria-hidden="true" />
           </div>
+          <div className="w-12 shrink-0" aria-hidden="true" />
+        </div>
 
-          <div className="flex flex-col rounded-[4px] border border-border bg-card px-3">
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3.5 py-4">
+          <div className="flex flex-col rounded-[10px] border border-border bg-card px-3">
             <InfoRow label="Kệ" value={currentShelf?.label ?? currentItem.shelf} />
             <InfoRow label="Tầng" value={currentShelf?.floor ?? "—"} />
             <InfoRow label="Vị trí" value={currentItem.pos} />
@@ -205,6 +208,68 @@ export function StaffTasksPage({ shelf, queue, back = "s4" }: StaffTasksPageProp
               <InfoRow label="Trạng thái kệ" value={statusMeta.label} color={statusMeta.color} />
             ) : null}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-2.5 border-t border-[#545968] px-3.5 pt-3 pb-[max(18px,env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            aria-label="Mở camera"
+            onClick={() => setCameraOpen(true)}
+            className={staffButton({ className: "min-h-12 w-full text-[15px]" })}
+          >
+            Mở camera
+          </button>
+          <button
+            type="button"
+            aria-label="Báo hết kho"
+            onClick={openBackroom}
+            className={staffButton({
+              variant: "secondary",
+              className: "min-h-11 w-full text-[14px]",
+            })}
+          >
+            Hết kho
+          </button>
+        </div>
+
+        <BackroomSheet
+          open={Boolean(backroomTarget)}
+          onOpenChange={(open) => {
+            if (!open) setBackroomTarget(null)
+          }}
+          target={backroomTarget}
+          onSubmitted={() => {
+            advanceOrClose()
+          }}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Xác nhận châm hàng"
+      className="fixed inset-0 z-40 mx-auto flex h-dvh w-full flex-col bg-[#0E121B] text-white"
+    >
+      <div className={cn("flex flex-1 flex-col", isBusy && "pointer-events-none")}>
+        <div className="flex items-center justify-between gap-2 px-3.5 pt-[max(12px,env(safe-area-inset-top))]">
+          <button
+            type="button"
+            aria-label="Quay lại thông tin ô"
+            onClick={() => setCameraOpen(false)}
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#202634]/72 text-white transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <ArrowLeft size={22} strokeWidth={2} />
+          </button>
+          <div className="min-w-0 flex-1 text-center">
+            <div className="truncate text-[15px] font-medium text-white">After-photo</div>
+            <div className="truncate text-[12px] font-normal text-[#A9ACB3]">
+              Ô {currentIndex + 1}/{queueItems.length} · {currentItem.pos}
+            </div>
+          </div>
+          <div className="w-12 shrink-0" aria-hidden="true" />
         </div>
 
         <div className="flex flex-1 flex-col justify-center gap-3 px-3.5 py-2">
