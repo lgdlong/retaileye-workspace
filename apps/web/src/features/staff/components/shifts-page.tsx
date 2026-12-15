@@ -1,6 +1,7 @@
 import { parseShelfIds, type StaffShift, type StaffShiftStatus } from "@retaileye/shared"
 import { useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { Zap } from "lucide-react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { STAFF_UI } from "@/mock-data/staff/ui"
@@ -56,12 +57,51 @@ export function StaffShiftsPage() {
   const { data: spotAudits } = useSpotAuditsQuery()
   const acceptSpotAudit = useAcceptSpotAuditMutation()
   const [segment, setSegment] = useState<"today" | "week">("today")
+  const [spotError, setSpotError] = useState<string | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  function formatCountdown(deadlineIso: string | null | undefined): string | null {
+    if (!deadlineIso) return null
+    const target = new Date(deadlineIso).getTime()
+    if (Number.isNaN(target)) return null
+    const diffSec = Math.max(0, Math.floor((target - nowMs) / 1000))
+    if (diffSec === 0) return "Hết hạn"
+    if (diffSec >= 86_400) return null
+    const hrs = Math.floor(diffSec / 3600)
+    const mins = Math.floor((diffSec % 3600) / 60)
+    return hrs > 0 ? `còn ${hrs}g${String(mins).padStart(2, "0")}p` : `còn ${mins}p`
+  }
 
   const currentStaff = shellData.storeInfo.staff
   const visibleSpotAudits = spotAudits.filter(
     (task) => task.status === "Mở" || task.status === "Đã nhận",
   )
   const items = segment === "today" ? data.shifts.today : data.shifts.week
+  const spotCards = segment === "today" ? visibleSpotAudits : []
+
+  function acceptAndOpen(task: (typeof visibleSpotAudits)[number], firstShelfId: string | null) {
+    setSpotError(null)
+    acceptSpotAudit.mutate(task.id, {
+      onSuccess: (res) => {
+        if (!res.ok) {
+          setSpotError(res.reason)
+          return
+        }
+        void navigate({
+          to: "/staff/capture",
+          search: {
+            taskId: task.id,
+            ...(firstShelfId ? { shelf: firstShelfId } : {}),
+          },
+        })
+      },
+    })
+  }
 
   function handleShiftClick(shift: StaffShift) {
     if (shift.action === "capture") {
@@ -115,6 +155,87 @@ export function StaffShiftsPage() {
       </div>
 
       <div className="flex flex-col gap-2.5">
+        {spotError ? <p className="m-0 text-[12px] text-[#D9534F]">{spotError}</p> : null}
+        {spotCards.map((task) => {
+          const shelfLabel =
+            task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
+          const isOpen = task.status === "Mở"
+          const isMine = task.assignee === currentStaff
+          const rawFirstShelf = task.shelves?.[0] ?? task.shelf
+          const firstShelfId =
+            rawFirstShelf
+              .replace(/\s*\(.*\)$/, "")
+              .split(",")[0]
+              ?.trim() ?? null
+          const totalShelves = task.shelves?.length ?? 0
+          const capturedCount = task.capturedShelves?.length ?? 0
+          const countdown = formatCountdown(task.deadlineIso)
+          return (
+            <div
+              key={task.id}
+              className="w-full rounded-[4px] border border-primary bg-card px-3.5 py-3 shadow-sm transition-colors"
+            >
+              <button
+                type="button"
+                disabled={isOpen || !isMine}
+                onClick={() => {
+                  if (!isMine) return
+                  void navigate({
+                    to: "/staff/capture",
+                    search: {
+                      taskId: task.id,
+                      ...(firstShelfId ? { shelf: firstShelfId } : {}),
+                    },
+                  })
+                }}
+                aria-label={`Đột xuất ${shelfLabel}`}
+                className="w-full cursor-pointer text-left disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-medium text-white">
+                    <Zap size={16} color="#CC8B37" strokeWidth={2} className="shrink-0" />
+                    <span>Đột xuất · {countdown ?? task.deadline}</span>
+                  </div>
+                  <span
+                    className={cn(
+                      "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                      isOpen
+                        ? "border-primary/30 bg-primary/10 text-primary"
+                        : "border-[#CC8B37]/25 bg-[#CC8B37]/10 text-[#CC8B37]",
+                    )}
+                  >
+                    {isOpen ? "Chưa chụp" : "Đang làm"}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="text-[12px] text-[#94989B]">{shelfLabel}</span>
+                  <span className="text-[12px] text-[#94989B]">
+                    {capturedCount}/{totalShelves} kệ chụp
+                  </span>
+                </div>
+              </button>
+              {isOpen ? (
+                <button
+                  type="button"
+                  disabled={acceptSpotAudit.isPending}
+                  onClick={() => acceptAndOpen(task, firstShelfId)}
+                  aria-label={`Nhận nhiệm vụ ${task.id}`}
+                  className={staffButton({
+                    variant: "primary",
+                    size: "sm",
+                    className: "mt-2.5 w-full",
+                  })}
+                >
+                  Nhận
+                </button>
+              ) : !isMine ? (
+                <div className="mt-2.5 border-t border-border/60 pt-2 text-[12px] text-[#94989B]">
+                  Người nhận: {task.assignee ?? "—"}
+                </div>
+              ) : null}
+            </div>
+          )
+        })}
         {items.map((shift) => {
           const display = deriveShiftDisplay(shift, data.capturedShelves)
           return (
@@ -181,94 +302,6 @@ export function StaffShiftsPage() {
           )
         })}
       </div>
-
-      {visibleSpotAudits.length > 0 ? (
-        <div className="mt-4 flex flex-col gap-2">
-          <div className="text-[12px] font-medium text-[#94989B]">Nhiệm vụ đột xuất</div>
-          {visibleSpotAudits.map((task) => {
-            const shelfLabel =
-              task.shelves && task.shelves.length > 0 ? task.shelves.join(", ") : task.shelf
-            const isMine = task.assignee === currentStaff
-            return (
-              <div
-                key={task.id}
-                className="rounded-[6px] border border-primary/40 bg-card px-3.5 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.2)]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13.5px] font-medium text-white">{shelfLabel}</span>
-                  <span
-                    className={cn(
-                      "shrink-0 rounded-[4px] border px-2 py-0.5 text-[10.5px] font-medium",
-                      task.status === "Mở"
-                        ? "border-primary/30 bg-primary/10 text-primary"
-                        : "border-[#CC8B37]/25 bg-[#CC8B37]/10 text-[#CC8B37]",
-                    )}
-                  >
-                    {task.status}
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center justify-between gap-2 text-[12px] text-[#94989B]">
-                  <span>Khung {task.timeSlot}</span>
-                  <span>Hạn {task.deadline}</span>
-                </div>
-                {task.note ? (
-                  <p className="mt-1 mb-0 text-[11.5px] text-foreground">{task.note}</p>
-                ) : null}
-                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
-                  {task.status === "Mở" ? (
-                    <button
-                      type="button"
-                      disabled={acceptSpotAudit.isPending}
-                      onClick={() => {
-                        acceptSpotAudit.mutate(task.id, {
-                          onSuccess: (res) => {
-                            if (!res.ok) {
-                              toast.error(res.reason)
-                              return
-                            }
-                            toast.success("Đã nhận nhiệm vụ đột xuất")
-                            void navigate({
-                              to: "/staff/capture",
-                              search: { taskId: task.id },
-                            })
-                          },
-                        })
-                      }}
-                      className={staffButton({
-                        variant: "primary",
-                        size: "sm",
-                        className: "w-full",
-                      })}
-                    >
-                      Nhận
-                    </button>
-                  ) : (
-                    <>
-                      <span className="text-[11.5px] text-[#94989B]">
-                        Người nhận: {task.assignee ?? "—"}
-                      </span>
-                      {isMine ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void navigate({
-                              to: "/staff/capture",
-                              search: { taskId: task.id },
-                            })
-                          }}
-                          className={staffButton({ variant: "primary", size: "sm" })}
-                        >
-                          Chụp kiểm tra
-                        </button>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      ) : null}
     </section>
   )
 }

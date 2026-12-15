@@ -16,7 +16,7 @@ describe("staff seed & mock store", () => {
   it("keeps seed counts stable", () => {
     expect(STAFF_SHELVES).toHaveLength(4)
     expect(STAFF_BASE_CELLS).toHaveLength(12)
-    expect(STAFF_SHIFTS.today).toHaveLength(3)
+    expect(STAFF_SHIFTS.today).toHaveLength(2)
     expect(STAFF_SHIFTS.week).toHaveLength(2)
     expect(STAFF_ALERTS).toHaveLength(4)
     expect(STAFF_NOTIFICATIONS).toHaveLength(2)

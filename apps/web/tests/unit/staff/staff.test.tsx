@@ -110,7 +110,7 @@ describe("staff S3/S4/S5 integration", () => {
     expect(screen.queryByText(/ô cần xử lý/)).not.toBeInTheDocument()
     expect(screen.queryByText("Kệ đạt chuẩn")).not.toBeInTheDocument()
     // Chưa chụp kệ nào → cổng chặn: chỉ có nút chụp, không có nút đi lấy hàng.
-    expect(screen.getByRole("button", { name: /Chụp Kệ 4/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Chụp Kệ 1/ })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Đi lấy hàng/ })).not.toBeInTheDocument()
   })
 

@@ -189,16 +189,6 @@ export const STAFF_SHIFTS: StaffShiftList = {
       action: "capture",
     },
     {
-      id: "shift-2",
-      titlePrefix: "Đột xuất · ",
-      countdown: "còn 2g15p",
-      shelves: "Kệ 4",
-      progress: "0/1 kệ chụp",
-      status: "Chưa chụp",
-      urgent: true,
-      action: "capture",
-    },
-    {
       id: "shift-3",
       title: "Ca định kỳ · 14:00–16:00",
       shelves: "Kệ 1, 2",
