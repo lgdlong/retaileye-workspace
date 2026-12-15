@@ -25,7 +25,6 @@ import {
   useResolveCellWithActionMutation,
 } from "../api/use-staff-mutations"
 import { useRefillRunQuery, useShelfCellsQuery, useSpotAuditsQuery } from "../api/use-staff-queries"
-import { BackroomSheet } from "./backroom-sheet"
 import { ShelfGrid } from "./shelf-grid"
 import { staffButton } from "./staff-button"
 
@@ -57,7 +56,6 @@ export function StaffAnalysisPage({
   const completeSpotAudit = useCompleteSpotAuditMutation()
 
   const [selectedCell, setSelectedCell] = useState<StaffShelfCell | null>(null)
-  const [backroomTarget, setBackroomTarget] = useState<{ sku: string; pos: string } | null>(null)
   const [aiWrongOpen, setAiWrongOpen] = useState(false)
   const [aiWrongReason, setAiWrongReason] = useState("")
   const [picked] = useState<Record<string, boolean>>(() =>
@@ -121,7 +119,6 @@ export function StaffAnalysisPage({
 
   useEffect(() => {
     setSelectedCell(null)
-    setBackroomTarget(null)
     setAiWrongOpen(false)
     setAiWrongReason("")
   }, [shelfId])
@@ -493,38 +490,6 @@ export function StaffAnalysisPage({
               <button
                 type="button"
                 onClick={() => {
-                  const singleQueue = JSON.stringify([
-                    {
-                      shelf: shelfId,
-                      pos: selectedCell.pos,
-                      sku: selectedCell.sku,
-                      facing: selectedCell.facing,
-                    },
-                  ])
-                  setSelectedCell(null)
-                  leaveTo(() =>
-                    navigate({
-                      to: "/staff/tasks",
-                      search: { shelf: shelfId, queue: singleQueue, back: "s3" },
-                    }),
-                  )
-                }}
-                className={staffButton({ className: "w-full" })}
-              >
-                Châm ô này
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setBackroomTarget({ sku: selectedCell.sku, pos: selectedCell.pos })}
-                className={staffButton({ variant: "secondary", className: "w-full" })}
-              >
-                Hết kho
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
                   setAiWrongOpen(true)
                   setAiWrongReason("")
                 }}
@@ -623,24 +588,6 @@ export function StaffAnalysisPage({
           </div>
         </BottomSheetContent>
       </BottomSheet>
-
-      <BackroomSheet
-        open={Boolean(backroomTarget)}
-        onOpenChange={(open) => {
-          if (!open) setBackroomTarget(null)
-        }}
-        sku={backroomTarget?.sku ?? ""}
-        onSubmitted={() => {
-          if (backroomTarget) {
-            resolveAction.mutate({
-              shelf: shelfId,
-              pos: backroomTarget.pos,
-              action: "Hết kho",
-              reason: "Báo hết kho tại kệ",
-            })
-          }
-        }}
-      />
     </section>
   )
 }

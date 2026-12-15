@@ -217,9 +217,7 @@ export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCap
     ? resolveShelf(shelves, shelf)
     : (shelves.find((s) => !isShelfCaptured(s)) ?? shelves[0] ?? resolveShelf(shelves, undefined))
 
-  const [step, setStep] = useState<"qr" | "camera">(
-    mode === "camera" || (Boolean(activeTask) && mode !== "qr") ? "camera" : "qr",
-  )
+  const [step, setStep] = useState<"qr" | "camera">(mode === "camera" ? "camera" : "qr")
   const [selectedShelf, setSelectedShelf] = useState<StaffShelf>(() => autoShelf)
   const [userOverrodeShelf, setUserOverrodeShelf] = useState(false)
   const [shelfPicked, setShelfPicked] = useState(() => Boolean(shelf || autoShelf.id))
@@ -251,7 +249,7 @@ export function StaffCapturePage({ shelf, mode, free = false, taskId }: StaffCap
       setSelectedShelf(autoShelf)
       setShelfPicked(true)
     }
-    if (mode === "camera" || (Boolean(activeTask) && mode !== "qr")) {
+    if (mode === "camera") {
       setStep("camera")
     } else if (mode === "qr") {
       setStep("qr")
